@@ -1,0 +1,177 @@
+import Foundation
+
+enum APIError: Error {
+    case network
+    case unauthorized
+    case conflict
+    case resetRequired
+    case server(String)
+}
+
+actor APIClient {
+    static let shared = APIClient()
+
+    private let session: URLSession
+    private var accessToken: String?
+    private var refreshTask: Task<Void, Error>?
+
+    private init() {
+        let config = URLSessionConfiguration.default
+        config.httpCookieAcceptPolicy = .always
+        config.httpShouldSetCookies = true
+        config.timeoutIntervalForRequest = 30
+        config.requestCachePolicy = .reloadIgnoringLocalCacheData
+        session = URLSession(configuration: config)
+    }
+
+    func adopt(_ token: String) {
+        accessToken = token
+    }
+
+    func send(
+        _ path: String,
+        method: String = "GET",
+        body: [String: Any]? = nil,
+        authorized: Bool = true,
+        didRefresh: Bool = false
+    ) async throws -> JSON {
+        let (data, http) = try await raw(path, method: method, body: body, authorized: authorized, cookie: false)
+        if http.statusCode == 401, authorized, !didRefresh {
+            try await refresh()
+            return try await send(path, method: method, body: body, authorized: true, didRefresh: true)
+        }
+        let json = (try? JSON.parse(data)) ?? JSON([:])
+        if json.bool("password_reset_required") == true {
+            throw APIError.resetRequired
+        }
+        if http.statusCode == 401 {
+            if !authorized { throw APIError.server(json.failureText ?? "") }
+            throw APIError.unauthorized
+        }
+        if http.statusCode == 409 { throw APIError.conflict }
+        if http.statusCode >= 400 || json.bool("success") == false {
+            throw APIError.server(json.failureText ?? "")
+        }
+        if let token = json.string("access_token"), !token.isEmpty {
+            accessToken = token
+        }
+        return json
+    }
+
+    func bytes(_ path: String, didRefresh: Bool = false) async throws -> (Data, HTTPURLResponse) {
+        let (data, http) = try await raw(path, method: "GET", body: nil, authorized: true, cookie: false)
+        if http.statusCode == 401, !didRefresh {
+            try await refresh()
+            return try await bytes(path, didRefresh: true)
+        }
+        if http.statusCode >= 400 {
+            let json = (try? JSON.parse(data)) ?? JSON([:])
+            if http.statusCode == 401 { throw APIError.unauthorized }
+            if http.statusCode == 409 { throw APIError.conflict }
+            throw APIError.server(json.failureText ?? "")
+        }
+        return (data, http)
+    }
+
+    func endSession() async {
+        if accessToken != nil || KeychainStore.read() != nil {
+            _ = try? await raw("refresh/logout", method: "POST", body: nil, authorized: accessToken != nil, cookie: true)
+        }
+        accessToken = nil
+        KeychainStore.clear()
+        let storage = HTTPCookieStorage.shared
+        for cookie in storage.cookies ?? [] where cookie.name == "ap_refresh" {
+            storage.deleteCookie(cookie)
+        }
+    }
+
+    private func refresh() async throws {
+        if let refreshTask {
+            try await refreshTask.value
+            return
+        }
+        let task = Task { try await self.rotate() }
+        refreshTask = task
+        defer { refreshTask = nil }
+        try await task.value
+    }
+
+    private func rotate() async throws {
+        var (data, http) = try await raw("refresh", method: "POST", body: nil, authorized: false, cookie: true)
+        if http.statusCode == 409 {
+            (data, http) = try await raw("refresh", method: "POST", body: nil, authorized: false, cookie: true)
+        }
+        let json = (try? JSON.parse(data)) ?? JSON([:])
+        guard (200..<300).contains(http.statusCode),
+              json.bool("success") != false,
+              let token = json.string("access_token"),
+              !token.isEmpty else {
+            accessToken = nil
+            KeychainStore.clear()
+            throw APIError.unauthorized
+        }
+        accessToken = token
+    }
+
+    private func raw(
+        _ path: String,
+        method: String,
+        body: [String: Any]?,
+        authorized: Bool,
+        cookie: Bool
+    ) async throws -> (Data, HTTPURLResponse) {
+        let trimmed = path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        guard let url = URL(string: "https://wash.socialsave.cc/api/\(trimmed)") else {
+            throw APIError.server("")
+        }
+        var request = URLRequest(url: url)
+        request.httpMethod = method
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if let body {
+            do {
+                request.httpBody = try JSONSerialization.data(withJSONObject: body)
+            } catch {
+                throw APIError.server("")
+            }
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
+        if authorized, let accessToken, !accessToken.isEmpty {
+            request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
+        }
+        if cookie {
+            request.httpShouldHandleCookies = false
+            if let refresh = KeychainStore.read() {
+                request.setValue("ap_refresh=\(refresh)", forHTTPHeaderField: "Cookie")
+            }
+        }
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await session.data(for: request)
+        } catch {
+            throw APIError.network
+        }
+        guard let http = response as? HTTPURLResponse else { throw APIError.network }
+        capture(http)
+        return (data, http)
+    }
+
+    private func capture(_ response: HTTPURLResponse) {
+        let url = URL(string: "https://wash.socialsave.cc/api/refresh")!
+        if let cookie = HTTPCookieStorage.shared.cookies(for: url)?.first(where: { $0.name == "ap_refresh" }) {
+            if cookie.value.isEmpty { KeychainStore.clear() } else { KeychainStore.save(cookie.value) }
+        }
+        for (key, value) in response.allHeaderFields where String(describing: key).lowercased() == "set-cookie" {
+            storeRefresh(String(describing: value))
+        }
+        if let header = response.value(forHTTPHeaderField: "Set-Cookie") {
+            storeRefresh(header)
+        }
+    }
+
+    private func storeRefresh(_ header: String) {
+        guard let range = header.range(of: "ap_refresh=") else { return }
+        let value = header[range.upperBound...].prefix { $0 != ";" && $0 != "," && !$0.isWhitespace }
+        if value.isEmpty { KeychainStore.clear() } else { KeychainStore.save(String(value)) }
+    }
+}

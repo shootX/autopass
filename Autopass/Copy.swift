@@ -1,0 +1,195 @@
+import Foundation
+
+enum CopyKey {
+    case login, register, password, phone, smsCode, next, save, cancel, forgot
+    case home, branches, branch, book, packages, profile, logout, deleteAccount
+    case cars, addCar, plate, brand, model, year, points, shop, buy, showQR
+    case scan, approve, name, surname, settings, language, privacy, retry
+    case empty, network, sessionExpired, conflict, resetRequired, smsHint, testSms
+    case passwordChanged, deleteConfirm, noCars, remaining, renewal, openMaps, call
+    case agenda, pending, confirmed, cancelled, done, expired, moved
+    case month, search, service, date, time, car, booked, remove
+    case cameraNeeded, cameraDenied, myVouchers, ticket, voucher, male, female, sex
+    case signOutTitle, offline, errorGeneric, washes, price, invalidPhone, invalidPlate
+    case shortPassword, badLogin, choose, bookAction, rescan, loading, code
+    case welcome, welcomeSub, noAccount, pickPackage, list, days, washesLeft, packageEnds, activePackage, add
+    case chooseMap
+    case myPoints, history, referrals, people, share, buyPoints, amount, toPay
+    case noHistory, yourLink, copyLink, copied, how
+    case pointBuy, pointRefer, pointSwap, refShare, refEarn
+    case discounts, giveaway, myTickets, qty, total, notEnough, limitReached, maxEach, all
+    case balance, coins, daysLeft, buyMore, joinGiveaway, noVouchers, noTickets
+    case yourCode, termsTitle, take, currentBalance, newBalance, bought, join
+    case qrExpired
+}
+
+enum Copy {
+    static func text(_ lang: String, _ key: CopyKey) -> String {
+        switch key {
+        case .login: return pick(lang, "შესვლა", "Sign in", "Вход")
+        case .register: return pick(lang, "რეგისტრაცია", "Register", "Регистрация")
+        case .password: return pick(lang, "პაროლი", "Password", "Пароль")
+        case .phone: return pick(lang, "ტელეფონი", "Phone", "Телефон")
+        case .smsCode: return pick(lang, "SMS კოდი", "SMS code", "Код из SMS")
+        case .next: return pick(lang, "გაგრძელება", "Continue", "Далее")
+        case .save: return pick(lang, "შენახვა", "Save", "Сохранить")
+        case .cancel: return pick(lang, "გაუქმება", "Cancel", "Отмена")
+        case .forgot: return pick(lang, "დაგავიწყდათ პაროლი?", "Forgot password?", "Забыли пароль?")
+        case .home: return pick(lang, "მთავარი", "Home", "Главная")
+        case .branches: return pick(lang, "რუკა", "Map", "Карта")
+        case .branch: return pick(lang, "ფილიალი", "Branch", "Филиал")
+        case .book: return pick(lang, "ჯავშანი", "Book", "Запись")
+        case .packages: return pick(lang, "პაკეტი", "Package", "Пакет")
+        case .profile: return pick(lang, "პროფილი", "Profile", "Профиль")
+        case .logout: return pick(lang, "გასვლა", "Sign out", "Выйти")
+        case .deleteAccount: return pick(lang, "ანგარიშის წაშლა", "Delete account", "Удалить аккаунт")
+        case .cars: return pick(lang, "მანქანები", "Cars", "Машины")
+        case .addCar: return pick(lang, "მანქანის დამატება", "Add a car", "Добавить машину")
+        case .plate: return pick(lang, "ნომერი", "Plate", "Номер")
+        case .brand: return pick(lang, "მარკა", "Brand", "Марка")
+        case .model: return pick(lang, "მოდელი", "Model", "Модель")
+        case .year: return pick(lang, "წელი", "Year", "Год")
+        case .points: return pick(lang, "ქულა", "Points", "Баллы")
+        case .shop: return pick(lang, "მაღაზია", "Shop", "Магазин")
+        case .buy: return pick(lang, "ყიდვა", "Buy", "Купить")
+        case .showQR: return pick(lang, "QR კოდი", "QR code", "QR-код")
+        case .scan: return pick(lang, "სკანერი", "Scanner", "Сканер")
+        case .approve: return pick(lang, "დადასტურება", "Approve", "Подтвердить")
+        case .name: return pick(lang, "სახელი", "Name", "Имя")
+        case .surname: return pick(lang, "გვარი", "Surname", "Фамилия")
+        case .settings: return pick(lang, "პარამეტრები", "Settings", "Настройки")
+        case .language: return pick(lang, "ენა", "Language", "Язык")
+        case .privacy: return pick(lang, "კონფიდენციალურობა", "Privacy", "Конфиденциальность")
+        case .retry: return pick(lang, "თავიდან", "Try again", "Ещё раз")
+        case .empty: return pick(lang, "ჯერ არაფერია", "Nothing here yet", "Пока пусто")
+        case .network: return pick(lang, "ქსელი მიუწვდომელია", "No connection", "Нет сети")
+        case .sessionExpired: return pick(lang, "სესია ამოიწურა. თავიდან შედით.", "Session ended. Sign in again.", "Сессия закончилась. Войдите снова.")
+        case .conflict: return pick(lang, "მოთხოვნა უკვე სრულდება. სცადეთ თავიდან.", "That request is already running. Try again.", "Запрос уже выполняется. Повторите.")
+        case .resetRequired: return pick(lang, "პაროლის აღდგენაა საჭირო.", "You need to reset your password.", "Нужно восстановить пароль.")
+        case .smsHint: return pick(lang, "შეიყვანეთ კოდი, როცა SMS მოგივათ.", "Enter the code when the SMS arrives.", "Введите код, когда придёт SMS.")
+        case .testSms: return pick(lang, "სატესტო რეჟიმი. შეიყვანეთ მიღებული კოდი.", "Test mode. Enter the code you received.", "Тестовый режим. Введите полученный код.")
+        case .passwordChanged: return pick(lang, "პაროლი შეიცვალა. შედით.", "Password changed. Sign in.", "Пароль изменён. Войдите.")
+        case .deleteConfirm: return pick(lang, "ანგარიში წაიშლება და ნომერი გათავისუფლდება.", "The account will be erased and the number released.", "Аккаунт будет стёрт, номер освободится.")
+        case .noCars: return pick(lang, "ჯერ დაამატეთ მანქანა.", "Add a car first.", "Сначала добавьте машину.")
+        case .remaining: return pick(lang, "დარჩა", "Left", "Осталось")
+        case .renewal: return pick(lang, "ავტოგანახლება", "Auto-renew", "Автопродление")
+        case .openMaps: return pick(lang, "რუკა", "Directions", "Маршрут")
+        case .call: return pick(lang, "დარეკვა", "Call", "Позвонить")
+        case .agenda: return pick(lang, "ჯავშნები", "Bookings", "Записи")
+        case .pending: return pick(lang, "მოლოდინი", "Pending", "Ожидание")
+        case .confirmed: return pick(lang, "დადასტურებული", "Confirmed", "Подтверждено")
+        case .cancelled: return pick(lang, "გაუქმებული", "Cancelled", "Отменено")
+        case .done: return pick(lang, "დასრულებული", "Completed", "Завершено")
+        case .expired: return pick(lang, "ვადაგასული", "Expired", "Истекло")
+        case .moved: return pick(lang, "გადატანილი", "Rescheduled", "Перенесено")
+        case .month: return pick(lang, "თვე", "mo", "мес")
+        case .search: return pick(lang, "ძებნა", "Search", "Поиск")
+        case .service: return pick(lang, "სერვისი", "Service", "Услуга")
+        case .date: return pick(lang, "დღე", "Date", "Дата")
+        case .time: return pick(lang, "დრო", "Time", "Время")
+        case .car: return pick(lang, "მანქანა", "Car", "Машина")
+        case .booked: return pick(lang, "ჯავშანი ჩაიწერა", "Booked", "Запись создана")
+        case .remove: return pick(lang, "წაშლა", "Remove", "Удалить")
+        case .cameraNeeded: return pick(lang, "კამერა საჭიროა QR-ის წასაკითხად.", "Camera is needed to read the QR.", "Камера нужна, чтобы прочитать QR.")
+        case .cameraDenied: return pick(lang, "კამერაზე წვდომა უარყოფილია.", "Camera access is off.", "Доступ к камере закрыт.")
+        case .myVouchers: return pick(lang, "ჩემი ვაუჩერები", "My vouchers", "Мои ваучеры")
+        case .ticket: return pick(lang, "ბილეთი", "Ticket", "Билет")
+        case .voucher: return pick(lang, "ვაუჩერი", "Voucher", "Ваучер")
+        case .male: return pick(lang, "კაცი", "Male", "Мужчина")
+        case .female: return pick(lang, "ქალი", "Female", "Женщина")
+        case .sex: return pick(lang, "სქესი", "Sex", "Пол")
+        case .signOutTitle: return pick(lang, "გამოვიდეთ?", "Sign out?", "Выйти?")
+        case .offline: return pick(lang, "სესია ვერ შემოწმდა", "Could not check the session", "Не удалось проверить сессию")
+        case .errorGeneric: return pick(lang, "შეცდომა", "Something went wrong", "Ошибка")
+        case .washes: return pick(lang, "რეცხვა", "washes", "моек")
+        case .price: return pick(lang, "ფასი", "Price", "Цена")
+        case .invalidPhone: return pick(lang, "შეიყვანეთ 9-ნიშნა ნომერი, 5-ით.", "Enter a 9-digit number starting with 5.", "Введите 9 цифр, номер с 5.")
+        case .invalidPlate: return pick(lang, "ნომერი უნდა იყოს AA000AA.", "Plate must look like AA000AA.", "Номер в формате AA000AA.")
+        case .shortPassword: return pick(lang, "პაროლი მინიმუმ 6 სიმბოლოა.", "Password must be at least 6 characters.", "Пароль не короче 6 символов.")
+        case .badLogin: return pick(lang, "არასწორი ტელეფონი ან პაროლი", "Wrong phone or password", "Неверный телефон или пароль")
+        case .choose: return pick(lang, "აირჩიეთ", "Choose", "Выберите")
+        case .bookAction: return pick(lang, "ჩაწერა", "Book", "Записать")
+        case .rescan: return pick(lang, "თავიდან სკანირება", "Scan again", "Сканировать снова")
+        case .loading: return pick(lang, "იტვირთება", "Loading", "Загрузка")
+        case .code: return pick(lang, "კოდი", "Code", "Код")
+        case .welcome: return pick(lang, "მოგესალმებით", "Welcome", "Добро пожаловать")
+        case .welcomeSub: return pick(lang, "შეიყვანეთ ტელეფონი და პაროლი შესვლისთვის", "Enter your phone and password to sign in", "Введите телефон и пароль для входа")
+        case .noAccount: return pick(lang, "არ გაქვთ ანგარიში?", "No account?", "Нет аккаунта?")
+        case .pickPackage: return pick(lang, "შეარჩიე პაკეტი", "Choose a package", "Выберите пакет")
+        case .list: return pick(lang, "სია", "List", "Список")
+        case .days: return pick(lang, "დღე", "days", "дн.")
+        case .washesLeft: return pick(lang, "დარჩენილი რეცხვა", "Washes left", "Осталось моек")
+        case .packageEnds: return pick(lang, "პაკეტის ვადა", "Package ends", "Срок пакета")
+        case .activePackage: return pick(lang, "აქტიური პაკეტი", "Active package", "Активный пакет")
+        case .add: return pick(lang, "დამატება", "Add", "Добавить")
+        case .chooseMap: return pick(lang, "აირჩიეთ რუკა", "Choose a map", "Выберите карту")
+        case .myPoints: return pick(lang, "ჩემი ქულები", "My points", "Мои баллы")
+        case .history: return pick(lang, "ისტორია", "History", "История")
+        case .referrals: return pick(lang, "რეფერალები", "Referrals", "Рефералы")
+        case .people: return pick(lang, "ადამიანი", "people", "чел.")
+        case .share: return pick(lang, "გაზიარება", "Share", "Поделиться")
+        case .buyPoints: return pick(lang, "ქულების ყიდვა", "Buy points", "Купить баллы")
+        case .amount: return pick(lang, "რაოდენობა", "Amount", "Количество")
+        case .toPay: return pick(lang, "გადასახდელი", "To pay", "К оплате")
+        case .noHistory: return pick(lang, "ტრანზაქცია არ არის", "No transactions", "Транзакций нет")
+        case .yourLink: return pick(lang, "შენი ბმული", "Your link", "Ваша ссылка")
+        case .copyLink: return pick(lang, "კოპირება", "Copy", "Копировать")
+        case .copied: return pick(lang, "დაკოპირდა", "Copied", "Скопировано")
+        case .how: return pick(lang, "როგორ მუშაობს", "How it works", "Как это работает")
+        case .pointBuy: return pick(lang, "ქულებს ყიდულობ ბარათით", "Buy points with a card", "Баллы покупаются картой")
+        case .pointRefer: return pick(lang, "ქულებს იღებ მოწვეული მომხმარებლებისგან", "Earn points from people you invite", "Баллы за приглашённых")
+        case .pointSwap: return pick(lang, "ქულებს ცვლი პარტნიორის ვაუჩერში", "Swap points for partner vouchers", "Баллы меняются на ваучеры")
+        case .refShare: return pick(lang, "გაუზიარე ბმული რეგისტრაციისთვის", "Share your link so they can register", "Поделитесь ссылкой для регистрации")
+        case .refEarn: return pick(lang, "მიიღე ქულა მათი პაკეტიდან", "Earn points from their package", "Баллы с их пакета")
+        case .discounts: return pick(lang, "ფასდაკლებები", "Discounts", "Скидки")
+        case .giveaway: return pick(lang, "გათამაშება", "Giveaway", "Розыгрыш")
+        case .myTickets: return pick(lang, "ჩემი ბილეთები", "My tickets", "Мои билеты")
+        case .qty: return pick(lang, "რაოდენობა", "Quantity", "Количество")
+        case .total: return pick(lang, "სულ", "Total", "Итого")
+        case .notEnough: return pick(lang, "ქულა არ გყოფნით", "Not enough points", "Не хватает баллов")
+        case .limitReached: return pick(lang, "ამ შეთავაზებაზე ლიმიტი ამოწურულია", "Limit reached for this offer", "Лимит по этому предложению исчерпан")
+        case .maxEach: return pick(lang, "მაქსიმუმ ერთ მომხმარებელზე", "Max per person", "Максимум на человека")
+        case .all: return pick(lang, "ყველა", "All", "Все")
+        case .balance: return pick(lang, "ბალანსი", "Balance", "Баланс")
+        case .coins: return pick(lang, "ქულები", "points", "баллы")
+        case .daysLeft: return pick(lang, "დარჩა დღეები", "days left", "осталось дней")
+        case .buyMore: return pick(lang, "კიდევ ყიდვა", "Buy more", "Купить ещё")
+        case .joinGiveaway: return pick(lang, "მონაწილეობა გათამაშებაში", "Join the giveaway", "Участвовать в розыгрыше")
+        case .noVouchers: return pick(lang, "ვაუჩერები ჯერ არ არის.", "No vouchers yet.", "Ваучеров пока нет.")
+        case .noTickets: return pick(lang, "ბილეთები ჯერ არ არის.", "No tickets yet.", "Билетов пока нет.")
+        case .yourCode: return pick(lang, "თქვენი ფასდაკლების კოდი:", "Your discount code:", "Ваш код скидки:")
+        case .termsTitle: return pick(lang, "მოხმარების პირობები:", "Terms of use:", "Условия использования:")
+        case .take: return pick(lang, "აიღე", "Take", "Забрать")
+        case .currentBalance: return pick(lang, "მიმდინარე ბალანსი", "Current balance", "Текущий баланс")
+        case .newBalance: return pick(lang, "ახალი ბალანსი", "New balance", "Новый баланс")
+        case .bought: return pick(lang, "ყიდვა წარმატებით", "Purchased", "Покупка прошла")
+        case .join: return pick(lang, "მონაწილეობა", "Take part", "Участвовать")
+        case .qrExpired: return pick(lang, "კოდი აღარ მოქმედებს", "This code has expired", "Код больше не действует")
+        }
+    }
+
+    static func greeting(_ lang: String, _ hour: Int) -> String {
+        switch lang {
+        case "en":
+            if hour < 12 { return "Good morning" }
+            if hour < 18 { return "Good afternoon" }
+            return "Good evening"
+        case "ru":
+            if hour < 12 { return "Доброе утро" }
+            if hour < 18 { return "Добрый день" }
+            return "Добрый вечер"
+        default:
+            if hour < 12 { return "დილა მშვიდობისა" }
+            if hour < 18 { return "გამარჯობა" }
+            return "საღამო მშვიდობისა"
+        }
+    }
+
+    private static func pick(_ lang: String, _ ka: String, _ en: String, _ ru: String) -> String {
+        switch lang {
+        case "en": return en
+        case "ru": return ru
+        default: return ka
+        }
+    }
+}

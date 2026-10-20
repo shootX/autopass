@@ -1,0 +1,315 @@
+import CoreLocation
+import Foundation
+
+enum PhoneInput {
+    static func api(_ raw: String) -> String? {
+        var digits = raw.filter(\.isNumber)
+        if digits.hasPrefix("995"), digits.count > 9 { digits.removeFirst(3) }
+        guard digits.count == 9, digits.first == "5" else { return nil }
+        return "995" + digits
+    }
+}
+
+enum PlateInput {
+    static func normalize(_ raw: String) -> String {
+        String(raw.uppercased().filter { ("A"..."Z").contains($0) || ("0"..."9").contains($0) }.prefix(7))
+    }
+
+    static func valid(_ raw: String) -> Bool {
+        raw.range(of: "^[A-Z]{2}[0-9]{3}[A-Z]{2}$", options: .regularExpression) != nil
+    }
+}
+
+func dayLabel(_ raw: String) -> String {
+    let day = String(raw.prefix(10))
+    let parts = day.split(separator: "-")
+    guard parts.count == 3 else { return day }
+    return "\(parts[2]).\(parts[1]).\(parts[0])"
+}
+
+func clockLabel(_ raw: String) -> String {
+    let parts = raw.split(separator: ":")
+    guard parts.count >= 2, let hour = Int(parts[0]), let minute = Int(parts[1]) else { return "" }
+    return String(format: "%02d:%02d", hour, minute)
+}
+
+struct Account: Equatable {
+    let id: Int
+    var name: String
+    var surname: String
+    var phone: String
+    var email: String
+    var sex: String
+    var role: Int
+    var points: Int
+    var testPoints: Int
+    var hasTestPoints: Bool
+    var referralsCount: Int
+
+    var isManager: Bool { role == 1 }
+    var spendable: Int { hasTestPoints ? max(0, points - testPoints) : points }
+    var displayName: String {
+        let full = [name, surname].filter { !$0.isEmpty }.joined(separator: " ")
+        return full.isEmpty ? phone : full
+    }
+
+    init?(_ json: JSON?) {
+        guard let json, let id = json.int("id") else { return nil }
+        self.id = id
+        name = json.string("name") ?? ""
+        surname = json.string("surname") ?? ""
+        phone = json.string("phone") ?? ""
+        email = json.string("email") ?? ""
+        sex = json.string("sex") ?? ""
+        role = json.int("role") ?? 0
+        points = json.int("points") ?? 0
+        hasTestPoints = json["test_points"] != nil
+        testPoints = json.int("test_points") ?? 0
+        referralsCount = json.int("referrals_count") ?? 0
+    }
+}
+
+struct PointTx: Identifiable, Equatable {
+    let id: Int
+    let points: Int
+    let comment: String
+    let created: String
+
+    init?(_ json: JSON) {
+        guard let id = json.int("id") else { return nil }
+        self.id = id
+        let amount = Int((json.double("amount") ?? Double(json.int("amount") ?? 0)).rounded())
+        let type = (json.string("type") ?? "income").lowercased()
+        let spent = type == "outcome" || type == "expense" || type == "debit"
+        points = spent ? -abs(amount) : abs(amount)
+        comment = json.string("comment") ?? ""
+        created = json.string("created_at") ?? ""
+    }
+}
+
+struct ReferralPerson: Identifiable, Equatable {
+    let id: Int
+    let name: String
+
+    init?(_ json: JSON) {
+        guard let id = json.int("id") else { return nil }
+        self.id = id
+        let name = json.string("name") ?? ""
+        self.name = name.isEmpty ? "—" : name
+    }
+}
+
+struct BranchService: Identifiable, Equatable {
+    let id: Int
+    let name: String
+}
+
+struct Branch: Identifiable, Equatable {
+    let id: Int
+    let name: String
+    let address: String
+    let phone: String
+    let workStart: String
+    let workEnd: String
+    let location: String
+    let services: [BranchService]
+
+    var hours: String {
+        let start = clockLabel(workStart)
+        let end = clockLabel(workEnd)
+        if start == "00:00", end == "00:00" { return "24/7" }
+        if start.isEmpty || end.isEmpty { return "" }
+        return "\(start)–\(end)"
+    }
+
+    var coordinate: CLLocationCoordinate2D {
+        let parts = location.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+        let lat = parts.count > 0 ? Double(parts[0]) ?? 0 : 0
+        let lng = parts.count > 1 ? Double(parts[1]) ?? 0 : 0
+        return CLLocationCoordinate2D(latitude: lat, longitude: lng)
+    }
+
+    var hasPoint: Bool {
+        abs(coordinate.latitude) > 0.01 || abs(coordinate.longitude) > 0.01
+    }
+
+    init?(_ json: JSON) {
+        guard let id = json.int("id") else { return nil }
+        self.id = id
+        name = json.string("name") ?? ""
+        address = json.string("address") ?? ""
+        phone = json.string("phone") ?? ""
+        workStart = json.string("work_start") ?? ""
+        workEnd = json.string("work_end") ?? ""
+        location = json.string("location") ?? ""
+        services = json["services"]?.array.compactMap { item -> BranchService? in
+            guard let id = item.int("id") else { return nil }
+            return BranchService(id: id, name: item.string("name") ?? "")
+        } ?? []
+    }
+}
+
+struct Car: Identifiable, Equatable {
+    let id: Int
+    let plate: String
+    let year: Int?
+    let brand: String
+    let model: String
+
+    var title: String {
+        let name = [brand, model].filter { !$0.isEmpty }.joined(separator: " ")
+        return name.isEmpty ? plate : "\(plate) · \(name)"
+    }
+
+    init?(_ json: JSON) {
+        guard let id = json.int("id") else { return nil }
+        self.id = id
+        plate = json.string("plate") ?? ""
+        year = json.int("year")
+        brand = json["brand"]?.string("name") ?? json["model"]?["brand"]?.string("name") ?? ""
+        model = json["model"]?.string("name") ?? ""
+    }
+}
+
+struct Visit: Identifiable, Equatable {
+    let id: Int
+    let branchID: Int
+    let date: String
+    let time: String
+    let status: Int
+    let plate: String
+    let service: String
+    let person: String
+
+    init?(_ json: JSON) {
+        guard let id = json.int("id") else { return nil }
+        self.id = id
+        branchID = json.int("car_wash_id") ?? 0
+        date = String((json.string("date") ?? "").prefix(10))
+        time = clockLabel(json.string("time") ?? "")
+        status = json.int("approved") ?? 0
+        plate = json["car"]?.string("plate") ?? ""
+        service = json["services"]?.array.compactMap { $0.string("name") }.joined(separator: ", ") ?? ""
+        let first = json["user"]?.string("name") ?? ""
+        let last = json["user"]?.string("surname") ?? ""
+        person = [first, last].filter { !$0.isEmpty }.joined(separator: " ")
+    }
+}
+
+struct WashPass: Identifiable, Equatable {
+    let id: Int
+    let plate: String
+    let total: Int
+    let used: Int
+    let start: String
+    let end: String
+    let renewal: Bool
+    var left: Int { max(0, total - used) }
+
+    init?(_ json: JSON) {
+        guard let id = json.int("id") else { return nil }
+        self.id = id
+        plate = json["car"]?.string("plate") ?? ""
+        total = json.int("number_of_washes") ?? 0
+        used = json.int("used_washes") ?? 0
+        start = String((json.string("start_date") ?? "").prefix(10))
+        end = String((json.string("end_date") ?? "").prefix(10))
+        renewal = json.bool("renewal") ?? false
+    }
+}
+
+struct PriceOption: Identifiable, Equatable {
+    let id: Int
+    let month: Int
+    let price: Double
+}
+
+struct CatalogOffer: Identifiable, Equatable {
+    let id: Int
+    let washes: Int
+    let carType: String
+    let prices: [PriceOption]
+
+    init?(_ json: JSON) {
+        guard let id = json.int("id") else { return nil }
+        self.id = id
+        washes = json.int("washes") ?? 0
+        carType = json.string("car_type") ?? ""
+        prices = json["prices"]?.array.compactMap { item -> PriceOption? in
+            guard let id = item.int("id"), let month = item.int("month") else { return nil }
+            return PriceOption(id: id, month: month, price: item.double("price") ?? 0)
+        } ?? []
+    }
+}
+
+struct ShopProduct: Identifiable, Equatable {
+    let id: Int
+    let name: String
+    let price: Int
+    let kind: String
+    let limit: Int
+    let owned: Int
+    let detail: String
+    let category: String
+    let badge: String
+    let photo: URL?
+    let ends: String
+    let terms: String
+    let footer: String
+    let map: String
+
+    var left: Int { limit > 0 ? max(0, limit - owned) : 99 }
+
+    var daysLeft: Int? {
+        guard !ends.isEmpty else { return nil }
+        return daysUntil(ends)
+    }
+}
+
+struct OwnedVoucher: Identifiable, Equatable {
+    let id: Int
+    let voucherID: Int
+    let name: String
+    let code: String
+    let photo: URL?
+}
+
+struct OwnedTicket: Identifiable, Equatable {
+    let id: Int
+    let name: String
+    let qty: Int
+    let photo: URL?
+}
+
+func shopPhoto(_ raw: String?) -> URL? {
+    guard var text = raw?.trimmingCharacters(in: .whitespacesAndNewlines),
+          !text.isEmpty,
+          text.lowercased() != "null" else { return nil }
+    if text.hasPrefix("//") { text = "https:" + text }
+    if text.hasPrefix("/") { text = "https://wash.socialsave.cc" + text }
+    if !text.lowercased().hasPrefix("http") { text = "https://wash.socialsave.cc/" + text }
+    return URL(string: text)
+}
+
+struct ScanHit: Equatable {
+    let packageID: Int
+    let token: String
+    let plate: String
+    let person: String
+    let used: Int
+    let total: Int
+
+    init?(_ json: JSON) {
+        guard let token = json.string("approve_token"),
+              let package = json["package"],
+              let id = package.int("id") else { return nil }
+        packageID = id
+        self.token = token
+        plate = package["car"]?.string("plate") ?? ""
+        let first = package["user"]?.string("name") ?? ""
+        let last = package["user"]?.string("surname") ?? ""
+        person = [first, last].filter { !$0.isEmpty }.joined(separator: " ")
+        used = package.int("used_washes") ?? 0
+        total = package.int("number_of_washes") ?? 0
+    }
+}
