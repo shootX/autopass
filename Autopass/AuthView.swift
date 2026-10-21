@@ -16,6 +16,16 @@ struct AuthView: View {
     private enum Step { case login, registerPhone, registerCode, registerPassword, resetPhone, resetCode, resetPassword }
 
     var body: some View {
+        Group {
+            if step == .login {
+                Login2G(phone: $phone, busy: busy, notice: notice, error: error, onContinue: submit)
+            } else {
+                legacy
+            }
+        }
+    }
+
+    private var legacy: some View {
         ScrollView {
             VStack(spacing: 0) {
                 header
@@ -231,9 +241,7 @@ struct AuthView: View {
         do {
             switch step {
             case .login:
-                guard let formatted = PhoneInput.api(phone) else { error = app.text(.invalidPhone); return }
-                guard password.count >= 6 else { error = app.text(.shortPassword); return }
-                try await app.login(phone: formatted, password: password)
+                try await sendCode(path: "register", next: .registerCode)
             case .registerPhone:
                 try await sendCode(path: "register", next: .registerCode)
             case .registerCode:
