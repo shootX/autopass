@@ -44,18 +44,18 @@ struct AuthView: View {
     }
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            AuthBackdrop()
+        VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
+                Spacer(minLength: 8)
                 hero
-                Spacer(minLength: 0)
+                Spacer(minLength: 32)
             }
             .padding(.horizontal, 24)
-            .padding(.top, 24)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             sheet
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background { AuthBackdrop() }
         .onChange(of: phone) { _, value in
             let next = groupedPhone(value)
             if next != value { phone = next }
@@ -67,20 +67,37 @@ struct AuthView: View {
     }
 
     private var hero: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.s16) {
+        VStack(alignment: .leading, spacing: step == .login ? 28 : Theme.Space.s16) {
             AutopassLogo(onNavy: true)
-                .frame(width: 132, alignment: .leading)
+                .frame(height: 88, alignment: .leading)
             if step != .login {
                 Text(mintLabel)
                     .appFont(size: 13, weight: .semibold, relativeTo: .footnote)
                     .foregroundStyle(Theme.mint)
                     .padding(.top, Theme.Space.s8)
             }
-            Text(step == .login ? "კეთილი იყოს თქვენი მობრძანება" : title)
-                .appFont(size: 34, weight: .semibold, relativeTo: .largeTitle)
+            Text(step == .login ? "კეთილი იყოს\nთქვენი მობრძანება" : title)
+                .appFont(size: step == .login ? 32 : 34, weight: .semibold, relativeTo: .largeTitle)
                 .foregroundStyle(Theme.surface)
+                .lineSpacing(step == .login ? 4 : 0)
+                .multilineTextAlignment(.leading)
                 .lineLimit(step == .login ? 2 : nil)
                 .fixedSize(horizontal: false, vertical: true)
+            if step == .login {
+                Capsule()
+                    .fill(Theme.mint)
+                    .frame(width: 40, height: 3)
+                    .padding(.top, 16)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("— სისუფთავე")
+                    Text("— QR გადახდა")
+                    Text("— ფილიალები ყველგან")
+                }
+                .appFont(size: 15, weight: .regular)
+                .foregroundStyle(Theme.onNavyMuted)
+                .padding(.top, 16)
+            }
             if step != .login {
                 Capsule()
                     .fill(Theme.mint)
