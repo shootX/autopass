@@ -44,18 +44,18 @@ struct AuthView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            ScrollView {
+        ZStack(alignment: .bottom) {
+            AuthBackdrop()
+            VStack(alignment: .leading, spacing: 0) {
                 hero
-                    .padding(.horizontal, Theme.Space.screen)
-                    .padding(.top, Theme.Space.s12)
-                    .padding(.bottom, Theme.Space.s22)
+                Spacer(minLength: 0)
             }
-            .scrollDismissesKeyboard(.interactively)
+            .padding(.horizontal, 24)
+            .padding(.top, 24)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             sheet
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background { AuthBackdrop() }
         .onChange(of: phone) { _, value in
             let next = groupedPhone(value)
             if next != value { phone = next }
@@ -70,23 +70,28 @@ struct AuthView: View {
         VStack(alignment: .leading, spacing: Theme.Space.s16) {
             AutopassLogo(onNavy: true)
                 .frame(width: 132, alignment: .leading)
-            Text(mintLabel)
-                .appFont(size: 13, weight: .semibold, relativeTo: .footnote)
-                .foregroundStyle(Theme.mint)
-                .padding(.top, Theme.Space.s8)
-            Text(title)
+            if step != .login {
+                Text(mintLabel)
+                    .appFont(size: 13, weight: .semibold, relativeTo: .footnote)
+                    .foregroundStyle(Theme.mint)
+                    .padding(.top, Theme.Space.s8)
+            }
+            Text(step == .login ? "კეთილი იყოს თქვენი მობრძანება" : title)
                 .appFont(size: 34, weight: .semibold, relativeTo: .largeTitle)
                 .foregroundStyle(Theme.surface)
+                .lineLimit(step == .login ? 2 : nil)
                 .fixedSize(horizontal: false, vertical: true)
-            Capsule()
-                .fill(Theme.mint)
-                .frame(width: 36, height: 3)
-                .accessibilityHidden(true)
-            if !subline.isEmpty {
-                Text(subline)
-                    .appFont(.subheadline)
-                    .foregroundStyle(Theme.onNavyMuted)
-                    .fixedSize(horizontal: false, vertical: true)
+            if step != .login {
+                Capsule()
+                    .fill(Theme.mint)
+                    .frame(width: 36, height: 3)
+                    .accessibilityHidden(true)
+                if !subline.isEmpty {
+                    Text(subline)
+                        .appFont(.subheadline)
+                        .foregroundStyle(Theme.onNavyMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -105,21 +110,15 @@ struct AuthView: View {
             PrimaryButton(title: actionTitle, loading: busy, action: submit)
             links
         }
-        .padding(.horizontal, Theme.Space.screen)
-        .padding(.top, Theme.Space.s10)
-        .padding(.bottom, Theme.Space.s12)
+        .padding(.horizontal, 24)
+        .padding(.top, 12)
+        .padding(.bottom, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.surface, in: UnevenRoundedRectangle(
-            topLeadingRadius: Theme.Radius.button,
-            bottomLeadingRadius: 0,
-            bottomTrailingRadius: 0,
-            topTrailingRadius: Theme.Radius.button
-        ))
-        .background(alignment: .bottom) {
-            Theme.surface
-                .frame(height: 48)
+        .background(
+            UnevenRoundedRectangle(topLeadingRadius: 28, bottomLeadingRadius: 0, bottomTrailingRadius: 0, topTrailingRadius: 28)
+                .fill(Theme.surface)
                 .ignoresSafeArea(edges: .bottom)
-        }
+        )
     }
 
     private func banner(_ text: String, bad: Bool) -> some View {
@@ -155,8 +154,7 @@ struct AuthView: View {
 
     private var phoneField: some View {
         HStack(spacing: Theme.Space.s10) {
-            Text("🇬🇪")
-                .accessibilityLabel("საქართველო")
+            GeorgiaFlag()
             Text("+995")
                 .appFont(.body, weight: .semibold)
                 .foregroundStyle(Theme.ink)
@@ -203,9 +201,11 @@ struct AuthView: View {
                 RoundedRectangle(cornerRadius: Theme.Radius.field)
                     .strokeBorder(passwordBad ? Theme.danger : (focused == .password ? Theme.navy : Theme.fieldStroke), lineWidth: passwordBad || focused == .password ? 2 : 1)
             )
-            Text("მინიმუმ 6 სიმბოლო")
-                .appFont(.footnote)
-                .foregroundStyle(passwordBad ? Theme.danger : Theme.muted)
+            if step != .login {
+                Text("მინიმუმ 6 სიმბოლო")
+                    .appFont(.footnote)
+                    .foregroundStyle(passwordBad ? Theme.danger : Theme.muted)
+            }
         }
     }
 
@@ -404,16 +404,38 @@ struct AuthView: View {
     }
 }
 
+private struct GeorgiaFlag: View {
+    var body: some View {
+        Canvas { context, size in
+            let red = Color(red: 1, green: 0, blue: 0)
+            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.white))
+            let bar = size.height * 0.16
+            context.fill(Path(CGRect(x: (size.width - bar) / 2, y: 0, width: bar, height: size.height)), with: .color(red))
+            context.fill(Path(CGRect(x: 0, y: (size.height - bar) / 2, width: size.width, height: bar)), with: .color(red))
+            let arm = size.height * 0.11
+            let thick = size.height * 0.04
+            let spots = [
+                CGPoint(x: size.width * 0.22, y: size.height * 0.25),
+                CGPoint(x: size.width * 0.78, y: size.height * 0.25),
+                CGPoint(x: size.width * 0.22, y: size.height * 0.75),
+                CGPoint(x: size.width * 0.78, y: size.height * 0.75),
+            ]
+            for spot in spots {
+                context.fill(Path(CGRect(x: spot.x - thick / 2, y: spot.y - arm, width: thick, height: arm * 2)), with: .color(red))
+                context.fill(Path(CGRect(x: spot.x - arm, y: spot.y - thick / 2, width: arm * 2, height: thick)), with: .color(red))
+            }
+        }
+        .frame(width: 28, height: 20)
+        .clipShape(RoundedRectangle(cornerRadius: 3))
+        .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Theme.hairline, lineWidth: 1))
+        .accessibilityLabel("საქართველო")
+    }
+}
+
 private struct AuthBackdrop: View {
     var body: some View {
-        ZStack {
-            LinearGradient(colors: [Theme.navy, Theme.navyDeep], startPoint: .top, endPoint: .bottom)
-            RadialGradient(colors: [Theme.surface.opacity(0.20), .clear], center: .bottom, startRadius: 8, endRadius: 260)
-            Rectangle()
-                .strokeBorder(Theme.surface.opacity(0.16), lineWidth: 28)
-                .blur(radius: 16)
-        }
-        .ignoresSafeArea()
+        LinearGradient(colors: [Theme.navy, Theme.navyDeep], startPoint: .top, endPoint: .bottom)
+            .ignoresSafeArea()
     }
 }
 
