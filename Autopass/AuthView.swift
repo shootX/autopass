@@ -31,19 +31,15 @@ struct AuthView: View {
         ZStack(alignment: .topLeading) {
             Theme.foam
             RadialGradient(
-                colors: [Theme.lime.opacity(0.45), Theme.lime.opacity(0)],
+                colors: [Theme.mint.opacity(0.30), .clear],
                 center: UnitPoint(x: 0.72, y: 0.55),
                 startRadius: 10,
                 endRadius: 220
             )
-            HStack(spacing: 8) {
-                MarkView().frame(width: 28, height: 28)
-                Text("autopass")
-                    .font(.system(size: 22, weight: .heavy))
-                    .foregroundStyle(Theme.ink)
-            }
-            .padding(.leading, 24)
-            .padding(.top, 28)
+            AutopassLogo()
+                .frame(width: 148)
+                .padding(.leading, 24)
+                .padding(.top, 28)
             AsyncImage(url: Theme.sedan) { phase in
                 if let image = phase.image {
                     image.resizable().scaledToFit()
@@ -72,7 +68,7 @@ struct AuthView: View {
             if !notice.isEmpty {
                 Text(notice)
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Theme.lime)
+                    .foregroundStyle(Theme.mint)
                     .padding(.top, 16)
             }
             if !error.isEmpty {
@@ -87,7 +83,7 @@ struct AuthView: View {
                 Button(app.text(.forgot)) { go(.resetPhone) }
                     .buttonStyle(.plain)
                     .font(.system(size: 15, weight: .heavy))
-                    .foregroundStyle(Theme.lime)
+                    .foregroundStyle(Theme.mint)
                     .frame(maxWidth: .infinity)
                     .padding(.top, 18)
             }

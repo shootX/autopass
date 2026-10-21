@@ -41,7 +41,7 @@ struct BranchesView: View {
             Map(position: $camera) {
                 ForEach(app.branches.filter(\.hasPoint)) { branch in
                     Marker(branch.name, coordinate: branch.coordinate)
-                        .tint(Theme.forest)
+                        .tint(Theme.navy)
                 }
             }
             .ignoresSafeArea(edges: .top)
@@ -102,7 +102,7 @@ struct BranchesView: View {
                                     .foregroundStyle(Theme.ink)
                                     .padding(.horizontal, 10)
                                     .frame(height: 26)
-                                    .background(branch.hours == "24/7" ? Theme.lime : Theme.field)
+                                    .background(branch.hours == "24/7" ? Theme.sageTint : Theme.field)
                                     .clipShape(Capsule())
                             }
                         }
@@ -177,7 +177,7 @@ struct BranchDetail: View {
                     .foregroundStyle(Theme.ink)
                     .padding(.horizontal, 10)
                     .frame(height: 26)
-                    .background(branch.hours == "24/7" ? Theme.lime : Theme.field)
+                    .background(branch.hours == "24/7" ? Theme.sageTint : Theme.field)
                     .clipShape(Capsule())
             }
             if !branch.services.isEmpty {
@@ -188,7 +188,7 @@ struct BranchDetail: View {
                 Button(app.text(.openMaps)) { openMaps() }
                     .buttonStyle(.plain)
                     .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(Theme.forest)
+                    .foregroundStyle(Theme.navy)
             }
             if let url = callURL {
                 Link(app.text(.call), destination: url)

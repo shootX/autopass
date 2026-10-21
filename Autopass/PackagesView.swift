@@ -36,7 +36,7 @@ struct PackagesView: View {
                             Button(app.text(.showQR)) { Task { await openQR(pass.id) } }
                                 .buttonStyle(.plain)
                                 .font(.system(size: 15, weight: .bold))
-                                .foregroundStyle(Theme.forest)
+                                .foregroundStyle(Theme.navy)
                             Spacer()
                             Button(app.text(.remove)) { Task { await remove(pass.id) } }
                                 .buttonStyle(.plain)
@@ -51,7 +51,7 @@ struct PackagesView: View {
                     chips(app.cars.map { ($0.id, $0.plate) }, selected: carID) { carID = $0 }
                     chips(app.offers.map { ($0.id, "\($0.washes) \(app.text(.washes))") }, selected: offerID) { offerID = $0 }
                     chips((offer?.prices ?? []).map { ($0.id, "\($0.month) \(app.text(.month)) · \(Int($0.price))") }, selected: priceID) { priceID = $0 }
-                    Toggle(app.text(.renewal), isOn: $renewal).tint(Theme.forest)
+                    Toggle(app.text(.renewal), isOn: $renewal).tint(Theme.navy)
                     PrimaryButton(title: app.text(.buy), loading: busy, action: buy)
                 }
             }
@@ -99,7 +99,7 @@ struct PackagesView: View {
                         .foregroundStyle(Theme.muted)
                 }
             }
-            Button(app.text(.cancel)) { showQR = false }.foregroundStyle(Theme.forest)
+            Button(app.text(.cancel)) { showQR = false }.foregroundStyle(Theme.navy)
         }
         .padding(24)
         .presentationDetents([.medium])
@@ -172,7 +172,7 @@ struct PackagesView: View {
                         .padding(.horizontal, 12)
                         .frame(height: 40)
                         .foregroundStyle(Theme.ink)
-                        .background(row.0 == selected ? Theme.lime : Theme.field)
+                        .background(row.0 == selected ? Theme.sageTint : Theme.field)
                         .clipShape(RoundedRectangle(cornerRadius: 12))
                 }
             }

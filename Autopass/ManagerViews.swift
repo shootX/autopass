@@ -18,7 +18,7 @@ struct ManagerAgendaView: View {
                         if !visit.person.isEmpty { Text(visit.person) }
                         if !visit.plate.isEmpty { Text(visit.plate).foregroundStyle(Theme.muted) }
                         if !visit.service.isEmpty { Text(visit.service).foregroundStyle(Theme.muted) }
-                        Text(app.statusText(visit.status)).foregroundStyle(Theme.forest)
+                        Text(app.statusText(visit.status)).foregroundStyle(Theme.navy)
                     }
                 }
             }
@@ -50,7 +50,7 @@ struct ScannerScreen: View {
                 .id(generation)
                 .ignoresSafeArea()
                 RoundedRectangle(cornerRadius: 24)
-                    .stroke(Theme.lime, lineWidth: 3)
+                    .stroke(Theme.mint, lineWidth: 3)
                     .frame(width: 230, height: 230)
                 VStack {
                     Spacer()
@@ -61,7 +61,7 @@ struct ScannerScreen: View {
                             .padding(12)
                             .background(Theme.danger)
                             .clipShape(RoundedRectangle(cornerRadius: 12))
-                            .padding(.bottom, 120)
+                            .padding(.bottom, Theme.Space.tabClearance)
                     }
                 }
             }
@@ -80,7 +80,7 @@ struct ScannerScreen: View {
             PrimaryButton(title: app.text(.approve), loading: busy) { Task { await approve(hit) } }
             Button(app.text(.rescan)) { reset() }
                 .buttonStyle(.plain)
-                .foregroundStyle(Theme.forest)
+                .foregroundStyle(Theme.navy)
         }
         .padding(22)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

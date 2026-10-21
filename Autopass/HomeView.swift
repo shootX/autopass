@@ -32,7 +32,7 @@ struct HomeView: View {
                 }
                 .padding(.horizontal, 22)
                 .padding(.top, 12)
-                .padding(.bottom, 120)
+                .padding(.bottom, Theme.Space.s8)
             }
             .background(Theme.foam)
             .toolbar(.hidden, for: .navigationBar)
@@ -46,9 +46,9 @@ struct HomeView: View {
             Button { app.tab = 4 } label: {
                 Text(personInitials(app.user?.name ?? "", app.user?.surname ?? "", app.user?.phone ?? ""))
                     .font(.system(size: 16, weight: .heavy))
-                    .foregroundStyle(Theme.forest)
+                    .foregroundStyle(Theme.navy)
                     .frame(width: 46, height: 46)
-                    .background(Theme.mint)
+                    .background(Theme.sageTint)
                     .clipShape(Circle())
             }
             .buttonStyle(.plain)
@@ -71,7 +71,7 @@ struct HomeView: View {
                 .foregroundStyle(Theme.ink)
                 .padding(.horizontal, 12)
                 .frame(height: 40)
-                .background(Theme.lime)
+                .background(Theme.sageTint)
                 .clipShape(Capsule())
             }
             .buttonStyle(.plain)
@@ -86,7 +86,7 @@ struct HomeView: View {
                     .font(.system(size: 30, weight: .heavy))
                     .foregroundStyle(Theme.ink)
                     .lineLimit(1)
-                if !title.isEmpty, !car.plate.isEmpty { PlateBadge(plate: car.plate) }
+                if !title.isEmpty, !car.plate.isEmpty { PlateView(plate: car.plate) }
             }
             .padding(.top, 18)
             if pass != nil {
@@ -117,7 +117,7 @@ struct HomeView: View {
                         HStack(spacing: 8) {
                             Image(systemName: "car.fill")
                                 .font(.system(size: 16, weight: .bold))
-                                .foregroundStyle(on ? Theme.lime : Theme.ink)
+                                .foregroundStyle(on ? Color.white : Theme.ink)
                                 .frame(width: 38, height: 38)
                                 .background(on ? Theme.ink : Color.white)
                                 .clipShape(RoundedRectangle(cornerRadius: 12))
@@ -128,7 +128,7 @@ struct HomeView: View {
                         }
                         .padding(.horizontal, 10)
                         .frame(height: 70)
-                        .background(on ? Theme.lime : Theme.field)
+                        .background(on ? Theme.sageTint : Theme.field)
                         .clipShape(RoundedRectangle(cornerRadius: 18))
                     }
                     .buttonStyle(.plain)
@@ -211,8 +211,8 @@ struct HomeView: View {
                     .font(.system(size: 17, weight: .bold))
                     .frame(maxWidth: .infinity)
                     .frame(height: 60)
-                    .foregroundStyle(Theme.ink)
-                    .background(Theme.lime)
+                    .foregroundStyle(.white)
+                    .background(Theme.navy)
                     .clipShape(RoundedRectangle(cornerRadius: 18))
             }
             .buttonStyle(.plain)
@@ -223,7 +223,7 @@ struct HomeView: View {
         HStack(spacing: 4) {
             ForEach(values.indices, id: \.self) { index in
                 RoundedRectangle(cornerRadius: 2.5)
-                    .fill(values[index] ? Theme.lime : off)
+                    .fill(values[index] ? Color.white : off)
                     .frame(height: 8)
             }
         }

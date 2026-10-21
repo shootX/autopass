@@ -17,9 +17,9 @@ struct ProfileView: View {
                 HStack(spacing: 14) {
                     Text(personInitials(app.user?.name ?? "", app.user?.surname ?? "", app.user?.phone ?? ""))
                         .font(.system(size: 19, weight: .heavy))
-                        .foregroundStyle(Theme.forest)
+                        .foregroundStyle(Theme.navy)
                         .frame(width: 58, height: 58)
-                        .background(Theme.mint)
+                        .background(Theme.sageTint)
                         .clipShape(Circle())
                     VStack(alignment: .leading, spacing: 2) {
                         Text(app.user?.displayName ?? "")
@@ -50,7 +50,7 @@ struct ProfileView: View {
                             .font(.system(size: 16, weight: .bold))
                             .foregroundStyle(Theme.ink)
                             .frame(width: 40, height: 40)
-                            .background(Theme.lime)
+                            .background(Theme.sageTint)
                             .clipShape(RoundedRectangle(cornerRadius: 12))
                             .padding(16)
                     }
@@ -88,7 +88,7 @@ struct ProfileView: View {
                 Button(app.text(.logout)) { confirmLogout = true }
                     .buttonStyle(.plain)
                     .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(Theme.forest)
+                    .foregroundStyle(Theme.navy)
                 Button(app.text(.deleteAccount)) { confirmDelete = true }
                     .buttonStyle(.plain)
                     .foregroundStyle(Theme.danger)
@@ -140,7 +140,7 @@ struct ProfileView: View {
             .padding(.horizontal, 14)
             .frame(height: 40)
             .foregroundStyle(Theme.ink)
-            .background(sex == value ? Theme.lime : Theme.field)
+            .background(sex == value ? Theme.sageTint : Theme.field)
             .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 
@@ -151,7 +151,7 @@ struct ProfileView: View {
             .padding(.horizontal, 12)
             .frame(height: 40)
             .foregroundStyle(Theme.ink)
-            .background(app.lang == code ? Theme.lime : Theme.field)
+            .background(app.lang == code ? Theme.sageTint : Theme.field)
             .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 

@@ -27,8 +27,8 @@ struct QRView: View {
                             .font(.system(size: 17, weight: .bold))
                             .frame(maxWidth: .infinity)
                             .frame(height: 60)
-                            .foregroundStyle(Theme.ink)
-                            .background(Theme.lime)
+                            .foregroundStyle(.white)
+                            .background(Theme.navy)
                             .clipShape(RoundedRectangle(cornerRadius: 18))
                     }
                     .buttonStyle(.plain)
@@ -41,7 +41,7 @@ struct QRView: View {
             }
             .padding(.horizontal, 22)
             .padding(.top, 12)
-            .padding(.bottom, 120)
+            .padding(.bottom, Theme.Space.s8)
         }
         .background(Theme.foam)
         .task { await prepare() }
@@ -77,7 +77,7 @@ struct QRView: View {
                         .foregroundStyle(Theme.ink)
                         .padding(.horizontal, 14)
                         .frame(height: 40)
-                        .background(on ? Theme.lime : Theme.field)
+                        .background(on ? Theme.sageTint : Theme.field)
                         .clipShape(RoundedRectangle(cornerRadius: 13))
                     }
                     .buttonStyle(.plain)
@@ -154,7 +154,7 @@ struct QRView: View {
                 HStack(spacing: 4) {
                     ForEach(washMarks(total: pass.total, left: pass.left).indices, id: \.self) { index in
                         RoundedRectangle(cornerRadius: 2.5)
-                            .fill(washMarks(total: pass.total, left: pass.left)[index] ? Theme.lime : Color(red: 52 / 255, green: 65 / 255, blue: 58 / 255))
+                            .fill(washMarks(total: pass.total, left: pass.left)[index] ? Color.white : Color(red: 52 / 255, green: 65 / 255, blue: 58 / 255))
                             .frame(width: 18, height: 7)
                     }
                 }

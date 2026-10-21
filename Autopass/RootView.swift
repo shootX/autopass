@@ -22,23 +22,19 @@ struct RootView: View {
 
     private var splash: some View {
         ZStack {
-            Color.white.ignoresSafeArea()
+            Theme.background.ignoresSafeArea()
             RadialGradient(
-                colors: [Theme.lime.opacity(0.55), Theme.lime.opacity(0)],
+                colors: [Theme.mint.opacity(0.30), .clear],
                 center: UnitPoint(x: 0.5, y: 0.05),
                 startRadius: 20,
                 endRadius: 340
             )
             .ignoresSafeArea()
             VStack(spacing: 16) {
-                HStack(spacing: 8) {
-                    MarkView().frame(width: 36, height: 36)
-                    Text("autopass")
-                        .font(.system(size: 28, weight: .heavy))
-                        .foregroundStyle(Theme.ink)
-                }
+                AutopassLogo()
+                    .frame(width: 180)
                 Text("\(app.text(.packages)) · QR")
-                    .font(.system(size: 15, weight: .medium))
+                    .font(.subheadline)
                     .foregroundStyle(Theme.muted)
             }
             .offset(y: -40)
@@ -67,28 +63,28 @@ struct MainView: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            Group {
-                if app.user?.isManager == true {
-                    switch app.tab {
-                    case 0: ManagerAgendaView()
-                    case 1: ScannerScreen()
-                    default: ProfileView()
-                    }
-                } else {
-                    switch app.tab {
-                    case 0: HomeView()
-                    case 1: BranchesView()
-                    case 2: QRView()
-                    case 3: ShopView()
-                    default: ProfileView()
-                    }
+        Group {
+            if app.user?.isManager == true {
+                switch app.tab {
+                case 0: ManagerAgendaView()
+                case 1: ScannerScreen()
+                default: ProfileView()
+                }
+            } else {
+                switch app.tab {
+                case 0: HomeView()
+                case 1: BranchesView()
+                case 2: QRView()
+                case 3: ShopView()
+                default: ProfileView()
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            Dock(items: items, selection: app.tab) { app.tab = $0 }
         }
-        .background(Theme.foam)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Theme.background)
+        .safeAreaInset(edge: .bottom, spacing: 36) {
+            FloatingTabBar(items: items, selection: app.tab) { app.tab = $0 }
+        }
     }
 
     private var items: [(icon: String, title: String)] {
@@ -102,7 +98,7 @@ struct MainView: View {
         return [
             ("house", app.text(.home)),
             ("map", app.text(.branches)),
-            ("qrcode", app.text(.showQR)),
+            ("qrcode", "QR"),
             ("bag", app.text(.shop)),
             ("person", app.text(.profile)),
         ]

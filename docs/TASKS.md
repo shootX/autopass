@@ -1,0 +1,26 @@
+# Autopass — implementation plan (design v5)
+
+Constraints for every phase: **UI only — no backend / APIClient / model changes**; **booking stays disabled** (no entry points, no API calls); Georgian copy via `Copy.swift`; light mode; keep existing navigation/data flow; each phase = **one PR** with before/after screenshots vs `docs/design/screens/`.
+
+## Phase 1 — Tokens + base components (PR 1)
+- [x] Add Color Sets (`Assets.xcassets/Colors/*`) per DESIGN.md §1; set `AccentColor` = #133A6B.
+- [x] Rewrite `Theme.swift` to the new tokens (keep old names as deprecated aliases during migration if needed); remove `MarkView`, add logo Image Sets (lockup primary / on-navy / symbol) and new `AppIcon`.
+- [x] `Components.swift`: `card()`, `floating()` modifiers (sh-0/1/2), `PrimaryButton`, `GhostButton`, `TextButton`, `Chip`, `Tag(kind:)`, `PlateView`, `ListRow`, `SectionHeader`, `SegmentedRing(left:total:)`, `EmptyState`, `FieldStyle`.
+- [x] `FloatingTabBar` (labels under all icons, active navy capsule) wired in `RootView` for client (5) and manager (3) tabs.
+- [x] Typography helpers (Dynamic Type, min 13 pt).
+- Acceptance: SwiftUI previews of each component match DESIGN.md; AA contrast; no API diff.
+
+### 2026-10-21
+Phase 1 done. `xcodebuild` Debug iOS Simulator succeeded. `forest` / `lime` removed. `foam`, `field`, `line`, and `panelMuted` alias the new tokens until phase 2/3 restyle those screens. No API or model diff. Phase 2 not started.
+
+## Phase 2 — Home + QR (PR 2)
+- [ ] `HomeView`: header (logo, points chip), greeting, car + plate, car image 150 pt + floor shadow, `WashesCard` count & unlimited variants (driven by existing pass data; unlimited/discount only if the model already exposes it — otherwise leave a TODO, no backend change), QR button, shortcuts, nearest branch.
+- [ ] States: expired, used-up (count), expired-unlimited, no-cars.
+- [ ] `QRView`: compact washes card (count / unlimited), car chips, countdown.
+- [ ] LaunchScreen/splash with on-navy lockup.
+- Acceptance: matches `home*.png`, `state-*.png`, `qr*.png`, `splash.png`; VoiceOver labels per §9.
+
+## Phase 3 — Remaining screens (PR 3)
+- [ ] Auth (login, register-SMS), Packages (count + unlimited, sticky CTA), PassDetail (unlimited savings/history if data exists), Branches (map + list, detail), Shop (catalog, detail, empty vouchers), Points (+ empty), Cars (list, add, empty), Profile (count + unlimited row), Manager (agenda, scanner, result count + unlimited, scan fail).
+- [ ] Bookings screens: **not wired** (feature disabled) — optional static views behind an off flag only.
+- Acceptance: all screens vs board-count / board-unlimited; contrast AA; no backend changes.

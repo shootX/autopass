@@ -7,15 +7,14 @@ struct Screen<Content: View>: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: Theme.Space.s14) {
                 content()
             }
-            .padding(.horizontal, 22)
-            .padding(.top, 8)
-            .padding(.bottom, 120)
+            .padding(.horizontal, Theme.Space.screen)
+            .padding(.top, Theme.Space.s8)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(Theme.foam)
+        .background(Theme.background)
     }
 }
 
@@ -23,36 +22,459 @@ struct Card<Content: View>: View {
     @ViewBuilder var content: () -> Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: Theme.Space.s8) {
             content()
         }
-        .padding(16)
+        .padding(Theme.Space.s18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white)
-        .clipShape(RoundedRectangle(cornerRadius: 26))
+        .card()
     }
 }
 
-struct PlateBadge: View {
+struct FieldStyle: ViewModifier {
+    var focused = false
+
+    func body(content: Content) -> some View {
+        content
+            .font(.body.weight(.semibold))
+            .padding(.horizontal, Theme.Space.s16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(height: Theme.Space.button)
+            .background(Theme.fieldFill)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.field))
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.field)
+                    .strokeBorder(focused ? Theme.navy : Theme.fieldStroke, lineWidth: focused ? 2 : 1)
+            )
+    }
+}
+
+extension View {
+    func fieldStyle(focused: Bool = false) -> some View {
+        modifier(FieldStyle(focused: focused))
+    }
+}
+
+struct PrimaryButton: View {
+    let title: String
+    var icon: String? = nil
+    var loading = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: Theme.Space.s10) {
+                if loading {
+                    ProgressView().tint(.white)
+                } else {
+                    if let icon {
+                        Image(systemName: icon)
+                            .font(.system(size: 22, weight: .semibold))
+                            .accessibilityHidden(true)
+                    }
+                    Text(title)
+                        .font(.body.weight(.bold))
+                }
+            }
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity)
+            .frame(height: Theme.Space.button)
+            .background(Theme.navy, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .disabled(loading)
+        .floating()
+    }
+}
+
+struct QRButton: View {
+    var title = "QR კოდის ჩვენება"
+    let action: () -> Void
+
+    var body: some View {
+        PrimaryButton(title: title, icon: "qrcode", action: action)
+    }
+}
+
+struct GhostButton: View {
+    let title: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(Theme.ink)
+                .frame(maxWidth: .infinity)
+                .frame(height: Theme.Space.button)
+                .overlay(Capsule().strokeBorder(Theme.ghostStroke, lineWidth: 1.5))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+struct TextButton: View {
+    let title: String
+    var destructive = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(destructive ? Theme.danger : Theme.navy)
+                .frame(minHeight: 44)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+struct Chip: View {
+    let title: String
+    var selected = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(selected ? Color.white : Theme.ink)
+                .padding(.horizontal, Theme.Space.s16)
+                .frame(height: Theme.Space.chip)
+                .background {
+                    if selected {
+                        Capsule().fill(Theme.navy)
+                    } else {
+                        Capsule().fill(Theme.surface)
+                    }
+                }
+                .overlay {
+                    if !selected {
+                        Capsule().strokeBorder(Theme.hairline, lineWidth: 1)
+                    }
+                }
+                .sh1()
+                .frame(minHeight: 44)
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+struct Tag: View {
+    enum Kind { case neutral, ok, warn, bad, accent }
+
+    let text: String
+    var kind: Kind = .neutral
+
+    var body: some View {
+        Text(text)
+            .textBadge()
+            .foregroundStyle(foreground)
+            .padding(.horizontal, Theme.Space.s10)
+            .frame(height: Theme.Space.tag)
+            .background(background, in: Capsule())
+    }
+
+    private var foreground: Color {
+        switch kind {
+        case .neutral: Theme.ink2
+        case .ok: Theme.success
+        case .warn: Theme.warning
+        case .bad: Theme.danger
+        case .accent: Theme.navyDeep
+        }
+    }
+
+    private var background: Color {
+        switch kind {
+        case .neutral: Theme.neutralFill
+        case .ok: Theme.successTint
+        case .warn: Theme.warningTint
+        case .bad: Theme.dangerTint
+        case .accent: Theme.sageTint
+        }
+    }
+}
+
+struct PlateView: View {
     let plate: String
 
     var body: some View {
         HStack(spacing: 0) {
             Text("GE")
-                .font(.system(size: 7, weight: .heavy))
+                .textBadge()
                 .foregroundStyle(.white)
                 .frame(maxHeight: .infinity)
-                .padding(.horizontal, 4)
-                .background(Theme.plateBlue)
+                .padding(.horizontal, Theme.Space.s6)
+                .background(Theme.navy)
+                .accessibilityHidden(true)
             Text(plate)
-                .font(.system(size: 12, weight: .heavy))
+                .textPlate()
                 .foregroundStyle(Theme.ink)
-                .padding(.horizontal, 7)
+                .padding(.horizontal, Theme.Space.s8)
         }
-        .frame(height: 24)
+        .frame(height: 32)
         .background(Color.white)
-        .clipShape(RoundedRectangle(cornerRadius: 6))
-        .overlay(RoundedRectangle(cornerRadius: 6).stroke(Theme.ink, lineWidth: 1.5))
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.plate))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.plate).strokeBorder(Theme.ink, lineWidth: 1.5))
+        .accessibilityLabel(plate)
+    }
+}
+
+struct SectionHeader: View {
+    let title: String
+
+    var body: some View {
+        HStack(spacing: Theme.Space.headerGap) {
+            Text(title)
+                .textSection()
+                .foregroundStyle(Theme.ink)
+            Rectangle()
+                .fill(Theme.hairline)
+                .frame(height: 1)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+struct ListGroup<Content: View>: View {
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        VStack(spacing: 0) {
+            content()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card(Theme.Radius.list)
+    }
+}
+
+struct ListRow: View {
+    let icon: String
+    let title: String
+    var subtitle: String? = nil
+    var trailing: String? = nil
+    var showsChevron = true
+    var destructive = false
+    var showsDivider = false
+    var action: () -> Void = {}
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: Theme.Space.s12) {
+                Image(systemName: icon)
+                    .font(.system(size: 24, weight: .regular))
+                    .foregroundStyle(Theme.ink2)
+                    .frame(width: 24, height: 24)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .textBodyStrong()
+                        .foregroundStyle(destructive ? Theme.danger : Theme.ink)
+                    if let subtitle, !subtitle.isEmpty {
+                        Text(subtitle)
+                            .textSecondary()
+                            .foregroundStyle(Theme.muted)
+                    }
+                }
+                Spacer(minLength: Theme.Space.s8)
+                if let trailing, !trailing.isEmpty {
+                    Text(trailing)
+                        .textSecondary()
+                        .foregroundStyle(Theme.muted)
+                }
+                if showsChevron {
+                    ChevronMark()
+                }
+            }
+            .padding(.horizontal, Theme.Space.s16)
+            .frame(minHeight: Theme.Space.row)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .overlay(alignment: .bottom) {
+            if showsDivider {
+                Rectangle()
+                    .fill(Theme.hairline)
+                    .frame(height: 1)
+                    .padding(.leading, Theme.Space.s16 + 24 + Theme.Space.s12)
+            }
+        }
+    }
+}
+
+struct ChevronMark: View {
+    var body: some View {
+        Path { path in
+            path.move(to: CGPoint(x: 1, y: 1))
+            path.addLine(to: CGPoint(x: 7, y: 7))
+            path.addLine(to: CGPoint(x: 1, y: 13))
+        }
+        .stroke(Theme.chevron, style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
+        .frame(width: 8, height: 14)
+        .accessibilityHidden(true)
+    }
+}
+
+struct SegmentedRing: View {
+    let left: Int
+    let total: Int
+    var size: CGFloat = 124
+    var lineWidth: CGFloat = 12
+    var gap: CGFloat = 6
+    var remainingColor: Color = .white
+    var usedColor: Color = .white.opacity(0.16)
+    var labelColor: Color = .white
+    var captionColor: Color = Theme.onNavyMuted
+
+    private var remaining: Int { min(max(left, 0), max(total, 0)) }
+
+    var body: some View {
+        ZStack {
+            Canvas { context, canvasSize in
+                let side = min(canvasSize.width, canvasSize.height)
+                let center = CGPoint(x: canvasSize.width / 2, y: canvasSize.height / 2)
+                let radius = (side - lineWidth) / 2
+                guard radius > 0 else { return }
+                let count = total
+                guard count > 0 else {
+                    stroke(context, center: center, radius: radius, start: 0, sweep: 360, color: usedColor)
+                    return
+                }
+                let circumference = 2 * CGFloat.pi * radius
+                let slot = circumference / CGFloat(count)
+                // Round caps stick out by half the stroke; add that so the opening stays `gap` pt.
+                let pathGap = min(gap + lineWidth, slot * 0.7)
+                let gapDegrees = (pathGap / circumference) * 360
+                let sweep = (360 / CGFloat(count)) - gapDegrees
+                for index in 0..<count {
+                    let start = -90 + gapDegrees / 2 + CGFloat(index) * (360 / CGFloat(count))
+                    let color = index < remaining ? remainingColor : usedColor
+                    stroke(context, center: center, radius: radius, start: start, sweep: sweep, color: color)
+                }
+            }
+            VStack(spacing: 0) {
+                Text("\(remaining)")
+                    .modifier(RingNumber(diameter: size))
+                    .foregroundStyle(labelColor)
+                Text("\(max(total, 0))-დან")
+                    .textBadge()
+                    .foregroundStyle(captionColor)
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("დარჩენილია \(remaining) რეცხვა \(max(total, 0))-დან")
+    }
+
+    private func stroke(
+        _ context: GraphicsContext,
+        center: CGPoint,
+        radius: CGFloat,
+        start: CGFloat,
+        sweep: CGFloat,
+        color: Color
+    ) {
+        var path = Path()
+        path.addArc(
+            center: center,
+            radius: radius,
+            startAngle: .degrees(start),
+            endAngle: .degrees(start + sweep),
+            clockwise: false
+        )
+        context.stroke(
+            path,
+            with: .color(color),
+            style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
+        )
+    }
+}
+
+private struct RingNumber: ViewModifier {
+    var diameter: CGFloat
+    @ScaledMetric(relativeTo: .largeTitle) private var base: CGFloat = 40
+
+    func body(content: Content) -> some View {
+        content
+            .font(.system(size: max(13, base * diameter / 124), weight: .bold))
+            .monospacedDigit()
+            .tracking(-0.5)
+    }
+}
+
+struct EmptyState: View {
+    let icon: String
+    let title: String
+    var message: String? = nil
+    var actionTitle: String? = nil
+    var action: (() -> Void)? = nil
+
+    var body: some View {
+        VStack(spacing: Theme.Space.s12) {
+            Image(systemName: icon)
+                .font(.system(size: 40, weight: .regular))
+                .foregroundStyle(Theme.navy)
+                .frame(width: 88, height: 88)
+                .background(Theme.sageTint, in: Circle())
+                .accessibilityHidden(true)
+            Text(title)
+                .textHero()
+                .foregroundStyle(Theme.ink)
+                .multilineTextAlignment(.center)
+            if let message, !message.isEmpty {
+                Text(message)
+                    .font(.callout)
+                    .foregroundStyle(Theme.muted)
+                    .multilineTextAlignment(.center)
+            }
+            if let actionTitle, let action {
+                PrimaryButton(title: actionTitle, action: action)
+                    .padding(.top, Theme.Space.s8)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, Theme.Space.screen)
+    }
+}
+
+struct FloatingTabBar: View {
+    let items: [(icon: String, title: String)]
+    let selection: Int
+    let select: (Int) -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(items.indices, id: \.self) { index in
+                let active = selection == index
+                Button { select(index) } label: {
+                    VStack(spacing: 2) {
+                        Image(systemName: items[index].icon)
+                            .font(.system(size: 22, weight: .regular))
+                            .frame(height: 22)
+                            .accessibilityHidden(true)
+                        Text(items[index].title)
+                            .textBadge()
+                            .lineLimit(1)
+                    }
+                    .foregroundStyle(active ? Color.white : Theme.muted)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 60)
+                    .background(active ? Theme.navy : Color.clear, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(items[index].title)
+                .accessibilityAddTraits(active ? .isSelected : [])
+            }
+        }
+        .padding(6)
+        .background(Theme.surface, in: Capsule())
+        .overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 1))
+        .floating()
+        .padding(.horizontal, Theme.Space.s10)
+        .padding(.bottom, Theme.Space.s28)
+        .accessibilityElement(children: .contain)
     }
 }
 
@@ -83,43 +505,19 @@ func washMarks(total: Int, left: Int) -> [Bool] {
     return (0..<count).map { $0 < on }
 }
 
-struct PrimaryButton: View {
-    let title: String
-    var loading = false
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            ZStack {
-                if loading {
-                    ProgressView().tint(Theme.ink)
-                } else {
-                    Text(title).font(.system(size: 17, weight: .bold))
-                }
-            }
-            .frame(maxWidth: .infinity)
-            .frame(height: 60)
-            .foregroundStyle(Theme.ink)
-            .background(Theme.lime)
-            .clipShape(RoundedRectangle(cornerRadius: 18))
-        }
-        .buttonStyle(.plain)
-        .disabled(loading)
-    }
-}
-
 struct Entry: View {
     let title: String
     @Binding var text: String
     var secure = false
     var kind: Kind = .text
+    @FocusState private var focused: Bool
 
     enum Kind { case text, phone, password, number, code }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Theme.Space.s6) {
             Text(title)
-                .font(.system(size: 13, weight: .semibold))
+                .textBadge()
                 .foregroundStyle(Theme.muted)
             Group {
                 if secure {
@@ -132,10 +530,8 @@ struct Entry: View {
             .autocorrectionDisabled()
             .keyboardType(keyboard)
             .textContentType(contentType)
-            .padding(.horizontal, 16)
-            .frame(height: 56)
-            .background(Theme.field)
-            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .focused($focused)
+            .fieldStyle(focused: focused)
         }
     }
 
@@ -178,7 +574,7 @@ struct LatinPasswordField: UIViewRepresentable {
         field.isSecureTextEntry = !visible
         field.text = text
         field.textColor = .white
-        field.tintColor = UIColor(red: 181 / 255, green: 221 / 255, blue: 58 / 255, alpha: 1)
+        field.tintColor = UIColor(red: 156 / 255, green: 203 / 255, blue: 184 / 255, alpha: 1)
         field.font = .systemFont(ofSize: 16, weight: .semibold)
         field.backgroundColor = .clear
         field.borderStyle = .none
@@ -230,50 +626,10 @@ struct Note: View {
 
     var body: some View {
         Text(text)
-            .font(.system(size: 14, weight: .semibold))
-            .foregroundStyle(bad ? Theme.danger : Theme.forest)
+            .textSecondary()
+            .fontWeight(.semibold)
+            .foregroundStyle(bad ? Theme.danger : Theme.navy)
             .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-struct Dock: View {
-    let items: [(icon: String, title: String)]
-    let selection: Int
-    let select: (Int) -> Void
-
-    var body: some View {
-        HStack(spacing: 4) {
-            ForEach(items.indices, id: \.self) { index in
-                let active = selection == index
-                Button { select(index) } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: items[index].icon)
-                            .font(.system(size: 18, weight: .bold))
-                        if active {
-                            Text(items[index].title)
-                                .font(.system(size: 13, weight: .heavy))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.7)
-                        }
-                    }
-                    .foregroundStyle(active ? Theme.ink : Theme.inactive)
-                    .padding(.horizontal, active ? 12 : 8)
-                    .frame(maxWidth: active ? .infinity : 44)
-                    .frame(height: 48)
-                    .background(active ? Theme.lime : Color.clear)
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(items[index].title)
-            }
-        }
-        .padding(.horizontal, 8)
-        .frame(height: 66)
-        .background(Theme.ink)
-        .clipShape(RoundedRectangle(cornerRadius: 22))
-        .shadow(color: Theme.ink.opacity(0.28), radius: 16, y: 8)
-        .padding(.horizontal, 16)
-        .padding(.bottom, 8)
     }
 }
 
@@ -313,7 +669,7 @@ final class CheckoutController: UIViewController, WKNavigationDelegate, WKUIDele
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = UIColor(red: 247 / 255, green: 249 / 255, blue: 244 / 255, alpha: 1)
+        view.backgroundColor = .white
 
         let config = WKWebViewConfiguration()
         config.preferences.javaScriptCanOpenWindowsAutomatically = true
@@ -326,7 +682,7 @@ final class CheckoutController: UIViewController, WKNavigationDelegate, WKUIDele
 
         let close = UIButton(type: .system)
         close.setImage(UIImage(systemName: "xmark"), for: .normal)
-        close.tintColor = UIColor(red: 20 / 255, green: 72 / 255, blue: 47 / 255, alpha: 1)
+        close.tintColor = UIColor(red: 19 / 255, green: 58 / 255, blue: 107 / 255, alpha: 1)
         close.translatesAutoresizingMaskIntoConstraints = false
         close.addAction(UIAction { [weak self] _ in self?.finish() }, for: .touchUpInside)
         view.addSubview(close)
@@ -394,4 +750,77 @@ final class CheckoutController: UIViewController, WKNavigationDelegate, WKUIDele
         closed = true
         onFinish()
     }
+}
+
+private struct EntryPreview: View {
+    @State private var text = ""
+
+    var body: some View {
+        Entry(title: "ტელეფონი", text: $text, kind: .phone)
+    }
+}
+
+#Preview("Base components") {
+    ScrollView {
+        VStack(alignment: .leading, spacing: 16) {
+            AutopassLogo().frame(width: 160)
+            Text("18").textDisplay().foregroundStyle(Theme.ink)
+            QRButton {}
+            PrimaryButton(title: "ყიდვა") {}
+            GhostButton(title: "გაუქმება") {}
+            TextButton(title: "დეტალები") {}
+            HStack {
+                Chip(title: "4 რეცხვა", selected: true) {}
+                Chip(title: "8 რეცხვა") {}
+            }
+            HStack {
+                Tag(text: "ავტოგანახლება", kind: .accent)
+                Tag(text: "ღია", kind: .ok)
+                Tag(text: "მოლოდინი", kind: .warn)
+                Tag(text: "ვადაგასული", kind: .bad)
+            }
+            PlateView(plate: "TB-458-AA")
+            SectionHeader(title: "ფილიალები")
+            ListGroup {
+                ListRow(icon: "mappin", title: "ვაკე", subtitle: "ჭავჭავაძის 37", trailing: "1.2 კმ", showsDivider: true)
+                ListRow(icon: "trash", title: "წაშლა", showsChevron: false, destructive: true)
+            }
+            SegmentedRing(left: 6, total: 8)
+                .padding(22)
+                .frame(maxWidth: .infinity)
+                .background {
+                    HeroBackground()
+                        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card))
+                }
+                .floating()
+            EntryPreview()
+            EmptyState(
+                icon: "car",
+                title: "მანქანა არ არის",
+                message: "დაამატე მანქანა, რომ გააგრძელო",
+                actionTitle: "დამატება"
+            ) {}
+        }
+        .padding(20)
+    }
+    .background(Theme.background)
+    .preferredColorScheme(.light)
+}
+
+#Preview("Tab bar") {
+    VStack {
+        Spacer()
+        FloatingTabBar(
+            items: [
+                ("house", "მთავარი"),
+                ("map", "რუკა"),
+                ("qrcode", "QR"),
+                ("bag", "მაღაზია"),
+                ("person", "პროფილი"),
+            ],
+            selection: 0
+        ) { _ in }
+    }
+    .background(Theme.background)
+    .preferredColorScheme(.light)
 }

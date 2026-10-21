@@ -23,7 +23,7 @@ struct ShopView: View {
             VStack(spacing: 0) {
                 Text(app.text(.shop))
                     .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(Theme.forest)
+                    .foregroundStyle(Theme.navy)
                     .frame(maxWidth: .infinity)
                     .padding(.top, 8)
                     .padding(.bottom, 12)
@@ -39,7 +39,7 @@ struct ShopView: View {
                         mineTickets
                     }
                     .padding(16)
-                    .padding(.bottom, 120)
+                    .padding(.bottom, Theme.Space.s8)
                 }
                 .refreshable { error = await app.loadShop() ?? "" }
             }
@@ -78,9 +78,9 @@ struct ShopView: View {
             }
         }
         .padding(16)
-        .background(Theme.forest)
+        .background(Theme.navy)
         .clipShape(RoundedRectangle(cornerRadius: 16))
-        .shadow(color: Theme.forest.opacity(0.12), radius: 8, y: 2)
+        .shadow(color: Theme.navy.opacity(0.12), radius: 8, y: 2)
     }
 
     private var categories: some View {
@@ -96,13 +96,13 @@ struct ShopView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Image(systemName: icon)
                         .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(Theme.forest)
+                        .foregroundStyle(Theme.navy)
                         .frame(width: 32, height: 32)
-                        .background(Theme.lime)
+                        .background(Theme.sageTint)
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                     Text(title)
                         .font(.system(size: 16))
-                        .foregroundStyle(Theme.forest)
+                        .foregroundStyle(Theme.navy)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                 }
@@ -117,7 +117,7 @@ struct ShopView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color.white)
             .clipShape(RoundedRectangle(cornerRadius: 16))
-            .shadow(color: Theme.forest.opacity(0.08), radius: 8, y: 1)
+            .shadow(color: Theme.navy.opacity(0.08), radius: 8, y: 1)
         }
         .buttonStyle(.plain)
     }
@@ -201,7 +201,7 @@ struct ShopView: View {
         HStack {
             Text(title)
                 .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(Theme.forest)
+                .foregroundStyle(Theme.navy)
             Spacer()
             NavigationLink(value: link) {
                 HStack(spacing: 6) {
@@ -308,7 +308,7 @@ private struct ShopDetailView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(item?.name ?? owned?.name ?? "")
                         .font(.system(size: 20, weight: .semibold))
-                        .foregroundStyle(Theme.forest)
+                        .foregroundStyle(Theme.navy)
                     if let detail = item?.detail, !detail.isEmpty {
                         Text(detail)
                             .font(.system(size: 14))
@@ -336,7 +336,7 @@ private struct ShopDetailView: View {
                 Button { dismiss() } label: {
                     Image(systemName: "chevron.left")
                         .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(Theme.forest)
+                        .foregroundStyle(Theme.navy)
                         .frame(width: 32, height: 32)
                         .background(.white.opacity(0.7))
                         .clipShape(Circle())
@@ -352,7 +352,7 @@ private struct ShopDetailView: View {
                 .padding(.leading, 4)
                 .padding(.trailing, 8)
                 .padding(.vertical, 4)
-                .background(Theme.forest)
+                .background(Theme.navy)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
             }
             .padding(.horizontal, 16)
@@ -369,7 +369,7 @@ private struct ShopDetailView: View {
             HStack {
                 Text(voucherCode(code))
                     .font(.system(size: 18, weight: .bold))
-                    .foregroundStyle(Theme.forest)
+                    .foregroundStyle(Theme.navy)
                 Spacer()
                 Button {
                     UIPasteboard.general.string = code.filter { !$0.isWhitespace && $0 != "-" }
@@ -377,7 +377,7 @@ private struct ShopDetailView: View {
                 } label: {
                     Image(systemName: copied ? "checkmark" : "doc.on.doc")
                         .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(Theme.forest)
+                        .foregroundStyle(Theme.navy)
                 }
                 .buttonStyle(.plain)
             }
@@ -393,10 +393,10 @@ private struct ShopDetailView: View {
         HStack {
             Text(item.kind == "ticket" ? "\(item.daysLeft ?? 0) \(app.text(.daysLeft))" : item.badge)
                 .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(Theme.forest)
+                .foregroundStyle(Theme.navy)
                 .padding(.horizontal, 16)
                 .frame(height: 36)
-                .background(Theme.lime)
+                .background(Theme.sageTint)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
                 .opacity((item.kind == "ticket" ? item.daysLeft != nil : !item.badge.isEmpty) ? 1 : 0)
             Spacer()
@@ -405,11 +405,11 @@ private struct ShopDetailView: View {
                 Text(shopAmount(item.price))
                     .font(.system(size: 18, weight: .semibold))
             }
-            .foregroundStyle(Theme.forest)
+            .foregroundStyle(Theme.navy)
             .padding(.leading, 8)
             .padding(.trailing, 16)
             .frame(height: 36)
-            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.forest, lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.navy, lineWidth: 1))
         }
         .padding(.horizontal, 16)
     }
@@ -421,7 +421,7 @@ private struct ShopDetailView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(app.text(.termsTitle))
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(Theme.forest)
+                    .foregroundStyle(Theme.navy)
                 ForEach(lines, id: \.self) { line in
                     HStack(alignment: .top, spacing: 8) {
                         Text("•").foregroundStyle(Theme.ink)
@@ -448,7 +448,7 @@ private struct ShopDetailView: View {
                     ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
                         Text(line)
                             .font(.system(size: index == 0 ? 14 : 12, weight: index == 0 ? .semibold : .regular))
-                            .foregroundStyle(Theme.forest)
+                            .foregroundStyle(Theme.navy)
                     }
                 }
                 Spacer()
@@ -461,7 +461,7 @@ private struct ShopDetailView: View {
                             }
                             Image(systemName: "mappin.circle.fill")
                         }
-                        .foregroundStyle(Theme.forest)
+                        .foregroundStyle(Theme.navy)
                     }
                 }
             }
@@ -484,7 +484,7 @@ private struct ShopDetailView: View {
                     .foregroundStyle(ShopColor.gold)
                     .frame(maxWidth: .infinity)
                     .frame(height: 48)
-                    .background(Theme.forest)
+                    .background(Theme.navy)
                     .clipShape(RoundedRectangle(cornerRadius: 16))
             }
             .buttonStyle(.plain)
@@ -511,7 +511,7 @@ private struct ShopDetailView: View {
                     CoinMark(size: 24)
                     Text(shopAmount(item.price))
                         .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(Theme.forest)
+                        .foregroundStyle(Theme.navy)
                 }
                 Spacer()
                 if item.kind == "ticket" || item.left > 1 {
@@ -542,7 +542,7 @@ private struct ShopDetailView: View {
                 .foregroundStyle(ShopColor.gold)
                 .frame(maxWidth: .infinity)
                 .frame(height: 48)
-                .background(Theme.forest)
+                .background(Theme.navy)
                 .clipShape(RoundedRectangle(cornerRadius: 16))
             }
             .buttonStyle(.plain)
@@ -559,7 +559,7 @@ private struct ShopDetailView: View {
             Spacer()
             Text(shopAmount(value))
                 .font(.system(size: 16, weight: .bold))
-                .foregroundStyle(emphasize && value < 0 ? Theme.danger : Theme.forest)
+                .foregroundStyle(emphasize && value < 0 ? Theme.danger : Theme.navy)
             Text(app.text(.coins))
                 .font(.system(size: 13))
                 .foregroundStyle(Theme.muted)
@@ -570,9 +570,9 @@ private struct ShopDetailView: View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(Theme.forest)
+                .foregroundStyle(Theme.navy)
                 .frame(width: 36, height: 36)
-                .background(Theme.lime)
+                .background(Theme.sageTint)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
         }
         .buttonStyle(.plain)
@@ -625,10 +625,10 @@ private struct ShopOfferCard: View {
                 if !badge.isEmpty {
                     Text(badge)
                         .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(Theme.forest)
+                        .foregroundStyle(Theme.navy)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(Theme.lime)
+                        .background(Theme.sageTint)
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .padding(8)
                 }
@@ -636,7 +636,7 @@ private struct ShopOfferCard: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(item.name)
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Theme.forest)
+                    .foregroundStyle(Theme.navy)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, minHeight: 32, alignment: .topLeading)
@@ -657,7 +657,7 @@ private struct ShopOfferCard: View {
                             }
                             Text(shopAmount(price))
                                 .font(.system(size: 13, weight: .bold))
-                                .foregroundStyle(Theme.forest)
+                                .foregroundStyle(Theme.navy)
                         }
                     }
                 }
@@ -737,11 +737,11 @@ private struct ShopRail<Item: Identifiable, Card: View>: View where Item.ID: Has
                     } label: {
                         Image(systemName: "chevron.right")
                             .font(.system(size: 13, weight: .bold))
-                            .foregroundStyle(Theme.forest)
+                            .foregroundStyle(Theme.navy)
                             .frame(width: 28, height: 28)
-                            .background(Theme.lime)
+                            .background(Theme.sageTint)
                             .clipShape(Circle())
-                            .shadow(color: Theme.forest.opacity(0.18), radius: 4, y: 2)
+                            .shadow(color: Theme.navy.opacity(0.18), radius: 4, y: 2)
                     }
                     .buttonStyle(.plain)
                     .offset(x: 8)
@@ -752,7 +752,7 @@ private struct ShopRail<Item: Identifiable, Card: View>: View where Item.ID: Has
                 HStack(spacing: 6) {
                     ForEach(pages.indices, id: \.self) { index in
                         Capsule()
-                            .fill(index == (page ?? 0) ? Theme.lime : ShopColor.dot)
+                            .fill(index == (page ?? 0) ? Theme.navy : ShopColor.dot)
                             .frame(width: index == (page ?? 0) ? 16 : 6, height: 6)
                     }
                 }
@@ -791,17 +791,17 @@ private struct ShopMoreLabel: View {
         HStack(spacing: 8) {
             Image(systemName: "plus")
                 .font(.system(size: 16, weight: .bold))
-                .foregroundStyle(Theme.forest)
+                .foregroundStyle(Theme.navy)
                 .frame(width: 40, height: 40)
-                .overlay(Circle().stroke(Theme.lime, lineWidth: 1.5))
+                .overlay(Circle().stroke(Theme.navy, lineWidth: 1.5))
             HStack(spacing: 4) {
                 Text(title)
                     .font(.system(size: 14))
-                    .foregroundStyle(Theme.forest)
+                    .foregroundStyle(Theme.navy)
                 if let icon {
                     Image(systemName: icon)
                         .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(Theme.forest)
+                        .foregroundStyle(Theme.navy)
                 }
             }
         }
@@ -885,12 +885,12 @@ private struct ShopTopBar: View {
         ZStack {
             Text(title)
                 .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(Theme.forest)
+                .foregroundStyle(Theme.navy)
             HStack {
                 Button { dismiss() } label: {
                     Image(systemName: "chevron.left")
                         .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(Theme.forest)
+                        .foregroundStyle(Theme.navy)
                         .frame(width: 32, height: 32)
                 }
                 .buttonStyle(.plain)
@@ -933,7 +933,7 @@ private struct ShopPhoto: View {
 
     var body: some View {
         ZStack {
-            Theme.mint
+            Theme.sageTint
             if let url {
                 AsyncImage(url: url) { phase in
                     if let image = phase.image {

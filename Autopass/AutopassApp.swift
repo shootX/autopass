@@ -8,7 +8,7 @@ struct AutopassApp: App {
         WindowGroup {
             RootView()
                 .environment(app)
-                .tint(Theme.forest)
+                .tint(Theme.navy)
         }
     }
 }

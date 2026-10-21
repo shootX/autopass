@@ -65,12 +65,12 @@ struct PointsView: View {
             Text(app.text(.pointSwap))
             if !link.isEmpty {
                 Text(app.text(.yourLink)).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted)
-                Text(link).font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.forest)
+                Text(link).font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.navy)
                 HStack(spacing: 16) {
                     Button(app.text(.copyLink)) { UIPasteboard.general.string = link; notice = app.text(.copied) }
                         .buttonStyle(.plain)
                         .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(Theme.forest)
+                        .foregroundStyle(Theme.navy)
                     if let url = URL(string: link) {
                         ShareLink(item: url) { Text(app.text(.share)).font(.system(size: 15, weight: .bold)) }
                     }
@@ -95,7 +95,7 @@ struct PointsView: View {
                     Text(stamp(row.created)).foregroundStyle(Theme.muted)
                     Text(row.points > 0 ? "+\(row.points)" : "\(row.points)")
                         .font(.system(size: 18, weight: .heavy))
-                        .foregroundStyle(row.points < 0 ? Theme.danger : Theme.forest)
+                        .foregroundStyle(row.points < 0 ? Theme.danger : Theme.navy)
                 }
             }
         }
@@ -112,7 +112,7 @@ struct PointsView: View {
             }
             if !error.isEmpty { Note(text: error, bad: true) }
             PrimaryButton(title: app.text(.buy), loading: busy, action: pay)
-            Button(app.text(.cancel)) { buying = false }.foregroundStyle(Theme.forest)
+            Button(app.text(.cancel)) { buying = false }.foregroundStyle(Theme.navy)
         }
         .padding(24)
         .presentationDetents([.medium])
