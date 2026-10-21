@@ -12,7 +12,7 @@ enum Theme {
     static let navy = Color("Navy")
     static let navyDeep = Color("NavyDeep")
     static let sageTint = Color("SageTint")
-    static let mint = Color("Mint")
+    static let mint = Color("BrandMint")
     static let champagne = Color("Champagne")
     static let success = Color("Success")
     static let successTint = Color("SuccessTint")

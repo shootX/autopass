@@ -4,14 +4,14 @@
 <dict>
 	<key>UIAppFonts</key>
 	<array>
-		<string>Fonts/FiraGO-Regular.ttf</string>
-		<string>Fonts/FiraGO-Medium.ttf</string>
-		<string>Fonts/FiraGO-SemiBold.ttf</string>
-		<string>Fonts/FiraGO-Bold.ttf</string>
-		<string>Fonts/Montserrat-Regular.ttf</string>
-		<string>Fonts/Montserrat-Medium.ttf</string>
-		<string>Fonts/Montserrat-SemiBold.ttf</string>
-		<string>Fonts/Montserrat-Bold.ttf</string>
+		<string>FiraGO-Regular.ttf</string>
+		<string>FiraGO-Medium.ttf</string>
+		<string>FiraGO-SemiBold.ttf</string>
+		<string>FiraGO-Bold.ttf</string>
+		<string>Montserrat-Regular.ttf</string>
+		<string>Montserrat-Medium.ttf</string>
+		<string>Montserrat-SemiBold.ttf</string>
+		<string>Montserrat-Bold.ttf</string>
 	</array>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>

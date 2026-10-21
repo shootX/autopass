@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		F00100000000000000000012 /* Lottie in Frameworks */ = {isa = PBXBuildFile; productRef = F00100000000000000000011 /* Lottie */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		F00100000000000000000004 /* Autopass.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Autopass.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -17,6 +21,17 @@
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		F00100000000000000000013 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F00100000000000000000012 /* Lottie in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		F00100000000000000000002 = {
@@ -43,6 +58,7 @@
 			buildConfigurationList = F00100000000000000000009 /* Build configuration list for PBXNativeTarget "Autopass" */;
 			buildPhases = (
 				F00100000000000000000007 /* Sources */,
+				F00100000000000000000013 /* Frameworks */,
 				F00100000000000000000008 /* Resources */,
 			);
 			buildRules = (
@@ -54,6 +70,7 @@
 			);
 			name = Autopass;
 			packageProductDependencies = (
+				F00100000000000000000011 /* Lottie */,
 			);
 			productName = Autopass;
 			productReference = F00100000000000000000004 /* Autopass.app */;
@@ -85,6 +102,9 @@
 			);
 			mainGroup = F00100000000000000000002;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				F00100000000000000000010 /* XCRemoteSwiftPackageReference "lottie-spm" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = F00100000000000000000003 /* Products */;
 			projectDirPath = "";
@@ -130,7 +150,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "კამერა საჭიროა პაკეტის QR-ის წასაკითხად.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -160,7 +180,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "კამერა საჭიროა პაკეტის QR-ის წასაკითხად.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -298,6 +318,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		F00100000000000000000010 /* XCRemoteSwiftPackageReference "lottie-spm" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/airbnb/lottie-spm";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 4.6.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		F00100000000000000000011 /* Lottie */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F00100000000000000000010 /* XCRemoteSwiftPackageReference "lottie-spm" */;
+			productName = Lottie;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = F00100000000000000000001 /* Project object */;
 }

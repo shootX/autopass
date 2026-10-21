@@ -2,28 +2,50 @@ import SwiftUI
 
 struct RootView: View {
     @Environment(AppModel.self) private var app
+    @State private var animationDone = false
+    @State private var splashVisible = true
 
     var body: some View {
-        Group {
-            switch app.phase {
-            case .restoring:
-                splash
-            case .signedOut:
-                AuthView()
-            case .ready:
-                MainView()
-            case .offline:
-                offline
+        ZStack {
+            Group {
+                switch app.phase {
+                case .restoring:
+                    splashBackdrop
+                case .signedOut:
+                    AuthView()
+                case .ready:
+                    MainView()
+                case .offline:
+                    offline
+                }
+            }
+            if splashVisible {
+                SplashView {
+                    animationDone = true
+                }
+                .ignoresSafeArea()
+                .transition(.opacity)
+                .zIndex(1)
             }
         }
+        .onChange(of: animationDone) { _, _ in leaveSplashIfReady() }
+        .onChange(of: app.phase) { _, _ in leaveSplashIfReady() }
         .environment(\.appLanguage, app.lang)
         .environment(\.font, .custom(AppFont.postScriptName(lang: app.lang, weight: .regular), size: 17, relativeTo: .body))
         .preferredColorScheme(.light)
         .task { await app.restore() }
     }
 
-    private var splash: some View {
-        SplashMark()
+    private var splashBackdrop: some View {
+        Color(red: 0x13 / 255, green: 0x3A / 255, blue: 0x6B / 255)
+            .ignoresSafeArea()
+    }
+
+    private func leaveSplashIfReady() {
+        guard splashVisible, animationDone, app.phase != .restoring else { return }
+        withAnimation(.easeInOut(duration: 0.25)) {
+            splashVisible = false
+        }
     }
 
     private var offline: some View {
@@ -45,24 +67,9 @@ struct RootView: View {
 }
 
 #Preview("Splash") {
-    SplashMark()
+    SplashView(onFinished: {})
+        .ignoresSafeArea()
         .preferredColorScheme(.light)
-}
-
-struct SplashMark: View {
-    @State private var shown = false
-
-    var body: some View {
-        ZStack {
-            Theme.navy.ignoresSafeArea()
-            AutopassLogo(onNavy: true)
-                .frame(width: 220)
-                .opacity(shown ? 1 : 0)
-        }
-        .onAppear {
-            withAnimation(.easeIn(duration: 0.7)) { shown = true }
-        }
-    }
 }
 
 struct MainView: View {

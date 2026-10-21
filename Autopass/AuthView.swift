@@ -90,12 +90,10 @@ struct AuthView: View {
                     .padding(.top, 16)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("— სისუფთავე")
-                    Text("— QR გადახდა")
-                    Text("— ფილიალები ყველგან")
+                    loginTag("sparkles", "სისუფთავე")
+                    loginTag("qrcode", "QR გადახდა")
+                    loginTag("mappin.and.ellipse", "ფილიალები ყველგან")
                 }
-                .appFont(size: 15, weight: .regular)
-                .foregroundStyle(Theme.onNavyMuted)
                 .padding(.top, 16)
             }
             if step != .login {
@@ -112,6 +110,19 @@ struct AuthView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func loginTag(_ icon: String, _ title: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: icon)
+                .appFont(size: 12, weight: .regular)
+                .frame(width: 16, height: 16)
+                .accessibilityHidden(true)
+            Text(title)
+                .appFont(size: 12, weight: .regular)
+        }
+        .foregroundStyle(Theme.mint)
+        .accessibilityElement(children: .combine)
     }
 
     private var sheet: some View {

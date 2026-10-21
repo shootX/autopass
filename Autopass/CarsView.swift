@@ -1,11 +1,22 @@
 import SwiftUI
+import UIKit
 
 struct CarsView: View {
     @Environment(AppModel.self) private var app
     @State private var plate = ""
-    @State private var brand = ""
-    @State private var model = ""
-    @State private var year = ""
+    @State private var brand: CatalogRow?
+    @State private var model: CatalogRow?
+    @State private var year: CatalogRow?
+    @State private var generation: CatalogRow?
+    @State private var modification: CatalogRow?
+    @State private var modificationOptional = false
+    @State private var detailBody = ""
+    @State private var photo: UIImage?
+    @State private var step: PickStep?
+    @State private var rows: [CatalogRow] = []
+    @State private var rowsError = ""
+    @State private var rowsLoading = false
+    @State private var loadID = 0
     @State private var error = ""
     @State private var busy = false
 
@@ -24,10 +35,34 @@ struct CarsView: View {
                 }
             }
             Text(app.text(.addCar)).appFont(size: 18, weight: .heavy).padding(.top, 8)
+            Group {
+                if let photo {
+                    Image(uiImage: photo)
+                        .resizable()
+                        .scaledToFit()
+                } else {
+                    Image("CarTemplate")
+                        .resizable()
+                        .scaledToFit()
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 160)
+            .background(Theme.neutralFill)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.photo))
+            .accessibilityLabel(brand.map { "\($0.name) \(model?.name ?? "")" } ?? app.text(.car))
             Entry(title: app.text(.plate), text: $plate)
-            Entry(title: app.text(.brand), text: $brand)
-            Entry(title: app.text(.model), text: $model)
-            Entry(title: app.text(.year), text: $year, kind: .number)
+            pick(.brand, value: brand?.label)
+            pick(.model, value: model?.label)
+            pick(.year, value: year?.label)
+            pick(.generation, value: generation?.label)
+            pick(.modification, value: modification?.label)
+            if !shownBody.isEmpty {
+                VStack(alignment: .leading, spacing: Theme.Space.s6) {
+                    Text(app.text(.body)).textBadge().foregroundStyle(Theme.muted)
+                    Text(BodyLabel.title(shownBody, app.lang)).appFont(.body, weight: .semibold)
+                }
+            }
             PrimaryButton(title: app.text(.save), loading: busy, action: save)
         }
         .navigationTitle(app.text(.cars))
@@ -38,26 +73,190 @@ struct CarsView: View {
             let next = PlateInput.normalize(value)
             if next != value { plate = next }
         }
+        .sheet(item: $step) { current in
+            CatalogSheet(
+                title: app.text(current.key),
+                rows: rows,
+                loading: rowsLoading,
+                error: rowsError,
+                search: app.text(.search),
+                empty: app.text(.empty),
+                close: app.text(.cancel)
+            ) { row in
+                select(row, step: current)
+            }
+        }
+    }
+
+    private var shownBody: String {
+        if !detailBody.isEmpty { return detailBody }
+        return model?.bodyType ?? ""
+    }
+
+    private func pick(_ step: PickStep, value: String?) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Space.s6) {
+            Text(app.text(step.key)).textBadge().foregroundStyle(Theme.muted)
+            Button {
+                open(step)
+            } label: {
+                HStack {
+                    Text(value ?? app.text(.choose))
+                        .foregroundStyle(value == nil ? Theme.muted : Theme.ink)
+                        .lineLimit(1)
+                    Spacer()
+                    Image(systemName: "chevron.down")
+                        .foregroundStyle(Theme.chevron)
+                        .accessibilityHidden(true)
+                }
+                .fieldStyle()
+            }
+            .buttonStyle(.plain)
+            .disabled(!canOpen(step))
+            .opacity(canOpen(step) ? 1 : 0.45)
+        }
+    }
+
+    private func canOpen(_ step: PickStep) -> Bool {
+        switch step {
+        case .brand: return true
+        case .model: return brand != nil
+        case .year: return model != nil
+        case .generation: return model != nil && year != nil
+        case .modification: return generation != nil && year != nil
+        }
+    }
+
+    private func open(_ next: PickStep) {
+        guard canOpen(next) else { return }
+        step = next
+        rows = []
+        rowsError = ""
+        rowsLoading = true
+        loadID += 1
+        let token = loadID
+        Task {
+            do {
+                let loaded = try await fetch(next)
+                guard token == loadID else { return }
+                rows = loaded
+                if next == .modification && loaded.isEmpty { modificationOptional = true }
+            } catch {
+                guard token == loadID else { return }
+                rowsError = app.text(.network)
+            }
+            if token == loadID { rowsLoading = false }
+        }
+    }
+
+    private func fetch(_ step: PickStep) async throws -> [CatalogRow] {
+        switch step {
+        case .brand:
+            return try await GeoCatalog.shared.brands()
+        case .model:
+            guard let brand else { return [] }
+            return try await GeoCatalog.shared.models(brand: brand)
+        case .year:
+            guard let model else { return [] }
+            return try await GeoCatalog.shared.years(modelID: model.id)
+        case .generation:
+            guard let model, let year else { return [] }
+            return try await GeoCatalog.shared.generations(modelID: model.id, year: year.id)
+        case .modification:
+            guard let generation, let year else { return [] }
+            return try await GeoCatalog.shared.modifications(generationID: generation.id, year: year.id)
+        }
+    }
+
+    private func select(_ row: CatalogRow, step: PickStep) {
+        switch step {
+        case .brand:
+            brand = row
+            clear(from: .model)
+        case .model:
+            model = row
+            clear(from: .year)
+        case .year:
+            year = row
+            clear(from: .generation)
+        case .generation:
+            generation = row
+            clear(from: .modification)
+            Task { await noteIfNoModifications(row.id) }
+        case .modification:
+            modification = row
+            Task { await loadSpec(row.id) }
+        }
+        self.step = nil
+    }
+
+    private func clear(from step: PickStep) {
+        switch step {
+        case .brand, .model:
+            model = nil
+            fallthrough
+        case .year:
+            year = nil
+            fallthrough
+        case .generation:
+            generation = nil
+            fallthrough
+        case .modification:
+            modification = nil
+            modificationOptional = false
+            detailBody = ""
+            photo = nil
+        }
+    }
+
+    private func noteIfNoModifications(_ generationID: String) async {
+        guard let year else { return }
+        guard let list = try? await GeoCatalog.shared.modifications(generationID: generationID, year: year.id) else { return }
+        guard generation?.id == generationID else { return }
+        if list.isEmpty { modificationOptional = true }
+    }
+
+    private func loadSpec(_ id: String) async {
+        do {
+            let spec = try await GeoCatalog.shared.spec(modificationID: id)
+            guard modification?.id == id else { return }
+            detailBody = spec.bodyType
+            guard spec.photoMatches, let model, let generation else {
+                photo = nil
+                return
+            }
+            let data = try? await GeoCatalog.shared.photo(modelID: model.id, generationID: generation.id)
+            guard modification?.id == id else { return }
+            photo = data.flatMap(UIImage.init(data:))
+        } catch {
+            guard modification?.id == id else { return }
+            self.error = app.text(.network)
+        }
     }
 
     private func save() {
         let normalized = PlateInput.normalize(plate)
         guard PlateInput.valid(normalized) else { error = app.text(.invalidPlate); return }
-        guard !brand.trimmingCharacters(in: .whitespaces).isEmpty, !model.trimmingCharacters(in: .whitespaces).isEmpty else {
+        guard let brand, let model, let year, let parsedYear = Int(year.id) else {
             error = app.text(.choose)
             return
         }
-        let parsedYear = Int(year)
-        if !year.isEmpty, parsedYear == nil { error = app.text(.year); return }
+        guard generation != nil, modification != nil || modificationOptional else {
+            error = app.text(.choose)
+            return
+        }
         busy = true
         Task {
             defer { busy = false }
             do {
-                try await app.addCar(plate: normalized, brand: brand.trimmingCharacters(in: .whitespaces), model: model.trimmingCharacters(in: .whitespaces), year: parsedYear)
+                try await app.addCar(
+                    plate: normalized,
+                    brand: brand.name,
+                    model: model.name,
+                    year: parsedYear
+                )
                 plate = ""
-                brand = ""
-                model = ""
-                year = ""
+                self.brand = nil
+                clear(from: .model)
                 error = ""
             } catch {
                 self.error = app.describe(error)
@@ -67,5 +266,76 @@ struct CarsView: View {
 
     private func remove(_ id: Int) async {
         do { try await app.removeCar(id) } catch { self.error = app.describe(error) }
+    }
+}
+
+private enum PickStep: String, Identifiable {
+    case brand, model, year, generation, modification
+
+    var id: String { rawValue }
+
+    var key: CopyKey {
+        switch self {
+        case .brand: return .brand
+        case .model: return .model
+        case .year: return .year
+        case .generation: return .generation
+        case .modification: return .modification
+        }
+    }
+}
+
+private struct CatalogSheet: View {
+    let title: String
+    let rows: [CatalogRow]
+    let loading: Bool
+    let error: String
+    let search: String
+    let empty: String
+    let close: String
+    let pick: (CatalogRow) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var query = ""
+
+    private var filtered: [CatalogRow] {
+        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return rows }
+        return rows.filter {
+            $0.label.localizedStandardContains(text) || $0.name.localizedStandardContains(text)
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            Screen {
+                TextField(search, text: $query)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .fieldStyle()
+                if loading { ProgressView().frame(maxWidth: .infinity) }
+                if !error.isEmpty { Note(text: error, bad: true) }
+                if !loading && error.isEmpty && filtered.isEmpty { Note(text: empty) }
+                ForEach(filtered) { row in
+                    Button {
+                        pick(row)
+                    } label: {
+                        Text(row.label)
+                            .appFont(.body, weight: .semibold)
+                            .foregroundStyle(Theme.ink)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.vertical, Theme.Space.s8)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(close) { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
     }
 }
