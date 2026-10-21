@@ -21,21 +21,21 @@ struct PackagesView: View {
     var body: some View {
         Screen {
                 Text(app.text(.packages))
-                    .font(.system(size: 30, weight: .heavy))
+                    .appFont(size: 30, weight: .heavy)
                     .foregroundStyle(Theme.ink)
                 if !error.isEmpty { Note(text: error, bad: true) }
                 if app.passes.isEmpty { Note(text: app.text(.empty)) }
                 ForEach(app.passes) { pass in
                     Card {
                         Text(pass.plate.isEmpty ? app.text(.packages) : pass.plate)
-                            .font(.system(size: 17, weight: .bold))
+                            .appFont(size: 17, weight: .bold)
                         Text("დარჩენილია \(pass.left) რეცხვა \(pass.total)-დან")
                         Text("\(dayLabel(pass.start)) – \(dayLabel(pass.end))")
                             .foregroundStyle(Theme.muted)
                         HStack {
                             Button(app.text(.showQR)) { Task { await openQR(pass.id) } }
                                 .buttonStyle(.plain)
-                                .font(.system(size: 15, weight: .bold))
+                                .appFont(size: 15, weight: .bold)
                                 .foregroundStyle(Theme.navy)
                             Spacer()
                             Button(app.text(.remove)) { Task { await remove(pass.id) } }
@@ -44,7 +44,7 @@ struct PackagesView: View {
                         }
                     }
                 }
-                Text(app.text(.buy)).font(.system(size: 18, weight: .heavy))
+                Text(app.text(.buy)).appFont(size: 18, weight: .heavy)
                 if app.cars.isEmpty {
                     Note(text: app.text(.noCars))
                 } else {
@@ -75,12 +75,12 @@ struct PackagesView: View {
 
     private var qrSheet: some View {
         VStack(spacing: 16) {
-            Text(app.text(.showQR)).font(.system(size: 20, weight: .bold))
+            Text(app.text(.showQR)).appFont(size: 20, weight: .bold)
             ShieldBox {
                 Group {
                     if qrCaptured {
                         Image(systemName: "eye.slash")
-                            .font(.system(size: 28, weight: .bold))
+                            .appFont(size: 28, weight: .bold)
                             .foregroundStyle(Theme.muted)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     } else if qr.contains("<svg") {
@@ -95,7 +95,7 @@ struct PackagesView: View {
                 TimelineView(.periodic(from: .now, by: 1)) { tick in
                     let left = max(0, Int(qrExpires.timeIntervalSince(tick.date)))
                     Text(String(format: "%d:%02d", left / 60, left % 60))
-                        .font(.system(size: 13, weight: .semibold))
+                        .appFont(size: 13, weight: .semibold)
                         .foregroundStyle(Theme.muted)
                 }
             }
@@ -168,7 +168,7 @@ struct PackagesView: View {
                 ForEach(rows, id: \.0) { row in
                     Button(row.1) { pick(row.0) }
                         .buttonStyle(.plain)
-                        .font(.system(size: 14, weight: .bold))
+                        .appFont(size: 14, weight: .bold)
                         .padding(.horizontal, 12)
                         .frame(height: 40)
                         .foregroundStyle(Theme.ink)

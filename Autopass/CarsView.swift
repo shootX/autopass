@@ -15,7 +15,7 @@ struct CarsView: View {
             if app.cars.isEmpty { Note(text: app.text(.empty)) }
             ForEach(app.cars) { car in
                 Card {
-                    Text(car.plate).font(.system(size: 18, weight: .heavy))
+                    Text(car.plate).appFont(size: 18, weight: .heavy)
                     Text(car.title).foregroundStyle(Theme.muted)
                     if let year = car.year { Text(String(year)).foregroundStyle(Theme.muted) }
                     Button(app.text(.remove)) { Task { await remove(car.id) } }
@@ -23,7 +23,7 @@ struct CarsView: View {
                         .foregroundStyle(Theme.danger)
                 }
             }
-            Text(app.text(.addCar)).font(.system(size: 18, weight: .heavy)).padding(.top, 8)
+            Text(app.text(.addCar)).appFont(size: 18, weight: .heavy).padding(.top, 8)
             Entry(title: app.text(.plate), text: $plate)
             Entry(title: app.text(.brand), text: $brand)
             Entry(title: app.text(.model), text: $model)

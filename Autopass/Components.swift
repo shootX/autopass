@@ -36,7 +36,7 @@ struct FieldStyle: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .font(.body.weight(.semibold))
+            .appFont(.body, weight: .semibold)
             .padding(.horizontal, Theme.Space.s16)
             .frame(maxWidth: .infinity, alignment: .leading)
             .frame(height: Theme.Space.button)
@@ -69,11 +69,11 @@ struct PrimaryButton: View {
                 } else {
                     if let icon {
                         Image(systemName: icon)
-                            .font(.system(size: 22, weight: .semibold))
+                            .appFont(size: 22, weight: .semibold)
                             .accessibilityHidden(true)
                     }
                     Text(title)
-                        .font(.body.weight(.bold))
+                        .appFont(.body, weight: .bold)
                 }
             }
             .foregroundStyle(.white)
@@ -103,7 +103,7 @@ struct GhostButton: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.body.weight(.semibold))
+                .appFont(.body, weight: .semibold)
                 .foregroundStyle(Theme.ink)
                 .frame(maxWidth: .infinity)
                 .frame(height: Theme.Space.button)
@@ -121,7 +121,7 @@ struct TextButton: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.body.weight(.semibold))
+                .appFont(.body, weight: .semibold)
                 .foregroundStyle(destructive ? Theme.danger : Theme.navy)
                 .frame(minHeight: 44)
         }
@@ -137,7 +137,7 @@ struct Chip: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.subheadline.weight(.semibold))
+                .appFont(.subheadline, weight: .semibold)
                 .foregroundStyle(selected ? Color.white : Theme.ink)
                 .padding(.horizontal, Theme.Space.s16)
                 .frame(height: Theme.Space.chip)
@@ -264,7 +264,7 @@ struct ListRow: View {
         Button(action: action) {
             HStack(spacing: Theme.Space.s12) {
                 Image(systemName: icon)
-                    .font(.system(size: 24, weight: .regular))
+                    .appFont(size: 24, weight: .regular)
                     .foregroundStyle(Theme.ink2)
                     .frame(width: 24, height: 24)
                     .accessibilityHidden(true)
@@ -398,7 +398,7 @@ private struct RingNumber: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .font(.system(size: max(13, base * diameter / 124), weight: .bold))
+            .appFont(size: max(13, base * diameter / 124), weight: .bold)
             .monospacedDigit()
             .tracking(-0.5)
     }
@@ -414,7 +414,7 @@ struct EmptyState: View {
     var body: some View {
         VStack(spacing: Theme.Space.s12) {
             Image(systemName: icon)
-                .font(.system(size: 40, weight: .regular))
+                .appFont(size: 40, weight: .regular)
                 .foregroundStyle(Theme.navy)
                 .frame(width: 88, height: 88)
                 .background(Theme.sageTint, in: Circle())
@@ -425,7 +425,7 @@ struct EmptyState: View {
                 .multilineTextAlignment(.center)
             if let message, !message.isEmpty {
                 Text(message)
-                    .font(.callout)
+                    .appFont(.callout)
                     .foregroundStyle(Theme.muted)
                     .multilineTextAlignment(.center)
             }
@@ -451,7 +451,7 @@ struct FloatingTabBar: View {
                 Button { select(index) } label: {
                     VStack(spacing: 2) {
                         Image(systemName: items[index].icon)
-                            .font(.system(size: 22, weight: .regular))
+                            .appFont(size: 22, weight: .regular)
                             .frame(height: 22)
                             .accessibilityHidden(true)
                         Text(items[index].title)
@@ -554,6 +554,7 @@ struct Entry: View {
 }
 
 struct LatinPasswordField: UIViewRepresentable {
+    @Environment(\.appLanguage) private var lang
     @Binding var text: String
     var placeholder: String
     var visible: Bool
@@ -575,7 +576,7 @@ struct LatinPasswordField: UIViewRepresentable {
         field.text = text
         field.textColor = .white
         field.tintColor = UIColor(red: 156 / 255, green: 203 / 255, blue: 184 / 255, alpha: 1)
-        field.font = .systemFont(ofSize: 16, weight: .semibold)
+        field.font = AppFont.uiFont(lang: lang, size: 16, weight: .semibold)
         field.backgroundColor = .clear
         field.borderStyle = .none
         field.setContentHuggingPriority(.defaultLow, for: .horizontal)
@@ -593,6 +594,7 @@ struct LatinPasswordField: UIViewRepresentable {
             field.isSecureTextEntry = !visible
             field.selectedTextRange = selected
         }
+        field.font = AppFont.uiFont(lang: lang, size: 16, weight: .semibold)
         context.coordinator.apply(placeholder, to: field)
     }
 
@@ -626,8 +628,7 @@ struct Note: View {
 
     var body: some View {
         Text(text)
-            .textSecondary()
-            .fontWeight(.semibold)
+            .appFont(.subheadline, weight: .semibold)
             .foregroundStyle(bad ? Theme.danger : Theme.navy)
             .frame(maxWidth: .infinity, alignment: .leading)
     }

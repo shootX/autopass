@@ -16,18 +16,18 @@ struct ProfileView: View {
             Screen {
                 HStack(spacing: 14) {
                     Text(personInitials(app.user?.name ?? "", app.user?.surname ?? "", app.user?.phone ?? ""))
-                        .font(.system(size: 19, weight: .heavy))
+                        .appFont(size: 19, weight: .heavy)
                         .foregroundStyle(Theme.navy)
                         .frame(width: 58, height: 58)
                         .background(Theme.sageTint)
                         .clipShape(Circle())
                     VStack(alignment: .leading, spacing: 2) {
                         Text(app.user?.displayName ?? "")
-                            .font(.system(size: 20, weight: .heavy))
+                            .appFont(size: 20, weight: .heavy)
                             .foregroundStyle(Theme.ink)
                         if let phone = app.user?.phone, !phone.isEmpty {
                             Text(phone)
-                                .font(.system(size: 13, weight: .semibold))
+                                .appFont(size: 13, weight: .semibold)
                                 .foregroundStyle(Theme.muted)
                         }
                     }
@@ -35,10 +35,10 @@ struct ProfileView: View {
                 NavigationLink { PointsView() } label: {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(app.text(.points))
-                            .font(.system(size: 13, weight: .semibold))
+                            .appFont(size: 13, weight: .semibold)
                             .foregroundStyle(Theme.panelMuted)
                         Text("\(app.user?.spendable ?? 0)")
-                            .font(.system(size: 34, weight: .heavy))
+                            .appFont(size: 34, weight: .heavy)
                             .foregroundStyle(.white)
                     }
                     .padding(18)
@@ -47,7 +47,7 @@ struct ProfileView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 24))
                     .overlay(alignment: .topTrailing) {
                         Image(systemName: "star.fill")
-                            .font(.system(size: 16, weight: .bold))
+                            .appFont(size: 16, weight: .bold)
                             .foregroundStyle(Theme.ink)
                             .frame(width: 40, height: 40)
                             .background(Theme.sageTint)
@@ -67,7 +67,7 @@ struct ProfileView: View {
                         NavigationLink { PackagesView() } label: { menuRow(app.text(.packages), "ticket.fill", value: "\(app.passes.count)") }
                     }
                 }
-                Text(app.text(.language)).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted)
+                Text(app.text(.language)).appFont(size: 13, weight: .semibold).foregroundStyle(Theme.muted)
                 HStack(spacing: 8) {
                     lang("ka", "ქართული")
                     lang("en", "English")
@@ -75,7 +75,7 @@ struct ProfileView: View {
                 }
                 Entry(title: app.text(.name), text: $name)
                 Entry(title: app.text(.surname), text: $surname)
-                Text(app.text(.sex)).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted)
+                Text(app.text(.sex)).appFont(size: 13, weight: .semibold).foregroundStyle(Theme.muted)
                 HStack(spacing: 8) {
                     sexButton(.male, "male")
                     sexButton(.female, "female")
@@ -83,11 +83,11 @@ struct ProfileView: View {
                 PrimaryButton(title: app.text(.save), loading: busy, action: save)
                 if let url = URL(string: "https://wash.socialsave.cc/privacy") {
                     Link(app.text(.privacy), destination: url)
-                        .font(.system(size: 16, weight: .bold))
+                        .appFont(size: 16, weight: .bold)
                 }
                 Button(app.text(.logout)) { confirmLogout = true }
                     .buttonStyle(.plain)
-                    .font(.system(size: 16, weight: .bold))
+                    .appFont(size: 16, weight: .bold)
                     .foregroundStyle(Theme.navy)
                 Button(app.text(.deleteAccount)) { confirmDelete = true }
                     .buttonStyle(.plain)
@@ -109,18 +109,18 @@ struct ProfileView: View {
     private func menuRow(_ title: String, _ icon: String, value: String) -> some View {
         HStack(spacing: 12) {
             Image(systemName: icon)
-                .font(.system(size: 16, weight: .bold))
+                .appFont(size: 16, weight: .bold)
                 .foregroundStyle(Theme.ink)
                 .frame(width: 42, height: 42)
                 .background(Color.white)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
             Text(title)
-                .font(.system(size: 15, weight: .bold))
+                .appFont(size: 15, weight: .bold)
                 .foregroundStyle(Theme.ink)
             Spacer()
             if !value.isEmpty {
                 Text(value)
-                    .font(.system(size: 13, weight: .semibold))
+                    .appFont(size: 13, weight: .semibold)
                     .foregroundStyle(Theme.muted)
             }
             Image(systemName: "chevron.right")
@@ -136,7 +136,7 @@ struct ProfileView: View {
     private func sexButton(_ key: CopyKey, _ value: String) -> some View {
         Button(app.text(key)) { sex = value }
             .buttonStyle(.plain)
-            .font(.system(size: 14, weight: .bold))
+            .appFont(size: 14, weight: .bold)
             .padding(.horizontal, 14)
             .frame(height: 40)
             .foregroundStyle(Theme.ink)
@@ -147,7 +147,7 @@ struct ProfileView: View {
     private func lang(_ code: String, _ title: String) -> some View {
         Button(title) { app.setLang(code) }
             .buttonStyle(.plain)
-            .font(.system(size: 14, weight: .bold))
+            .appFont(size: 14, weight: .bold)
             .padding(.horizontal, 12)
             .frame(height: 40)
             .foregroundStyle(Theme.ink)

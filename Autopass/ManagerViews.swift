@@ -14,7 +14,7 @@ struct ManagerAgendaView: View {
                 ForEach(app.agenda) { visit in
                     Card {
                         Text("\(dayLabel(visit.date))  \(visit.time)")
-                            .font(.system(size: 17, weight: .bold))
+                            .appFont(size: 17, weight: .bold)
                         if !visit.person.isEmpty { Text(visit.person) }
                         if !visit.plate.isEmpty { Text(visit.plate).foregroundStyle(Theme.muted) }
                         if !visit.service.isEmpty { Text(visit.service).foregroundStyle(Theme.muted) }
@@ -56,7 +56,7 @@ struct ScannerScreen: View {
                     Spacer()
                     if !error.isEmpty {
                         Text(error)
-                            .font(.system(size: 14, weight: .semibold))
+                            .appFont(size: 14, weight: .semibold)
                             .foregroundStyle(.white)
                             .padding(12)
                             .background(Theme.danger)
@@ -71,9 +71,9 @@ struct ScannerScreen: View {
     private func result(_ hit: ScanHit) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(hit.person.isEmpty ? app.text(.scan) : hit.person)
-                .font(.system(size: 28, weight: .heavy))
+                .appFont(size: 28, weight: .heavy)
                 .foregroundStyle(Theme.ink)
-            Text(hit.plate).font(.system(size: 20, weight: .bold))
+            Text(hit.plate).appFont(size: 20, weight: .bold)
             Text("\(app.text(.remaining)) \(max(0, hit.total - hit.used))/\(hit.total)")
             if !notice.isEmpty { Note(text: notice) }
             if !error.isEmpty { Note(text: error, bad: true) }

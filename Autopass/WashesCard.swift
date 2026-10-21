@@ -162,7 +162,7 @@ struct WashesCard: View {
                             .textBadge()
                             .foregroundStyle(Theme.muted)
                         Text("ვადაგასული")
-                            .font(.title2.weight(.bold))
+                            .appFont(.title2, weight: .bold)
                             .foregroundStyle(Theme.danger)
                         Text(spokenDate(plan.end))
                             .textBadge()
@@ -285,7 +285,7 @@ struct PlanNotice: View {
                 .textBodyStrong()
                 .foregroundStyle(foreground)
             Text(message)
-                .font(.callout)
+                .appFont(.callout)
                 .foregroundStyle(foreground)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -310,7 +310,7 @@ struct InfinityMark: View {
 
     var body: some View {
         Text("∞")
-            .font(.system(size: max(13, scaled * size / 56), weight: .bold))
+            .appFont(size: max(13, scaled * size / 56), weight: .bold)
             .foregroundStyle(color)
     }
 }

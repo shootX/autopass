@@ -16,6 +16,8 @@ struct RootView: View {
                 offline
             }
         }
+        .environment(\.appLanguage, app.lang)
+        .environment(\.font, .custom(AppFont.postScriptName(lang: app.lang, weight: .regular), size: 17, relativeTo: .body))
         .preferredColorScheme(.light)
         .task { await app.restore() }
     }
@@ -29,7 +31,7 @@ struct RootView: View {
             Theme.foam.ignoresSafeArea()
             VStack(spacing: 16) {
                 Text(app.text(.offline))
-                    .font(.system(size: 20, weight: .bold))
+                    .appFont(size: 20, weight: .bold)
                     .foregroundStyle(Theme.ink)
                 Text(app.text(.network))
                     .foregroundStyle(Theme.muted)

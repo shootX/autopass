@@ -19,7 +19,7 @@ struct QRScreen<Code: View>: View {
                 HStack {
                     Button(action: onClose) {
                         Image(systemName: "chevron.left")
-                            .font(.system(size: 18, weight: .semibold))
+                            .appFont(size: 18, weight: .semibold)
                             .foregroundStyle(Theme.ink)
                             .frame(width: 44, height: 44)
                     }
@@ -129,7 +129,7 @@ struct QRView: View {
                     Group {
                         if captured {
                             Image(systemName: "eye.slash")
-                                .font(.system(size: 28, weight: .semibold))
+                                .appFont(size: 28, weight: .semibold)
                                 .foregroundStyle(Theme.muted)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                         } else if qr.contains("<svg") {

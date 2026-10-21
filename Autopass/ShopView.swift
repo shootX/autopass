@@ -22,7 +22,7 @@ struct ShopView: View {
         NavigationStack {
             VStack(spacing: 0) {
                 Text(app.text(.shop))
-                    .font(.system(size: 18, weight: .semibold))
+                    .appFont(size: 18, weight: .semibold)
                     .foregroundStyle(Theme.navy)
                     .frame(maxWidth: .infinity)
                     .padding(.top, 8)
@@ -65,15 +65,15 @@ struct ShopView: View {
         HStack(spacing: 8) {
             CoinMark(size: 32)
             Text(app.text(.balance))
-                .font(.system(size: 16))
+                .appFont(size: 16)
                 .foregroundStyle(ShopColor.gold)
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
                 Text(shopAmount(app.user?.spendable ?? 0))
-                    .font(.system(size: 20, weight: .semibold))
+                    .appFont(size: 20, weight: .semibold)
                     .foregroundStyle(.white)
                 Text(app.text(.coins))
-                    .font(.system(size: 12))
+                    .appFont(size: 12)
                     .foregroundStyle(ShopColor.gold)
             }
         }
@@ -95,20 +95,20 @@ struct ShopView: View {
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 8) {
                     Image(systemName: icon)
-                        .font(.system(size: 16, weight: .bold))
+                        .appFont(size: 16, weight: .bold)
                         .foregroundStyle(Theme.navy)
                         .frame(width: 32, height: 32)
                         .background(Theme.sageTint)
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                     Text(title)
-                        .font(.system(size: 16))
+                        .appFont(size: 16)
                         .foregroundStyle(Theme.navy)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                 }
                 Spacer(minLength: 4)
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 14, weight: .semibold))
+                    .appFont(size: 14, weight: .semibold)
                     .foregroundStyle(Theme.muted)
             }
             .padding(.leading, 16)
@@ -127,7 +127,7 @@ struct ShopView: View {
             sectionHead(title, kind: kind)
             if items.isEmpty {
                 Text(empty)
-                    .font(.system(size: 14))
+                    .appFont(size: 14)
                     .foregroundStyle(Theme.muted)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 24)
@@ -147,7 +147,7 @@ struct ShopView: View {
             sectionHead(app.text(.myVouchers), link: .ownedList("voucher"))
             if app.ownedVouchers.isEmpty {
                 Text(app.text(.noVouchers))
-                    .font(.system(size: 14))
+                    .appFont(size: 14)
                     .foregroundStyle(Theme.muted)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
@@ -174,7 +174,7 @@ struct ShopView: View {
             sectionHead(app.text(.myTickets), link: .ownedList("ticket"))
             if app.ownedTickets.isEmpty {
                 Text(app.text(.noTickets))
-                    .font(.system(size: 14))
+                    .appFont(size: 14)
                     .foregroundStyle(Theme.muted)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
@@ -200,15 +200,15 @@ struct ShopView: View {
     private func sectionHead(_ title: String, link: ShopLink) -> some View {
         HStack {
             Text(title)
-                .font(.system(size: 20, weight: .semibold))
+                .appFont(size: 20, weight: .semibold)
                 .foregroundStyle(Theme.navy)
             Spacer()
             NavigationLink(value: link) {
                 HStack(spacing: 6) {
                     Text(app.text(.all))
-                        .font(.system(size: 16))
+                        .appFont(size: 16)
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 13, weight: .bold))
+                        .appFont(size: 13, weight: .bold)
                 }
                 .foregroundStyle(ShopColor.link)
             }
@@ -245,7 +245,7 @@ private struct ShopCatalogView: View {
             ScrollView {
                 if items.isEmpty {
                     Text(app.text(.empty))
-                        .font(.system(size: 14))
+                        .appFont(size: 14)
                         .foregroundStyle(Theme.muted)
                         .frame(maxWidth: .infinity)
                         .padding(.top, 32)
@@ -307,11 +307,11 @@ private struct ShopDetailView: View {
                 if ownedID == nil, let item { priceRow(item) }
                 VStack(alignment: .leading, spacing: 8) {
                     Text(item?.name ?? owned?.name ?? "")
-                        .font(.system(size: 20, weight: .semibold))
+                        .appFont(size: 20, weight: .semibold)
                         .foregroundStyle(Theme.navy)
                     if let detail = item?.detail, !detail.isEmpty {
                         Text(detail)
-                            .font(.system(size: 14))
+                            .appFont(size: 14)
                             .foregroundStyle(Theme.muted)
                     }
                 }
@@ -335,7 +335,7 @@ private struct ShopDetailView: View {
             HStack {
                 Button { dismiss() } label: {
                     Image(systemName: "chevron.left")
-                        .font(.system(size: 16, weight: .bold))
+                        .appFont(size: 16, weight: .bold)
                         .foregroundStyle(Theme.navy)
                         .frame(width: 32, height: 32)
                         .background(.white.opacity(0.7))
@@ -346,7 +346,7 @@ private struct ShopDetailView: View {
                 HStack(spacing: 6) {
                     CoinMark(size: 16)
                     Text(shopAmount(app.user?.spendable ?? 0))
-                        .font(.system(size: 14, weight: .semibold))
+                        .appFont(size: 14, weight: .semibold)
                         .foregroundStyle(ShopColor.gold)
                 }
                 .padding(.leading, 4)
@@ -364,11 +364,11 @@ private struct ShopDetailView: View {
     private var codeCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(app.text(.yourCode))
-                .font(.system(size: 13))
+                .appFont(size: 13)
                 .foregroundStyle(Theme.muted)
             HStack {
                 Text(voucherCode(code))
-                    .font(.system(size: 18, weight: .bold))
+                    .appFont(size: 18, weight: .bold)
                     .foregroundStyle(Theme.navy)
                 Spacer()
                 Button {
@@ -376,7 +376,7 @@ private struct ShopDetailView: View {
                     copied = true
                 } label: {
                     Image(systemName: copied ? "checkmark" : "doc.on.doc")
-                        .font(.system(size: 16, weight: .semibold))
+                        .appFont(size: 16, weight: .semibold)
                         .foregroundStyle(Theme.navy)
                 }
                 .buttonStyle(.plain)
@@ -392,7 +392,7 @@ private struct ShopDetailView: View {
     private func priceRow(_ item: ShopProduct) -> some View {
         HStack {
             Text(item.kind == "ticket" ? "\(item.daysLeft ?? 0) \(app.text(.daysLeft))" : item.badge)
-                .font(.system(size: 16, weight: .semibold))
+                .appFont(size: 16, weight: .semibold)
                 .foregroundStyle(Theme.navy)
                 .padding(.horizontal, 16)
                 .frame(height: 36)
@@ -403,7 +403,7 @@ private struct ShopDetailView: View {
             HStack(spacing: 8) {
                 CoinMark(size: 24)
                 Text(shopAmount(item.price))
-                    .font(.system(size: 18, weight: .semibold))
+                    .appFont(size: 18, weight: .semibold)
             }
             .foregroundStyle(Theme.navy)
             .padding(.leading, 8)
@@ -420,13 +420,13 @@ private struct ShopDetailView: View {
         if !lines.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 Text(app.text(.termsTitle))
-                    .font(.system(size: 16, weight: .semibold))
+                    .appFont(size: 16, weight: .semibold)
                     .foregroundStyle(Theme.navy)
                 ForEach(lines, id: \.self) { line in
                     HStack(alignment: .top, spacing: 8) {
                         Text("•").foregroundStyle(Theme.ink)
                         Text(line)
-                            .font(.system(size: 16))
+                            .appFont(size: 16)
                             .foregroundStyle(Theme.ink)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -447,7 +447,7 @@ private struct ShopDetailView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
                         Text(line)
-                            .font(.system(size: index == 0 ? 14 : 12, weight: index == 0 ? .semibold : .regular))
+                            .appFont(size: index == 0 ? 14 : 12, weight: index == 0 ? .semibold : .regular)
                             .foregroundStyle(Theme.navy)
                     }
                 }
@@ -457,7 +457,7 @@ private struct ShopDetailView: View {
                         HStack(spacing: 4) {
                             if !placeLabel(item.map).isEmpty {
                                 Text(placeLabel(item.map))
-                                    .font(.system(size: 16, weight: .semibold))
+                                    .appFont(size: 16, weight: .semibold)
                             }
                             Image(systemName: "mappin.circle.fill")
                         }
@@ -480,7 +480,7 @@ private struct ShopDetailView: View {
                 buying = true
             } label: {
                 Text(item.kind == "ticket" ? app.text(.join) : app.text(.buy))
-                    .font(.system(size: 16, weight: .semibold))
+                    .appFont(size: 16, weight: .semibold)
                     .foregroundStyle(ShopColor.gold)
                     .frame(maxWidth: .infinity)
                     .frame(height: 48)
@@ -498,11 +498,11 @@ private struct ShopDetailView: View {
         let next = balance - cost
         return VStack(alignment: .leading, spacing: 16) {
             Text(item.name)
-                .font(.system(size: 20, weight: .semibold))
+                .appFont(size: 20, weight: .semibold)
                 .foregroundStyle(Theme.ink)
             if !item.detail.isEmpty {
                 Text(item.detail)
-                    .font(.system(size: 13))
+                    .appFont(size: 13)
                     .foregroundStyle(Theme.muted)
                     .lineLimit(3)
             }
@@ -510,21 +510,21 @@ private struct ShopDetailView: View {
                 HStack(spacing: 8) {
                     CoinMark(size: 24)
                     Text(shopAmount(item.price))
-                        .font(.system(size: 18, weight: .semibold))
+                        .appFont(size: 18, weight: .semibold)
                         .foregroundStyle(Theme.navy)
                 }
                 Spacer()
                 if item.kind == "ticket" || item.left > 1 {
                     HStack(spacing: 8) {
                         step("minus") { if qty > 1 { qty -= 1 } }
-                        Text("\(qty)").font(.system(size: 18, weight: .heavy)).frame(minWidth: 24)
+                        Text("\(qty)").appFont(size: 18, weight: .heavy).frame(minWidth: 24)
                         step("plus") { if qty < item.left { qty += 1 } }
                     }
                 }
             }
             if item.limit > 0 {
                 Text("\(app.text(.maxEach)): \(item.limit)")
-                    .font(.system(size: 13, weight: .semibold))
+                    .appFont(size: 13, weight: .semibold)
                     .foregroundStyle(Theme.muted)
             }
             Divider()
@@ -537,7 +537,7 @@ private struct ShopDetailView: View {
             } label: {
                 ZStack {
                     if busy { ProgressView().tint(ShopColor.gold) }
-                    else { Text(app.text(.take)).font(.system(size: 16, weight: .semibold)) }
+                    else { Text(app.text(.take)).appFont(size: 16, weight: .semibold) }
                 }
                 .foregroundStyle(ShopColor.gold)
                 .frame(maxWidth: .infinity)
@@ -558,10 +558,10 @@ private struct ShopDetailView: View {
             Text(title).foregroundStyle(Theme.muted)
             Spacer()
             Text(shopAmount(value))
-                .font(.system(size: 16, weight: .bold))
+                .appFont(size: 16, weight: .bold)
                 .foregroundStyle(emphasize && value < 0 ? Theme.danger : Theme.navy)
             Text(app.text(.coins))
-                .font(.system(size: 13))
+                .appFont(size: 13)
                 .foregroundStyle(Theme.muted)
         }
     }
@@ -569,7 +569,7 @@ private struct ShopDetailView: View {
     private func step(_ icon: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(.system(size: 14, weight: .bold))
+                .appFont(size: 14, weight: .bold)
                 .foregroundStyle(Theme.navy)
                 .frame(width: 36, height: 36)
                 .background(Theme.sageTint)
@@ -624,7 +624,7 @@ private struct ShopOfferCard: View {
                 ShopPhoto(url: item.photo, ratio: 4 / 3)
                 if !badge.isEmpty {
                     Text(badge)
-                        .font(.system(size: 12, weight: .bold))
+                        .appFont(size: 12, weight: .bold)
                         .foregroundStyle(Theme.navy)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
@@ -635,14 +635,14 @@ private struct ShopOfferCard: View {
             }
             VStack(alignment: .leading, spacing: 8) {
                 Text(item.name)
-                    .font(.system(size: 13, weight: .semibold))
+                    .appFont(size: 13, weight: .semibold)
                     .foregroundStyle(Theme.navy)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, minHeight: 32, alignment: .topLeading)
                 HStack(spacing: 6) {
                     Text(subtitle)
-                        .font(.system(size: 11))
+                        .appFont(size: 11)
                         .foregroundStyle(Theme.muted)
                         .lineLimit(1)
                     Spacer(minLength: 0)
@@ -650,13 +650,13 @@ private struct ShopOfferCard: View {
                         HStack(spacing: 4) {
                             if ownedQty != nil {
                                 Image(systemName: "ticket.fill")
-                                    .font(.system(size: 12, weight: .bold))
+                                    .appFont(size: 12, weight: .bold)
                                     .foregroundStyle(ShopColor.gold)
                             } else {
                                 CoinMark(size: 16)
                             }
                             Text(shopAmount(price))
-                                .font(.system(size: 13, weight: .bold))
+                                .appFont(size: 13, weight: .bold)
                                 .foregroundStyle(Theme.navy)
                         }
                     }
@@ -736,7 +736,7 @@ private struct ShopRail<Item: Identifiable, Card: View>: View where Item.ID: Has
                         }
                     } label: {
                         Image(systemName: "chevron.right")
-                            .font(.system(size: 13, weight: .bold))
+                            .appFont(size: 13, weight: .bold)
                             .foregroundStyle(Theme.navy)
                             .frame(width: 28, height: 28)
                             .background(Theme.sageTint)
@@ -790,17 +790,17 @@ private struct ShopMoreLabel: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: "plus")
-                .font(.system(size: 16, weight: .bold))
+                .appFont(size: 16, weight: .bold)
                 .foregroundStyle(Theme.navy)
                 .frame(width: 40, height: 40)
                 .overlay(Circle().stroke(Theme.navy, lineWidth: 1.5))
             HStack(spacing: 4) {
                 Text(title)
-                    .font(.system(size: 14))
+                    .appFont(size: 14)
                     .foregroundStyle(Theme.navy)
                 if let icon {
                     Image(systemName: icon)
-                        .font(.system(size: 13, weight: .bold))
+                        .appFont(size: 13, weight: .bold)
                         .foregroundStyle(Theme.navy)
                 }
             }
@@ -860,7 +860,7 @@ private struct ShopOwnedListView: View {
 
     private func empty(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 14))
+            .appFont(size: 14)
             .foregroundStyle(Theme.muted)
             .frame(maxWidth: .infinity)
             .padding(.top, 32)
@@ -884,12 +884,12 @@ private struct ShopTopBar: View {
     var body: some View {
         ZStack {
             Text(title)
-                .font(.system(size: 18, weight: .semibold))
+                .appFont(size: 18, weight: .semibold)
                 .foregroundStyle(Theme.navy)
             HStack {
                 Button { dismiss() } label: {
                     Image(systemName: "chevron.left")
-                        .font(.system(size: 16, weight: .bold))
+                        .appFont(size: 16, weight: .bold)
                         .foregroundStyle(Theme.navy)
                         .frame(width: 32, height: 32)
                 }
@@ -919,7 +919,7 @@ private struct CoinMark: View {
                 )
             )
             Image(systemName: "star.fill")
-                .font(.system(size: size * 0.46, weight: .bold))
+                .appFont(size: size * 0.46, weight: .bold)
                 .foregroundStyle(.white)
         }
         .frame(width: size, height: size)

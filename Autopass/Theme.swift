@@ -135,12 +135,12 @@ extension View {
     }
 
     func textDisplay() -> some View { modifier(DisplayText()) }
-    func textLargeTitle() -> some View { font(.system(.largeTitle).weight(.bold)).tracking(-0.6) }
-    func textHero() -> some View { font(.title3.bold()) }
-    func textSection() -> some View { font(.title3.weight(.bold)) }
-    func textBodyStrong() -> some View { font(.body.weight(.semibold)) }
-    func textSecondary() -> some View { font(.subheadline) }
-    func textBadge() -> some View { font(.footnote.weight(.semibold)) }
+    func textLargeTitle() -> some View { appFont(.largeTitle, weight: .bold).tracking(-0.6) }
+    func textHero() -> some View { appFont(.title3, weight: .bold) }
+    func textSection() -> some View { appFont(.title3, weight: .bold) }
+    func textBodyStrong() -> some View { appFont(.body, weight: .semibold) }
+    func textSecondary() -> some View { appFont(.subheadline) }
+    func textBadge() -> some View { appFont(.footnote, weight: .semibold) }
     func textPlate() -> some View { modifier(PlateText()) }
 }
 
@@ -149,8 +149,7 @@ private struct DisplayText: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .font(.system(size: size, weight: .bold, design: .default))
-            .monospacedDigit()
+            .appFont(size: size, weight: .bold, relativeTo: .largeTitle)
             .tracking(-0.5)
     }
 }
@@ -160,7 +159,7 @@ private struct PlateText: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .font(.system(size: max(size, 13), weight: .bold, design: .monospaced))
+            .appFont(size: max(size, 13), weight: .bold, relativeTo: .footnote)
             .tracking(1.5)
     }
 }

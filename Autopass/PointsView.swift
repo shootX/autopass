@@ -39,10 +39,10 @@ struct PointsView: View {
     private var balance: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(app.text(.points))
-                .font(.system(size: 13, weight: .semibold))
+                .appFont(size: 13, weight: .semibold)
                 .foregroundStyle(Theme.panelMuted)
             Text("\(app.user?.spendable ?? 0)")
-                .font(.system(size: 34, weight: .heavy))
+                .appFont(size: 34, weight: .heavy)
                 .foregroundStyle(.white)
         }
         .padding(18)
@@ -53,48 +53,48 @@ struct PointsView: View {
 
     private var referrals: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(app.text(.referrals)).font(.system(size: 18, weight: .heavy))
+            Text(app.text(.referrals)).appFont(size: 18, weight: .heavy)
             Card {
                 Text("\(app.user?.referralsCount ?? people.count)")
-                    .font(.system(size: 28, weight: .heavy))
+                    .appFont(size: 28, weight: .heavy)
                 Text(app.text(.people)).foregroundStyle(Theme.muted)
             }
-            Text(app.text(.how)).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted)
+            Text(app.text(.how)).appFont(size: 13, weight: .semibold).foregroundStyle(Theme.muted)
             Text(app.text(.refShare))
             Text(app.text(.refEarn))
             Text(app.text(.pointSwap))
             if !link.isEmpty {
-                Text(app.text(.yourLink)).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted)
-                Text(link).font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.navy)
+                Text(app.text(.yourLink)).appFont(size: 13, weight: .semibold).foregroundStyle(Theme.muted)
+                Text(link).appFont(size: 14, weight: .semibold).foregroundStyle(Theme.navy)
                 HStack(spacing: 16) {
                     Button(app.text(.copyLink)) { UIPasteboard.general.string = link; notice = app.text(.copied) }
                         .buttonStyle(.plain)
-                        .font(.system(size: 15, weight: .bold))
+                        .appFont(size: 15, weight: .bold)
                         .foregroundStyle(Theme.navy)
                     if let url = URL(string: link) {
-                        ShareLink(item: url) { Text(app.text(.share)).font(.system(size: 15, weight: .bold)) }
+                        ShareLink(item: url) { Text(app.text(.share)).appFont(size: 15, weight: .bold) }
                     }
                 }
             }
             ForEach(people) { person in
-                Text(person.name).font(.system(size: 15, weight: .bold))
+                Text(person.name).appFont(size: 15, weight: .bold)
             }
         }
     }
 
     private var history: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(app.text(.history)).font(.system(size: 18, weight: .heavy)).padding(.top, 8)
+            Text(app.text(.history)).appFont(size: 18, weight: .heavy).padding(.top, 8)
             Text(app.text(.pointBuy)).foregroundStyle(Theme.muted)
             Text(app.text(.pointRefer)).foregroundStyle(Theme.muted)
             if rows.isEmpty { Note(text: app.text(.noHistory)) }
             ForEach(rows) { row in
                 Card {
                     Text(row.comment.isEmpty ? app.text(.points) : row.comment)
-                        .font(.system(size: 16, weight: .bold))
+                        .appFont(size: 16, weight: .bold)
                     Text(stamp(row.created)).foregroundStyle(Theme.muted)
                     Text(row.points > 0 ? "+\(row.points)" : "\(row.points)")
-                        .font(.system(size: 18, weight: .heavy))
+                        .appFont(size: 18, weight: .heavy)
                         .foregroundStyle(row.points < 0 ? Theme.danger : Theme.navy)
                 }
             }
@@ -103,12 +103,12 @@ struct PointsView: View {
 
     private var buySheet: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(app.text(.buyPoints)).font(.system(size: 20, weight: .bold))
+            Text(app.text(.buyPoints)).appFont(size: 20, weight: .bold)
             Entry(title: app.text(.amount), text: $amount, kind: .number)
             HStack {
                 Text(app.text(.toPay)).foregroundStyle(Theme.muted)
                 Spacer()
-                Text("₾ \(Int(amount) ?? 0)").font(.system(size: 18, weight: .heavy))
+                Text("₾ \(Int(amount) ?? 0)").appFont(size: 18, weight: .heavy)
             }
             if !error.isEmpty { Note(text: error, bad: true) }
             PrimaryButton(title: app.text(.buy), loading: busy, action: pay)

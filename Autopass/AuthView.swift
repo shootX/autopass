@@ -57,23 +57,23 @@ struct AuthView: View {
     private var panel: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(title)
-                .font(.system(size: 28, weight: .heavy))
+                .appFont(size: 28, weight: .heavy)
                 .foregroundStyle(.white)
             if step == .login {
                 Text(app.text(.welcomeSub))
-                    .font(.system(size: 15, weight: .medium))
+                    .appFont(size: 15, weight: .medium)
                     .foregroundStyle(Theme.panelMuted)
                     .padding(.top, 6)
             }
             if !notice.isEmpty {
                 Text(notice)
-                    .font(.system(size: 14, weight: .semibold))
+                    .appFont(size: 14, weight: .semibold)
                     .foregroundStyle(Theme.mint)
                     .padding(.top, 16)
             }
             if !error.isEmpty {
                 Text(error)
-                    .font(.system(size: 14, weight: .semibold))
+                    .appFont(size: 14, weight: .semibold)
                     .foregroundStyle(Theme.danger)
                     .padding(.top, 16)
             }
@@ -82,7 +82,7 @@ struct AuthView: View {
             if step == .login {
                 Button(app.text(.forgot)) { go(.resetPhone) }
                     .buttonStyle(.plain)
-                    .font(.system(size: 15, weight: .heavy))
+                    .appFont(size: 15, weight: .heavy)
                     .foregroundStyle(Theme.mint)
                     .frame(maxWidth: .infinity)
                     .padding(.top, 18)
@@ -120,14 +120,14 @@ struct AuthView: View {
     private var phoneField: some View {
         HStack(spacing: 12) {
             Text("+995")
-                .font(.system(size: 16, weight: .semibold))
+                .appFont(size: 16, weight: .semibold)
                 .foregroundStyle(Theme.panelMuted)
             Rectangle().fill(Theme.panelLine).frame(width: 1, height: 22)
             TextField("599 12 34 56", text: $phone)
                 .keyboardType(.phonePad)
                 .textContentType(.telephoneNumber)
                 .foregroundStyle(.white)
-                .font(.system(size: 16, weight: .semibold))
+                .appFont(size: 16, weight: .semibold)
         }
         .padding(.horizontal, 16)
         .frame(height: 56)
@@ -158,7 +158,7 @@ struct AuthView: View {
             .keyboardType(.numberPad)
             .textContentType(.oneTimeCode)
             .foregroundStyle(.white)
-            .font(.system(size: 16, weight: .semibold))
+            .appFont(size: 16, weight: .semibold)
             .padding(.horizontal, 16)
             .frame(height: 56)
             .background(Theme.panelField)
@@ -168,7 +168,7 @@ struct AuthView: View {
 
     private func darkLabel(_ title: String) -> some View {
         Text(title)
-            .font(.system(size: 13, weight: .semibold))
+            .appFont(size: 13, weight: .semibold)
             .foregroundStyle(Theme.panelMuted)
             .padding(.bottom, 8)
     }
@@ -181,15 +181,15 @@ struct AuthView: View {
                     .foregroundStyle(Theme.panelMuted)
                 Button(app.text(.register)) { go(.registerPhone) }
                     .buttonStyle(.plain)
-                    .font(.system(size: 15, weight: .heavy))
+                    .appFont(size: 15, weight: .heavy)
                     .foregroundStyle(.white)
             }
-            .font(.system(size: 15, weight: .medium))
+            .appFont(size: 15, weight: .medium)
             .frame(maxWidth: .infinity)
         } else {
             Button(app.text(.login)) { go(.login) }
                 .buttonStyle(.plain)
-                .font(.system(size: 15, weight: .heavy))
+                .appFont(size: 15, weight: .heavy)
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
         }

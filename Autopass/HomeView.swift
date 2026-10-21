@@ -145,7 +145,7 @@ struct HomeScreen: View {
             NavigationLink { PointsView() } label: {
                 HStack(spacing: Theme.Space.s6) {
                     Image(systemName: "star.fill")
-                        .font(.system(size: 14, weight: .bold))
+                        .appFont(size: 14, weight: .bold)
                         .foregroundStyle(Theme.champagne)
                         .accessibilityHidden(true)
                     Text("\(points)")
@@ -243,7 +243,7 @@ struct HomeScreen: View {
             PackagesView()
         } label: {
             Text(title)
-                .font(.body.weight(.bold))
+                .appFont(.body, weight: .bold)
                 .foregroundStyle(Theme.surface)
                 .frame(maxWidth: .infinity)
                 .frame(height: Theme.Space.button)
@@ -278,7 +278,7 @@ struct HomeScreen: View {
     private func tile(icon: String, title: String, caption: String? = nil, muted: Bool = false) -> some View {
         VStack(spacing: Theme.Space.s8) {
             Image(systemName: icon)
-                .font(.system(size: 22, weight: .regular))
+                .appFont(size: 22, weight: .regular)
                 .foregroundStyle(muted ? Theme.muted : Theme.navy)
                 .frame(height: 24)
                 .accessibilityHidden(true)

@@ -69,7 +69,7 @@ struct BranchesView: View {
     private var list: some View {
         Screen {
             Text(app.text(.branches))
-                .font(.system(size: 30, weight: .heavy))
+                .appFont(size: 30, weight: .heavy)
                 .foregroundStyle(Theme.ink)
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass").foregroundStyle(Theme.muted)
@@ -89,16 +89,16 @@ struct BranchesView: View {
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(branch.name)
-                                .font(.system(size: 16, weight: .heavy))
+                                .appFont(size: 16, weight: .heavy)
                                 .foregroundStyle(Theme.ink)
                             if !branch.address.isEmpty {
                                 Text(branch.address)
-                                    .font(.system(size: 13, weight: .semibold))
+                                    .appFont(size: 13, weight: .semibold)
                                     .foregroundStyle(Theme.muted)
                             }
                             if !branch.hours.isEmpty {
                                 Text(branch.hours)
-                                    .font(.system(size: 12, weight: .heavy))
+                                    .appFont(size: 12, weight: .heavy)
                                     .foregroundStyle(Theme.ink)
                                     .padding(.horizontal, 10)
                                     .frame(height: 26)
@@ -137,7 +137,7 @@ struct BranchesView: View {
     private func modeButton(_ title: String, on: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 14, weight: .bold))
+                .appFont(size: 14, weight: .bold)
                 .foregroundStyle(on ? Color.white : Theme.muted)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(on ? Theme.ink : Color.clear)
@@ -169,11 +169,11 @@ struct BranchDetail: View {
 
     var body: some View {
         Screen {
-            Text(branch.name).font(.system(size: 28, weight: .heavy)).foregroundStyle(Theme.ink)
+            Text(branch.name).appFont(size: 28, weight: .heavy).foregroundStyle(Theme.ink)
             if !branch.address.isEmpty { Text(branch.address).foregroundStyle(Theme.muted) }
             if !branch.hours.isEmpty {
                 Text(branch.hours)
-                    .font(.system(size: 13, weight: .heavy))
+                    .appFont(size: 13, weight: .heavy)
                     .foregroundStyle(Theme.ink)
                     .padding(.horizontal, 10)
                     .frame(height: 26)
@@ -187,12 +187,12 @@ struct BranchDetail: View {
             if branch.hasPoint {
                 Button(app.text(.openMaps)) { openMaps() }
                     .buttonStyle(.plain)
-                    .font(.system(size: 16, weight: .bold))
+                    .appFont(size: 16, weight: .bold)
                     .foregroundStyle(Theme.navy)
             }
             if let url = callURL {
                 Link(app.text(.call), destination: url)
-                    .font(.system(size: 16, weight: .bold))
+                    .appFont(size: 16, weight: .bold)
             }
         }
         .navigationTitle(branch.name)

@@ -106,7 +106,7 @@ struct PackageDetailView: View {
             howItWorks
             if let full = plan.fullPrice, let paid = plan.paidPrice {
                 Text("მაგ.: სრული რეცხვა \(full) ₾ → \(paid) ₾")
-                    .font(.callout)
+                    .appFont(.callout)
                     .foregroundStyle(Theme.muted)
             }
             SectionHeader(title: "ისტორია")
