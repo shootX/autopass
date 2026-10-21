@@ -29,7 +29,7 @@ struct PackagesView: View {
                     Card {
                         Text(pass.plate.isEmpty ? app.text(.packages) : pass.plate)
                             .font(.system(size: 17, weight: .bold))
-                        Text("\(app.text(.remaining)) \(pass.left)/\(pass.total)")
+                        Text("დარჩენილია \(pass.left) რეცხვა \(pass.total)-დან")
                         Text("\(dayLabel(pass.start)) – \(dayLabel(pass.end))")
                             .foregroundStyle(Theme.muted)
                         HStack {

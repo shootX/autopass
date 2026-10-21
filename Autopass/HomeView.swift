@@ -4,229 +4,353 @@ struct HomeView: View {
     @Environment(AppModel.self) private var app
     @State private var error = ""
     @State private var carIndex = 0
+    @State private var loaded = false
 
     private var car: Car? {
         guard app.cars.indices.contains(carIndex) else { return app.cars.first }
         return app.cars[carIndex]
     }
 
-    private var pass: WashPass? {
+    private var plan: PackagePlan? {
         guard let plate = car?.plate, !plate.isEmpty else { return nil }
-        return app.passes.first { $0.plate == plate }
+        guard let pass = app.passes.first(where: { $0.plate == plate }) else { return nil }
+        return PackagePlan(pass: pass)
     }
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    hello
-                    if !error.isEmpty { Note(text: error, bad: true).padding(.top, 12) }
-                    if let car {
-                        carHeader(car)
-                        hero
+            HomeScreen(
+                greeting: greetingLine,
+                points: app.user?.spendable ?? 0,
+                carName: carName,
+                plate: car?.plate ?? "",
+                plan: plan,
+                cars: app.cars.map { ($0.id, $0.model.isEmpty ? displayPlate($0.plate) : $0.model) },
+                selectedCarID: car?.id,
+                branchName: app.branches.first?.name,
+                branchAddress: app.branches.first?.address,
+                onSelectCar: { id in
+                    if let index = app.cars.firstIndex(where: { $0.id == id }) {
+                        carIndex = index
                     }
-                    carTiles
-                        .padding(.top, car == nil ? 22 : 8)
-                    packageBlock
-                        .padding(.top, 12)
-                }
-                .padding(.horizontal, 22)
-                .padding(.top, 12)
-                .padding(.bottom, Theme.Space.s8)
-            }
-            .background(Theme.foam)
+                },
+                onQR: { app.tab = 2 },
+                onBranches: { app.tab = 1 },
+                isLoaded: loaded
+            )
             .toolbar(.hidden, for: .navigationBar)
             .refreshable { error = await app.loadHome() ?? "" }
-            .task { error = await app.loadHome() ?? "" }
-        }
-    }
-
-    private var hello: some View {
-        HStack(spacing: 12) {
-            Button { app.tab = 4 } label: {
-                Text(personInitials(app.user?.name ?? "", app.user?.surname ?? "", app.user?.phone ?? ""))
-                    .font(.system(size: 16, weight: .heavy))
-                    .foregroundStyle(Theme.navy)
-                    .frame(width: 46, height: 46)
-                    .background(Theme.sageTint)
-                    .clipShape(Circle())
+            .task {
+                error = await app.loadHome() ?? ""
+                loaded = true
             }
-            .buttonStyle(.plain)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(Copy.greeting(app.lang, Calendar.current.component(.hour, from: Date())))
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Theme.muted)
-                Text(app.user?.displayName ?? "")
-                    .font(.system(size: 17, weight: .heavy))
-                    .foregroundStyle(Theme.ink)
-            }
-            Spacer()
-            NavigationLink { PointsView() } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: "star.fill")
-                        .font(.system(size: 12, weight: .bold))
-                    Text("\(app.user?.spendable ?? 0)")
-                        .font(.system(size: 15, weight: .heavy))
+            .overlay(alignment: .top) {
+                if !error.isEmpty {
+                    Note(text: error, bad: true)
+                        .padding(.horizontal, Theme.Space.screen)
+                        .padding(.top, Theme.Space.s8)
                 }
-                .foregroundStyle(Theme.ink)
-                .padding(.horizontal, 12)
-                .frame(height: 40)
-                .background(Theme.sageTint)
-                .clipShape(Capsule())
-            }
-            .buttonStyle(.plain)
-        }
-    }
-
-    private func carHeader(_ car: Car) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            let title = [car.brand, car.model].filter { !$0.isEmpty }.joined(separator: " ")
-            HStack(spacing: 8) {
-                Text(title.isEmpty ? car.plate : title)
-                    .font(.system(size: 30, weight: .heavy))
-                    .foregroundStyle(Theme.ink)
-                    .lineLimit(1)
-                if !title.isEmpty, !car.plate.isEmpty { PlateView(plate: car.plate) }
-            }
-            .padding(.top, 18)
-            if pass != nil {
-                Text(app.text(.activePackage))
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Theme.muted)
             }
         }
     }
 
-    private var hero: some View {
-        AsyncImage(url: Theme.sedan) { phase in
-            if let image = phase.image {
-                image.resizable().scaledToFit()
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: 150)
-        .padding(.top, 4)
+    private var greetingLine: String {
+        let hello = Copy.greeting(app.lang, Calendar.current.component(.hour, from: Date()))
+        let first = app.user?.name ?? ""
+        return first.isEmpty ? hello : "\(hello), \(first)"
     }
 
-    private var carTiles: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 10) {
-                ForEach(Array(app.cars.enumerated()), id: \.element.id) { index, item in
-                    let on = item.id == car?.id
-                    Button { carIndex = index } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: "car.fill")
-                                .font(.system(size: 16, weight: .bold))
-                                .foregroundStyle(on ? Color.white : Theme.ink)
-                                .frame(width: 38, height: 38)
-                                .background(on ? Theme.ink : Color.white)
-                                .clipShape(RoundedRectangle(cornerRadius: 12))
-                            Text(item.model.isEmpty ? item.plate : item.model)
-                                .font(.system(size: 13, weight: .bold))
-                                .foregroundStyle(Theme.ink)
-                                .lineLimit(1)
+    private var carName: String {
+        guard let car else { return "" }
+        let title = [car.brand, car.model].filter { !$0.isEmpty }.joined(separator: " ")
+        return title.isEmpty ? displayPlate(car.plate) : title
+    }
+}
+
+struct HomeScreen: View {
+    var greeting: String
+    var points: Int
+    var carName: String
+    var plate: String
+    var plan: PackagePlan?
+    var cars: [(id: Int, title: String)] = []
+    var selectedCarID: Int?
+    var branchName: String?
+    var branchAddress: String?
+    var onSelectCar: (Int) -> Void = { _ in }
+    var onQR: () -> Void = {}
+    var onBranches: () -> Void = {}
+    var isLoaded = true
+    @State private var showDetail = false
+    @State private var addCar = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Theme.Space.s16) {
+                header
+                if !isLoaded, carName.isEmpty, plan == nil, cars.isEmpty {
+                    ProgressView()
+                        .tint(Theme.navy)
+                        .frame(maxWidth: .infinity, minHeight: 220)
+                } else if carName.isEmpty, plan == nil, cars.isEmpty {
+                    EmptyState(
+                        icon: "car",
+                        title: "ჯერ დაამატეთ მანქანა.",
+                        message: "დაამატე ნომრით, რომ შეარჩიო პაკეტი და მიიღო QR კოდი.",
+                        actionTitle: "მანქანის დამატება"
+                    ) { addCar = true }
+                } else {
+                    carBlock
+                    if cars.count > 1 { carChips }
+                    if let plan {
+                        WashesCard(plan: plan, onDetails: opensDetail(plan) ? { showDetail = true } : nil)
+                        notice(plan)
+                        if plan.blocksQR {
+                            packageLink(plan.ctaTitle)
+                        } else {
+                            QRButton(action: onQR)
                         }
-                        .padding(.horizontal, 10)
-                        .frame(height: 70)
-                        .background(on ? Theme.sageTint : Theme.field)
-                        .clipShape(RoundedRectangle(cornerRadius: 18))
+                    } else if !carName.isEmpty {
+                        packageLink("შეარჩიე პაკეტი")
                     }
-                    .buttonStyle(.plain)
+                    tiles
+                    branchCard
                 }
-                NavigationLink { CarsView() } label: {
-                    VStack(spacing: 2) {
-                        Image(systemName: "plus")
-                            .font(.system(size: 18, weight: .bold))
-                        Text(app.text(.add))
-                            .font(.system(size: 12, weight: .bold))
+            }
+            .padding(.horizontal, Theme.Space.screen)
+            .padding(.top, Theme.Space.s12)
+            .padding(.bottom, Theme.Space.s8)
+        }
+        .background(Theme.background)
+        .navigationDestination(isPresented: $showDetail) {
+            if let plan {
+                PackageDetailView(plan: plan, onQR: onQR)
+            }
+        }
+        .navigationDestination(isPresented: $addCar) {
+            CarsView()
+        }
+    }
+
+    private func opensDetail(_ plan: PackagePlan) -> Bool {
+        if case .unlimited = plan.kind, !plan.isExpired { return true }
+        return false
+    }
+
+    private var header: some View {
+        HStack(alignment: .center, spacing: Theme.Space.s12) {
+            AutopassLogo()
+                .frame(width: 128)
+            Spacer(minLength: Theme.Space.s8)
+            NavigationLink { PointsView() } label: {
+                HStack(spacing: Theme.Space.s6) {
+                    Image(systemName: "star.fill")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(Theme.champagne)
+                        .accessibilityHidden(true)
+                    Text("\(points)")
+                        .textBodyStrong()
+                        .foregroundStyle(Theme.ink)
+                }
+                .padding(.horizontal, Theme.Space.s14)
+                .frame(minHeight: 44)
+                .background(Theme.surface, in: Capsule())
+                .overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 1))
+                .sh1()
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("ქულები \(points)")
+        }
+    }
+
+    private var carBlock: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.s8) {
+            Text(greeting)
+                .textSecondary()
+                .foregroundStyle(Theme.muted)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center, spacing: Theme.Space.s8) {
+                    Text(carName)
+                        .textLargeTitle()
+                        .foregroundStyle(Theme.ink)
+                        .lineLimit(1)
+                    if !plate.isEmpty { PlateView(plate: displayPlate(plate)) }
+                }
+                VStack(alignment: .leading, spacing: Theme.Space.s6) {
+                    Text(carName)
+                        .textLargeTitle()
+                        .foregroundStyle(Theme.ink)
+                        .lineLimit(2)
+                    if !plate.isEmpty { PlateView(plate: displayPlate(plate)) }
+                }
+            }
+            carImage
+        }
+    }
+
+    private var carImage: some View {
+        ZStack(alignment: .bottom) {
+            Ellipse()
+                .fill(Theme.ink.opacity(0.26))
+                .frame(width: 200, height: 22)
+                .blur(radius: 12)
+                .padding(.bottom, Theme.Space.s8)
+            AsyncImage(url: Theme.sedan) { phase in
+                if let image = phase.image {
+                    image.resizable().scaledToFit()
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 150)
+        }
+        .frame(height: 150)
+        .accessibilityHidden(true)
+    }
+
+    private var carChips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: Theme.Space.s8) {
+                ForEach(cars, id: \.id) { item in
+                    Chip(title: item.title, selected: item.id == selectedCarID) {
+                        onSelectCar(item.id)
                     }
-                    .foregroundStyle(Theme.ink)
-                    .frame(width: 84, height: 70)
-                    .background(Theme.field)
-                    .clipShape(RoundedRectangle(cornerRadius: 18))
                 }
-                .buttonStyle(.plain)
             }
         }
     }
 
     @ViewBuilder
-    private var packageBlock: some View {
-        if let pass {
-            HStack(alignment: .top, spacing: 10) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(app.text(.washesLeft))
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Theme.panelMuted)
-                    HStack(alignment: .firstTextBaseline, spacing: 0) {
-                        Text("\(pass.left)")
-                            .font(.system(size: 30, weight: .heavy))
-                        Text(" / \(pass.total)")
-                            .font(.system(size: 16, weight: .bold))
-                            .foregroundStyle(Color(red: 125 / 255, green: 135 / 255, blue: 127 / 255))
-                    }
-                    .foregroundStyle(.white)
-                    marks(washMarks(total: pass.total, left: pass.left), off: Color(red: 52 / 255, green: 65 / 255, blue: 58 / 255))
-                }
-                .padding(16)
-                .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
-                .background(Theme.ink)
-                .clipShape(RoundedRectangle(cornerRadius: 20))
+    private func notice(_ plan: PackagePlan) -> some View {
+        if plan.isExpired {
+            PlanNotice(
+                tone: .danger,
+                title: "პაკეტს ვადა გაუვიდა",
+                message: plan.discountPercent == nil
+                    ? "QR კოდი არ იმუშავებს, სანამ ახალ პაკეტს არ შეარჩევ."
+                    : "QR კოდი არ იმუშავებს, სანამ პაკეტს არ განაახლებ."
+            )
+        } else if plan.usedUp {
+            PlanNotice(
+                tone: .warning,
+                title: "ყველა რეცხვა გამოიყენე",
+                message: "\(plan.total)-დან \(plan.total) რეცხვა ამოიწურა. ახალი პაკეტი არ დაგელოდება \(spokenDate(plan.end))-მდე."
+            )
+        }
+    }
 
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(app.text(.packageEnds))
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Theme.muted)
-                    HStack(alignment: .firstTextBaseline, spacing: 4) {
-                        Text("\(daysUntil(pass.end) ?? 0)")
-                            .font(.system(size: 30, weight: .heavy))
-                        Text(app.text(.days))
-                            .font(.system(size: 16, weight: .bold))
-                            .foregroundStyle(Theme.muted)
-                    }
-                    .foregroundStyle(Theme.ink)
-                    if !pass.end.isEmpty {
-                        Text(dayLabel(pass.end))
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(Theme.muted)
-                    }
-                }
-                .padding(16)
-                .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
-                .background(Theme.field)
-                .clipShape(RoundedRectangle(cornerRadius: 20))
-                .overlay(alignment: .topTrailing) {
-                    Image(systemName: "clock")
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(Theme.ink)
-                        .frame(width: 32, height: 32)
-                        .background(Color.white)
-                        .clipShape(RoundedRectangle(cornerRadius: 10))
-                        .padding(12)
-                }
-            }
-        } else {
-            NavigationLink { PackagesView() } label: {
-                Text(app.text(.pickPackage))
-                    .font(.system(size: 17, weight: .bold))
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 60)
-                    .foregroundStyle(.white)
-                    .background(Theme.navy)
-                    .clipShape(RoundedRectangle(cornerRadius: 18))
+    private func packageLink(_ title: String) -> some View {
+        NavigationLink {
+            PackagesView()
+        } label: {
+            Text(title)
+                .font(.body.weight(.bold))
+                .foregroundStyle(Theme.surface)
+                .frame(maxWidth: .infinity)
+                .frame(height: Theme.Space.button)
+                .background(Theme.navy, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .floating()
+    }
+
+    private var tiles: some View {
+        HStack(alignment: .top, spacing: Theme.Space.s10) {
+            Button(action: onBranches) {
+                tile(icon: "mappin", title: "ფილიალები")
             }
             .buttonStyle(.plain)
+            NavigationLink {
+                if let plan, !plan.blocksQR {
+                    PackageDetailView(plan: plan, onQR: onQR)
+                } else {
+                    PackagesView()
+                }
+            } label: {
+                tile(icon: "drop", title: "პაკეტები")
+            }
+            .buttonStyle(.plain)
+            Button {} label: {
+                tile(icon: "calendar", title: "ჯავშნები", muted: true)
+            }
+            .buttonStyle(.plain)
+            .disabled(true)
+            .accessibilityLabel("ჯავშნები")
+            .accessibilityHint("გამორთულია")
         }
     }
 
-    private func marks(_ values: [Bool], off: Color) -> some View {
-        HStack(spacing: 4) {
-            ForEach(values.indices, id: \.self) { index in
-                RoundedRectangle(cornerRadius: 2.5)
-                    .fill(values[index] ? Color.white : off)
-                    .frame(height: 8)
-            }
+    private func tile(icon: String, title: String, muted: Bool = false) -> some View {
+        VStack(spacing: Theme.Space.s8) {
+            Image(systemName: icon)
+                .font(.system(size: 22, weight: .regular))
+                .foregroundStyle(muted ? Theme.muted : Theme.navy)
+                .frame(height: 24)
+                .accessibilityHidden(true)
+            Text(title)
+                .textBadge()
+                .foregroundStyle(muted ? Theme.muted : Theme.ink)
+                .lineLimit(1)
         }
-        .padding(.top, 8)
+        .frame(maxWidth: .infinity)
+        .frame(minHeight: 88)
+        .card(Theme.Radius.list)
     }
+
+    @ViewBuilder
+    private var branchCard: some View {
+        if let branchName, !branchName.isEmpty {
+            VStack(alignment: .leading, spacing: Theme.Space.s4) {
+                Text(branchName)
+                    .textBodyStrong()
+                    .foregroundStyle(Theme.ink)
+                if let branchAddress, !branchAddress.isEmpty {
+                    Text(branchAddress)
+                        .textSecondary()
+                        .foregroundStyle(Theme.muted)
+                }
+            }
+            .padding(Theme.Space.s16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .card()
+        }
+    }
+}
+
+private extension PackagePlan {
+    var ctaTitle: String {
+        if isExpired {
+            return discountPercent == nil ? "შეარჩიე პაკეტი" : "განაახლე ულიმიტო"
+        }
+        return "ახალი პაკეტი"
+    }
+}
+
+#Preview("Home count") {
+    NavigationStack {
+        HomeScreen(
+            greeting: "დილა მშვიდობისა, ნიკა",
+            points: 1240,
+            carName: "Mercedes CLA",
+            plate: "TB458AA",
+            plan: .previewCount(),
+            branchName: "Autopass · ვაკე",
+            branchAddress: "ჭავჭავაძის 37"
+        )
+    }
+    .preferredColorScheme(.light)
+}
+
+#Preview("Home unlimited") {
+    NavigationStack {
+        HomeScreen(
+            greeting: "დილა მშვიდობისა, ნიკა",
+            points: 1240,
+            carName: "Mercedes CLA",
+            plate: "TB458AA",
+            plan: .previewUnlimited(),
+            branchName: "Autopass · ვაკე",
+            branchAddress: "ჭავჭავაძის 37"
+        )
+    }
+    .preferredColorScheme(.light)
 }

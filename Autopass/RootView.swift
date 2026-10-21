@@ -21,24 +21,7 @@ struct RootView: View {
     }
 
     private var splash: some View {
-        ZStack {
-            Theme.background.ignoresSafeArea()
-            RadialGradient(
-                colors: [Theme.mint.opacity(0.30), .clear],
-                center: UnitPoint(x: 0.5, y: 0.05),
-                startRadius: 20,
-                endRadius: 340
-            )
-            .ignoresSafeArea()
-            VStack(spacing: 16) {
-                AutopassLogo()
-                    .frame(width: 180)
-                Text("\(app.text(.packages)) · QR")
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.muted)
-            }
-            .offset(y: -40)
-        }
+        SplashMark()
     }
 
     private var offline: some View {
@@ -55,6 +38,27 @@ struct RootView: View {
                 }
                 .padding(.horizontal, 22)
             }
+        }
+    }
+}
+
+#Preview("Splash") {
+    SplashMark()
+        .preferredColorScheme(.light)
+}
+
+struct SplashMark: View {
+    @State private var shown = false
+
+    var body: some View {
+        ZStack {
+            Theme.background.ignoresSafeArea()
+            AutopassLogo()
+                .frame(width: 220)
+                .opacity(shown ? 1 : 0)
+        }
+        .onAppear {
+            withAnimation(.easeIn(duration: 0.7)) { shown = true }
         }
     }
 }

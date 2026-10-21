@@ -1,6 +1,97 @@
 import SwiftUI
 import UIKit
 
+struct QRScreen<Code: View>: View {
+    let carName: String
+    let plate: String
+    let plan: PackagePlan?
+    let plates: [String]
+    var selectedPlate: String
+    var secondsLeft: Int?
+    var message: String = ""
+    var onClose: () -> Void = {}
+    var onSelect: (String) -> Void = { _ in }
+    @ViewBuilder var code: () -> Code
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: Theme.Space.s16) {
+                HStack {
+                    Button(action: onClose) {
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundStyle(Theme.ink)
+                            .frame(width: 44, height: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("უკან")
+                    Spacer()
+                }
+                if let plan {
+                    VStack(spacing: Theme.Space.s8) {
+                        Text("თქვენი მანქანა")
+                            .textSecondary()
+                            .foregroundStyle(Theme.muted)
+                        Text(carName.isEmpty ? displayPlate(plate) : carName)
+                            .textLargeTitle()
+                            .foregroundStyle(Theme.ink)
+                            .multilineTextAlignment(.center)
+                        if !plate.isEmpty {
+                            PlateView(plate: displayPlate(plate))
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    code()
+                        .frame(width: 240, height: 240)
+                        .frame(maxWidth: .infinity)
+                    if !message.isEmpty { Note(text: message, bad: true) }
+                    if let secondsLeft {
+                        countdown(secondsLeft)
+                    }
+                    CompactPlanCard(plan: plan)
+                    if plates.count > 1 {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: Theme.Space.s8) {
+                                ForEach(plates, id: \.self) { item in
+                                    Chip(title: displayPlate(item), selected: item == selectedPlate) {
+                                        onSelect(item)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    EmptyState(
+                        icon: "qrcode",
+                        title: "პაკეტი ჯერ არ არის",
+                        message: "შეარჩიე პაკეტი, რომ QR კოდი გამოჩნდეს."
+                    )
+                }
+            }
+            .padding(.horizontal, Theme.Space.screen)
+            .padding(.top, Theme.Space.s8)
+            .padding(.bottom, Theme.Space.s8)
+        }
+        .background(Theme.background)
+    }
+
+    private func countdown(_ seconds: Int) -> some View {
+        HStack(spacing: Theme.Space.s4) {
+            Text("განახლდება")
+                .textSecondary()
+                .foregroundStyle(Theme.muted)
+            Text(String(format: "%d:%02d", seconds / 60, seconds % 60))
+                .textBodyStrong()
+                .foregroundStyle(Theme.navy)
+                .monospacedDigit()
+            Text("-ში")
+                .textSecondary()
+                .foregroundStyle(Theme.muted)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
 struct QRView: View {
     @Environment(AppModel.self) private var app
     @State private var error = ""
@@ -11,39 +102,45 @@ struct QRView: View {
     @State private var ticket = UUID()
 
     private var pass: WashPass? { app.passes.first { $0.id == passID } }
+    private var plan: PackagePlan? { pass.map(PackagePlan.init) }
+    private var carName: String {
+        guard let plate = pass?.plate else { return "" }
+        guard let car = app.cars.first(where: { $0.plate == plate }) else { return "" }
+        let title = [car.brand, car.model].filter { !$0.isEmpty }.joined(separator: " ")
+        return title
+    }
 
     var body: some View {
-        NavigationStack {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                Text(app.text(.showQR))
-                    .font(.system(size: 30, weight: .heavy))
-                    .foregroundStyle(Theme.ink)
-                if !error.isEmpty { Note(text: error, bad: true) }
-                if app.passes.isEmpty {
-                    Note(text: app.text(.empty))
-                    NavigationLink { PackagesView() } label: {
-                        Text(app.text(.pickPackage))
-                            .font(.system(size: 17, weight: .bold))
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 60)
-                            .foregroundStyle(.white)
-                            .background(Theme.navy)
-                            .clipShape(RoundedRectangle(cornerRadius: 18))
+        TimelineView(.periodic(from: .now, by: 1)) { tick in
+            QRScreen(
+                carName: carName,
+                plate: pass?.plate ?? "",
+                plan: plan,
+                plates: app.passes.map(\.plate).filter { !$0.isEmpty },
+                selectedPlate: pass?.plate ?? "",
+                secondsLeft: remaining(at: tick.date),
+                message: error,
+                onClose: { app.tab = 0 },
+                onSelect: { plate in
+                    passID = app.passes.first { $0.plate == plate }?.id
+                }
+            ) {
+                ShieldBox {
+                    Group {
+                        if captured {
+                            Image(systemName: "eye.slash")
+                                .font(.system(size: 28, weight: .semibold))
+                                .foregroundStyle(Theme.muted)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        } else if qr.contains("<svg") {
+                            SVGCode(svg: qr)
+                        } else {
+                            ProgressView().tint(Theme.navy)
+                        }
                     }
-                    .buttonStyle(.plain)
-                } else {
-                    chips
-                    qrStage
-                    if let pass { info(pass) }
-                    if let pass { washBar(pass) }
                 }
             }
-            .padding(.horizontal, 22)
-            .padding(.top, 12)
-            .padding(.bottom, Theme.Space.s8)
         }
-        .background(Theme.foam)
         .task { await prepare() }
         .onChange(of: passID) { _, id in
             guard let id else { return }
@@ -58,121 +155,11 @@ struct QRView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIScreen.capturedDidChangeNotification)) { _ in
             captured = UIScreen.main.isCaptured
         }
-        }
     }
 
-    private var chips: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(app.passes) { item in
-                    let on = item.id == passID
-                    Button {
-                        passID = item.id
-                    } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: "car.fill")
-                            Text(item.plate.isEmpty ? app.text(.packages) : item.plate)
-                        }
-                        .font(.system(size: 14, weight: .heavy))
-                        .foregroundStyle(Theme.ink)
-                        .padding(.horizontal, 14)
-                        .frame(height: 40)
-                        .background(on ? Theme.sageTint : Theme.field)
-                        .clipShape(RoundedRectangle(cornerRadius: 13))
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-        }
-    }
-
-    private var qrStage: some View {
-        ZStack {
-            Circle().fill(Color(red: 247 / 255, green: 251 / 255, blue: 234 / 255)).frame(width: 280, height: 280)
-            Circle().fill(Color(red: 234 / 255, green: 244 / 255, blue: 214 / 255)).frame(width: 230, height: 230)
-            ShieldBox {
-                Group {
-                    if captured {
-                        Image(systemName: "eye.slash")
-                            .font(.system(size: 28, weight: .bold))
-                            .foregroundStyle(Theme.muted)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    } else if qr.contains("<svg") {
-                        SVGCode(svg: qr)
-                    } else {
-                        ProgressView()
-                    }
-                }
-            }
-            .frame(width: 176, height: 176)
-            .padding(22)
-            .background(Color.white)
-            .clipShape(RoundedRectangle(cornerRadius: 30))
-            .shadow(color: Theme.ink.opacity(0.16), radius: 24, y: 12)
-            if qr.contains("<svg"), !captured {
-                TimelineView(.periodic(from: .now, by: 1)) { tick in
-                    let left = max(0, Int(expires.timeIntervalSince(tick.date)))
-                    Text(String(format: "%d:%02d", left / 60, left % 60))
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Theme.muted)
-                }
-                .offset(y: 132)
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: 300)
-    }
-
-    private func info(_ pass: WashPass) -> some View {
-        HStack(spacing: 10) {
-            infoCell(app.text(.plate), pass.plate.isEmpty ? "—" : pass.plate)
-            infoCell(app.text(.remaining), "\(pass.left)/\(pass.total)")
-        }
-    }
-
-    private func infoCell(_ title: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Theme.muted)
-            Text(value)
-                .font(.system(size: 16, weight: .heavy))
-                .foregroundStyle(Theme.ink)
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.field)
-        .clipShape(RoundedRectangle(cornerRadius: 18))
-    }
-
-    private func washBar(_ pass: WashPass) -> some View {
-        HStack(spacing: 14) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(app.text(.washesLeft))
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Theme.panelMuted)
-                HStack(spacing: 4) {
-                    ForEach(washMarks(total: pass.total, left: pass.left).indices, id: \.self) { index in
-                        RoundedRectangle(cornerRadius: 2.5)
-                            .fill(washMarks(total: pass.total, left: pass.left)[index] ? Color.white : Color(red: 52 / 255, green: 65 / 255, blue: 58 / 255))
-                            .frame(width: 18, height: 7)
-                    }
-                }
-            }
-            Spacer()
-            HStack(alignment: .firstTextBaseline, spacing: 0) {
-                Text("\(pass.left)")
-                    .font(.system(size: 26, weight: .heavy))
-                Text(" / \(pass.total)")
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(Color(red: 125 / 255, green: 135 / 255, blue: 127 / 255))
-            }
-            .foregroundStyle(.white)
-        }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 14)
-        .background(Theme.ink)
-        .clipShape(RoundedRectangle(cornerRadius: 20))
+    private func remaining(at date: Date) -> Int? {
+        guard qr.contains("<svg"), !captured else { return nil }
+        return max(0, Int(expires.timeIntervalSince(date)))
     }
 
     private func prepare() async {
@@ -264,4 +251,40 @@ private final class ShieldCanvas<Content: View>: UIView {
         }
         host.view.frame = canvas.bounds
     }
+}
+
+#Preview("QR count") {
+    QRScreen(
+        carName: "Mercedes CLA",
+        plate: "TB458AA",
+        plan: .previewCount(),
+        plates: ["TB458AA", "GG221GG"],
+        selectedPlate: "TB458AA",
+        secondsLeft: 24
+    ) {
+        Image(systemName: "qrcode")
+            .resizable()
+            .scaledToFit()
+            .padding(Theme.Space.s16)
+            .foregroundStyle(Theme.ink)
+    }
+    .preferredColorScheme(.light)
+}
+
+#Preview("QR unlimited") {
+    QRScreen(
+        carName: "Mercedes CLA",
+        plate: "TB458AA",
+        plan: .previewUnlimited(),
+        plates: ["TB458AA", "GG221GG"],
+        selectedPlate: "TB458AA",
+        secondsLeft: 24
+    ) {
+        Image(systemName: "qrcode")
+            .resizable()
+            .scaledToFit()
+            .padding(Theme.Space.s16)
+            .foregroundStyle(Theme.ink)
+    }
+    .preferredColorScheme(.light)
 }

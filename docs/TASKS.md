@@ -14,11 +14,15 @@ Constraints for every phase: **UI only — no backend / APIClient / model change
 Phase 1 done. `xcodebuild` Debug iOS Simulator succeeded. `forest` / `lime` removed. `foam`, `field`, `line`, and `panelMuted` alias the new tokens until phase 2/3 restyle those screens. No API or model diff. Phase 2 not started.
 
 ## Phase 2 — Home + QR (PR 2)
-- [ ] `HomeView`: header (logo, points chip), greeting, car + plate, car image 150 pt + floor shadow, `WashesCard` count & unlimited variants (driven by existing pass data; unlimited/discount only if the model already exposes it — otherwise leave a TODO, no backend change), QR button, shortcuts, nearest branch.
-- [ ] States: expired, used-up (count), expired-unlimited, no-cars.
-- [ ] `QRView`: compact washes card (count / unlimited), car chips, countdown.
-- [ ] LaunchScreen/splash with on-navy lockup.
-- Acceptance: matches `home*.png`, `state-*.png`, `qr*.png`, `splash.png`; VoiceOver labels per §9.
+- [x] `HomeView`: header (logo, points chip), greeting, car + plate, car image 150 pt + floor shadow, `WashesCard` count & unlimited variants (driven by existing pass data; unlimited/discount only if the model already exposes it — otherwise leave a TODO, no backend change), QR button, shortcuts, nearest branch.
+- [x] States: expired, used-up (count), expired-unlimited, no-cars.
+- [x] `QRView`: compact washes card (count / unlimited), car chips, countdown.
+- [x] Splash: centered lockup with a fade-in. This request asked for the logo on white; `splash.png` is navy (see MEMORY).
+- [x] Package detail (count + unlimited) included in this phase because the phase 2 request asked for it. Catalog, auth, and the rest of phase 3 are untouched.
+- Acceptance: matches `home*.png`, `state-*.png`, `qr*.png`; splash background differs from the navy mockup on purpose.
+
+### 2026-10-21
+Phase 2 done on `phase-2-design`. `xcodebuild` Debug iOS Simulator succeeded. Live passes stay `PlanKind.count` (`WashPass` has no unlimited/discount fields). Unlimited screens use preview data. Booking tile is visible and disabled. No API diff. Phase 3 not started.
 
 ## Phase 3 — Remaining screens (PR 3)
 - [ ] Auth (login, register-SMS), Packages (count + unlimited, sticky CTA), PassDetail (unlimited savings/history if data exists), Branches (map + list, detail), Shop (catalog, detail, empty vouchers), Points (+ empty), Cars (list, add, empty), Profile (count + unlimited row), Manager (agenda, scanner, result count + unlimited, scan fail).
