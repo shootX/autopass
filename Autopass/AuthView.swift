@@ -2,206 +2,274 @@ import SwiftUI
 
 struct AuthView: View {
     @Environment(AppModel.self) private var app
-    @State private var step: Step = .login
-    @State private var phone = ""
-    @State private var password = ""
-    @State private var code = ""
-    @State private var tempCode = ""
-    @State private var setupToken = ""
-    @State private var notice = ""
-    @State private var error = ""
-    @State private var busy = false
-    @State private var showPassword = false
+    @State private var step: Step
+    @State private var phone: String
+    @State private var password: String
+    @State private var code: String
+    @State private var tempCode: String
+    @State private var setupToken: String
+    @State private var notice: String
+    @State private var error: String
+    @State private var busy: Bool
+    @State private var showPassword: Bool
+    @FocusState private var focused: Field?
 
-    private enum Step { case login, registerPhone, registerCode, registerPassword, resetPhone, resetCode, resetPassword }
+    fileprivate enum Step { case login, registerPhone, registerCode, registerPassword, resetPhone, resetCode, resetPassword }
+    private enum Field { case phone, password, code }
+
+    init() {
+        _step = State(initialValue: .login)
+        _phone = State(initialValue: "")
+        _password = State(initialValue: "")
+        _code = State(initialValue: "")
+        _tempCode = State(initialValue: "")
+        _setupToken = State(initialValue: "")
+        _notice = State(initialValue: "")
+        _error = State(initialValue: "")
+        _busy = State(initialValue: false)
+        _showPassword = State(initialValue: false)
+    }
+
+    fileprivate init(preview step: Step, phone: String = "599 12 34 56", password: String = "", code: String = "", error: String = "", notice: String = "") {
+        _step = State(initialValue: step)
+        _phone = State(initialValue: phone)
+        _password = State(initialValue: password)
+        _code = State(initialValue: code)
+        _tempCode = State(initialValue: "")
+        _setupToken = State(initialValue: "")
+        _notice = State(initialValue: notice)
+        _error = State(initialValue: error)
+        _busy = State(initialValue: false)
+        _showPassword = State(initialValue: false)
+    }
 
     var body: some View {
-        Group {
-            if step == .login {
-                Login2G(phone: $phone, busy: busy, notice: notice, error: error, onContinue: submit)
-            } else {
-                legacy
+        VStack(spacing: 0) {
+            ScrollView {
+                hero
+                    .padding(.horizontal, Theme.Space.screen)
+                    .padding(.top, Theme.Space.s12)
+                    .padding(.bottom, Theme.Space.s22)
             }
+            .scrollDismissesKeyboard(.interactively)
+            sheet
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background { AuthBackdrop() }
+        .onChange(of: phone) { _, value in
+            let next = groupedPhone(value)
+            if next != value { phone = next }
+        }
+        .onChange(of: code) { _, value in
+            let next = String(value.filter(\.isNumber).prefix(6))
+            if next != value { code = next }
         }
     }
 
-    private var legacy: some View {
-        ScrollView {
-            VStack(spacing: 0) {
-                header
-                panel
-                    .padding(.top, -28)
-            }
-        }
-        .scrollDismissesKeyboard(.interactively)
-        .background(Theme.ink)
-    }
-
-    private var header: some View {
-        ZStack(alignment: .topLeading) {
-            Theme.foam
-            RadialGradient(
-                colors: [Theme.mint.opacity(0.30), .clear],
-                center: UnitPoint(x: 0.72, y: 0.55),
-                startRadius: 10,
-                endRadius: 220
-            )
-            AutopassLogo()
-                .frame(width: 148)
-                .padding(.leading, 24)
-                .padding(.top, 28)
-            AsyncImage(url: Theme.sedan) { phase in
-                if let image = phase.image {
-                    image.resizable().scaledToFit()
-                }
-            }
-            .frame(width: 280, height: 170)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-            .padding(.trailing, 8)
-            .padding(.bottom, 18)
-        }
-        .frame(height: 300)
-        .clipped()
-    }
-
-    private var panel: some View {
-        VStack(alignment: .leading, spacing: 0) {
+    private var hero: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.s16) {
+            AutopassLogo(onNavy: true)
+                .frame(width: 132, alignment: .leading)
+            Text(mintLabel)
+                .appFont(size: 13, weight: .semibold, relativeTo: .footnote)
+                .foregroundStyle(Theme.mint)
+                .padding(.top, Theme.Space.s8)
             Text(title)
-                .appFont(size: 28, weight: .heavy)
-                .foregroundStyle(.white)
-            if step == .login {
-                Text(app.text(.welcomeSub))
-                    .appFont(size: 15, weight: .medium)
-                    .foregroundStyle(Theme.panelMuted)
-                    .padding(.top, 6)
+                .appFont(size: 34, weight: .semibold, relativeTo: .largeTitle)
+                .foregroundStyle(Theme.surface)
+                .fixedSize(horizontal: false, vertical: true)
+            Capsule()
+                .fill(Theme.mint)
+                .frame(width: 36, height: 3)
+                .accessibilityHidden(true)
+            if !subline.isEmpty {
+                Text(subline)
+                    .appFont(.subheadline)
+                    .foregroundStyle(Theme.onNavyMuted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            if !notice.isEmpty {
-                Text(notice)
-                    .appFont(size: 14, weight: .semibold)
-                    .foregroundStyle(Theme.mint)
-                    .padding(.top, 16)
-            }
-            if !error.isEmpty {
-                Text(error)
-                    .appFont(size: 14, weight: .semibold)
-                    .foregroundStyle(Theme.danger)
-                    .padding(.top, 16)
-            }
-            fields
-                .padding(.top, 24)
-            if step == .login {
-                Button(app.text(.forgot)) { go(.resetPhone) }
-                    .buttonStyle(.plain)
-                    .appFont(size: 15, weight: .heavy)
-                    .foregroundStyle(Theme.mint)
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 18)
-            }
-            PrimaryButton(title: actionTitle, loading: busy, action: submit)
-                .padding(.top, 18)
-            links
-                .padding(.top, 18)
         }
-        .padding(.horizontal, 24)
-        .padding(.top, 32)
-        .padding(.bottom, 36)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.ink)
-        .clipShape(UnevenRoundedRectangle(topLeadingRadius: 32, bottomLeadingRadius: 0, bottomTrailingRadius: 0, topTrailingRadius: 32))
+    }
+
+    private var sheet: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.s16) {
+            Capsule()
+                .fill(Theme.hairline)
+                .frame(width: 36, height: 4)
+                .frame(maxWidth: .infinity)
+                .accessibilityHidden(true)
+            if !error.isEmpty { banner(error, bad: true) }
+            if !notice.isEmpty { banner(notice, bad: false) }
+            fields
+            PrimaryButton(title: actionTitle, loading: busy, action: submit)
+            links
+        }
+        .padding(.horizontal, Theme.Space.screen)
+        .padding(.top, Theme.Space.s10)
+        .padding(.bottom, Theme.Space.s12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.surface, in: UnevenRoundedRectangle(
+            topLeadingRadius: Theme.Radius.button,
+            bottomLeadingRadius: 0,
+            bottomTrailingRadius: 0,
+            topTrailingRadius: Theme.Radius.button
+        ))
+        .background(alignment: .bottom) {
+            Theme.surface
+                .frame(height: 48)
+                .ignoresSafeArea(edges: .bottom)
+        }
+    }
+
+    private func banner(_ text: String, bad: Bool) -> some View {
+        Text(text)
+            .appFont(.footnote, weight: .semibold)
+            .foregroundStyle(bad ? Theme.danger : Theme.success)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(Theme.Space.s12)
+            .background(bad ? Theme.dangerTint : Theme.successTint, in: RoundedRectangle(cornerRadius: Theme.Radius.field))
     }
 
     @ViewBuilder
     private var fields: some View {
         if step == .login || step == .registerPhone || step == .resetPhone {
-            darkLabel(app.text(.phone))
-            phoneField
+            labeled(app.text(.phone)) { phoneField }
         }
         if step == .login || step == .registerPassword || step == .resetPassword {
-            darkLabel(app.text(.password))
-                .padding(.top, 16)
-            passwordField
+            labeled(app.text(.password)) { passwordField }
         }
         if step == .registerCode || step == .resetCode {
-            darkLabel(app.text(.smsCode))
-            darkField(text: $code, placeholder: "000000")
+            labeled(app.text(.smsCode)) { codeField }
+        }
+    }
+
+    private func labeled<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Space.s8) {
+            Text(title)
+                .appFont(.footnote, weight: .semibold)
+                .foregroundStyle(Theme.muted)
+            content()
         }
     }
 
     private var phoneField: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: Theme.Space.s10) {
+            Text("🇬🇪")
+                .accessibilityLabel("საქართველო")
             Text("+995")
-                .appFont(size: 16, weight: .semibold)
-                .foregroundStyle(Theme.panelMuted)
-            Rectangle().fill(Theme.panelLine).frame(width: 1, height: 22)
-            TextField("599 12 34 56", text: $phone)
+                .appFont(.body, weight: .semibold)
+                .foregroundStyle(Theme.ink)
+            Rectangle()
+                .fill(Theme.hairline)
+                .frame(width: 1, height: 22)
+                .accessibilityHidden(true)
+            TextField("", text: $phone, prompt: Text("599 12 34 56").foregroundStyle(Theme.muted))
                 .keyboardType(.phonePad)
                 .textContentType(.telephoneNumber)
-                .foregroundStyle(.white)
-                .appFont(size: 16, weight: .semibold)
+                .focused($focused, equals: .phone)
+                .foregroundStyle(Theme.ink)
         }
-        .padding(.horizontal, 16)
-        .frame(height: 56)
-        .background(Theme.panelField)
-        .clipShape(RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.panelLine, lineWidth: 1.5))
+        .padding(.horizontal, Theme.Space.s16)
+        .frame(height: Theme.Space.button)
+        .background(Theme.fieldFill)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.field))
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.Radius.field)
+                .strokeBorder(phoneBad ? Theme.danger : (focused == .phone ? Theme.navy : Theme.fieldStroke), lineWidth: phoneBad || focused == .phone ? 2 : 1)
+        )
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(app.text(.phone)), +995")
     }
 
     private var passwordField: some View {
-        HStack(spacing: 8) {
-            LatinPasswordField(text: $password, placeholder: app.text(.password), visible: showPassword)
-            Button { showPassword.toggle() } label: {
-                Image(systemName: showPassword ? "eye.slash" : "eye")
-                    .foregroundStyle(Theme.panelMuted)
-                    .frame(width: 44, height: 44)
+        VStack(alignment: .leading, spacing: Theme.Space.s8) {
+            HStack(spacing: Theme.Space.s8) {
+                LatinPasswordField(text: $password, placeholder: app.text(.password), visible: showPassword)
+                    .focused($focused, equals: .password)
+                Button { showPassword.toggle() } label: {
+                    Image(systemName: showPassword ? "eye.slash" : "eye")
+                        .foregroundStyle(Theme.ink2)
+                        .frame(width: 44, height: 44)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(showPassword ? "პაროლის დამალვა" : "პაროლის ჩვენება")
             }
-            .buttonStyle(.plain)
+            .padding(.leading, Theme.Space.s16)
+            .frame(height: Theme.Space.button)
+            .background(Theme.fieldFill)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.field))
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.field)
+                    .strokeBorder(passwordBad ? Theme.danger : (focused == .password ? Theme.navy : Theme.fieldStroke), lineWidth: passwordBad || focused == .password ? 2 : 1)
+            )
+            Text("მინიმუმ 6 სიმბოლო")
+                .appFont(.footnote)
+                .foregroundStyle(passwordBad ? Theme.danger : Theme.muted)
         }
-        .padding(.leading, 16)
-        .frame(height: 56)
-        .background(Theme.panelField)
-        .clipShape(RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.panelLine, lineWidth: 1.5))
     }
 
-    private func darkField(text: Binding<String>, placeholder: String) -> some View {
-        TextField(placeholder, text: text)
+    private var codeField: some View {
+        TextField("000000", text: $code)
             .keyboardType(.numberPad)
             .textContentType(.oneTimeCode)
-            .foregroundStyle(.white)
-            .appFont(size: 16, weight: .semibold)
-            .padding(.horizontal, 16)
-            .frame(height: 56)
-            .background(Theme.panelField)
-            .clipShape(RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.panelLine, lineWidth: 1.5))
-    }
-
-    private func darkLabel(_ title: String) -> some View {
-        Text(title)
-            .appFont(size: 13, weight: .semibold)
-            .foregroundStyle(Theme.panelMuted)
-            .padding(.bottom, 8)
+            .focused($focused, equals: .code)
+            .foregroundStyle(Theme.ink)
+            .appFont(size: 22, weight: .bold, relativeTo: .title2)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, Theme.Space.s16)
+            .frame(height: Theme.Space.button)
+            .background(Theme.fieldFill)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.field))
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.field)
+                    .strokeBorder(codeBad ? Theme.danger : (focused == .code ? Theme.navy : Theme.fieldStroke), lineWidth: codeBad || focused == .code ? 2 : 1)
+            )
+            .accessibilityLabel(app.text(.smsCode))
     }
 
     @ViewBuilder
     private var links: some View {
         if step == .login {
-            HStack(spacing: 6) {
-                Text(app.text(.noAccount))
-                    .foregroundStyle(Theme.panelMuted)
-                Button(app.text(.register)) { go(.registerPhone) }
+            VStack(spacing: Theme.Space.s12) {
+                Button(app.text(.forgot)) { go(.resetPhone) }
                     .buttonStyle(.plain)
-                    .appFont(size: 15, weight: .heavy)
-                    .foregroundStyle(.white)
+                    .appFont(.subheadline, weight: .semibold)
+                    .foregroundStyle(Theme.navy)
+                    .frame(minHeight: 44)
+                HStack(spacing: Theme.Space.s6) {
+                    Text(app.text(.noAccount))
+                        .foregroundStyle(Theme.muted)
+                    Button(app.text(.register)) { go(.registerPhone) }
+                        .buttonStyle(.plain)
+                        .appFont(.subheadline, weight: .semibold)
+                        .foregroundStyle(Theme.navy)
+                }
+                .appFont(.subheadline)
+                .frame(minHeight: 44)
             }
-            .appFont(size: 15, weight: .medium)
             .frame(maxWidth: .infinity)
         } else {
             Button(app.text(.login)) { go(.login) }
                 .buttonStyle(.plain)
-                .appFont(size: 15, weight: .heavy)
-                .foregroundStyle(.white)
-                .frame(maxWidth: .infinity)
+                .appFont(.subheadline, weight: .semibold)
+                .foregroundStyle(Theme.navy)
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+    }
+
+    private var mintLabel: String {
+        switch step {
+        case .login:
+            return "AUTOPASS · \(app.text(.login))"
+        case .registerPhone:
+            return "\(app.text(.register)) · 1/3"
+        case .registerCode:
+            return "\(app.text(.register)) · 2/3"
+        case .registerPassword:
+            return "\(app.text(.register)) · 3/3"
+        case .resetPhone, .resetCode, .resetPassword:
+            return "AUTOPASS · აღდგენა"
         }
     }
 
@@ -213,6 +281,14 @@ struct AuthView: View {
         }
     }
 
+    private var subline: String {
+        switch step {
+        case .login: return app.text(.welcomeSub)
+        case .registerCode, .resetCode: return app.text(.smsHint)
+        default: return ""
+        }
+    }
+
     private var actionTitle: String {
         switch step {
         case .login: return app.text(.login)
@@ -221,6 +297,10 @@ struct AuthView: View {
         default: return app.text(.next)
         }
     }
+
+    private var phoneBad: Bool { error == app.text(.invalidPhone) }
+    private var passwordBad: Bool { error == app.text(.shortPassword) }
+    private var codeBad: Bool { error == app.text(.smsCode) }
 
     private func go(_ next: Step) {
         step = next
@@ -241,7 +321,9 @@ struct AuthView: View {
         do {
             switch step {
             case .login:
-                try await sendCode(path: "register", next: .registerCode)
+                guard let formatted = PhoneInput.api(phone) else { error = app.text(.invalidPhone); return }
+                guard password.count >= 6 else { error = app.text(.shortPassword); return }
+                try await app.login(phone: formatted, password: password)
             case .registerPhone:
                 try await sendCode(path: "register", next: .registerCode)
             case .registerCode:
@@ -307,4 +389,94 @@ struct AuthView: View {
         notice = ""
         error = ""
     }
+
+    private func groupedPhone(_ raw: String) -> String {
+        let digits = raw.filter(\.isNumber).prefix(9)
+        var parts: [String] = []
+        var index = digits.startIndex
+        for size in [3, 2, 2, 2] {
+            guard index < digits.endIndex else { break }
+            let end = digits.index(index, offsetBy: size, limitedBy: digits.endIndex) ?? digits.endIndex
+            parts.append(String(digits[index..<end]))
+            index = end
+        }
+        return parts.joined(separator: " ")
+    }
+}
+
+private struct AuthBackdrop: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Theme.navy, Theme.navyDeep], startPoint: .top, endPoint: .bottom)
+            RadialGradient(colors: [Theme.surface.opacity(0.20), .clear], center: .bottom, startRadius: 8, endRadius: 260)
+            Rectangle()
+                .strokeBorder(Theme.surface.opacity(0.16), lineWidth: 28)
+                .blur(radius: 16)
+        }
+        .ignoresSafeArea()
+    }
+}
+
+#Preview("Login") {
+    AuthView(preview: .login).environment(AppModel()).environment(\.appLanguage, "ka")
+}
+
+#Preview("Login error") {
+    AuthView(preview: .login, error: Copy.text("ka", .badLogin)).environment(AppModel()).environment(\.appLanguage, "ka")
+}
+
+#Preview("Login invalid phone") {
+    AuthView(preview: .login, phone: "123", error: Copy.text("ka", .invalidPhone)).environment(AppModel()).environment(\.appLanguage, "ka")
+}
+
+#Preview("Login notice") {
+    AuthView(preview: .login, notice: Copy.text("ka", .passwordChanged)).environment(AppModel()).environment(\.appLanguage, "ka")
+}
+
+#Preview("Register 1") {
+    AuthView(preview: .registerPhone).environment(AppModel()).environment(\.appLanguage, "ka")
+}
+
+#Preview("Register 1 error") {
+    AuthView(preview: .registerPhone, phone: "123", error: Copy.text("ka", .invalidPhone)).environment(AppModel()).environment(\.appLanguage, "ka")
+}
+
+#Preview("Register 2") {
+    AuthView(preview: .registerCode, notice: Copy.text("ka", .smsHint)).environment(AppModel()).environment(\.appLanguage, "ka")
+}
+
+#Preview("Register 2 error") {
+    AuthView(preview: .registerCode, code: "12", error: Copy.text("ka", .smsCode)).environment(AppModel()).environment(\.appLanguage, "ka")
+}
+
+#Preview("Register 3") {
+    AuthView(preview: .registerPassword).environment(AppModel()).environment(\.appLanguage, "ka")
+}
+
+#Preview("Register 3 error") {
+    AuthView(preview: .registerPassword, password: "123", error: Copy.text("ka", .shortPassword)).environment(AppModel()).environment(\.appLanguage, "ka")
+}
+
+#Preview("Reset 1") {
+    AuthView(preview: .resetPhone).environment(AppModel()).environment(\.appLanguage, "ka")
+}
+
+#Preview("Reset 1 error") {
+    AuthView(preview: .resetPhone, phone: "123", error: Copy.text("ka", .invalidPhone)).environment(AppModel()).environment(\.appLanguage, "ka")
+}
+
+#Preview("Reset 2") {
+    AuthView(preview: .resetCode, notice: Copy.text("ka", .smsHint)).environment(AppModel()).environment(\.appLanguage, "ka")
+}
+
+#Preview("Reset 2 error") {
+    AuthView(preview: .resetCode, code: "12", error: Copy.text("ka", .smsCode)).environment(AppModel()).environment(\.appLanguage, "ka")
+}
+
+#Preview("Reset 3") {
+    AuthView(preview: .resetPassword).environment(AppModel()).environment(\.appLanguage, "ka")
+}
+
+#Preview("Reset 3 error") {
+    AuthView(preview: .resetPassword, password: "123", error: Copy.text("ka", .shortPassword)).environment(AppModel()).environment(\.appLanguage, "ka")
 }

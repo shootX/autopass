@@ -574,8 +574,8 @@ struct LatinPasswordField: UIViewRepresentable {
         field.textContentType = .password
         field.isSecureTextEntry = !visible
         field.text = text
-        field.textColor = .white
-        field.tintColor = UIColor(red: 156 / 255, green: 203 / 255, blue: 184 / 255, alpha: 1)
+        field.textColor = UIColor(Theme.ink)
+        field.tintColor = UIColor(Theme.navy)
         field.font = AppFont.uiFont(lang: lang, size: 16, weight: .semibold)
         field.backgroundColor = .clear
         field.borderStyle = .none
@@ -594,6 +594,8 @@ struct LatinPasswordField: UIViewRepresentable {
             field.isSecureTextEntry = !visible
             field.selectedTextRange = selected
         }
+        field.textColor = UIColor(Theme.ink)
+        field.tintColor = UIColor(Theme.navy)
         field.font = AppFont.uiFont(lang: lang, size: 16, weight: .semibold)
         context.coordinator.apply(placeholder, to: field)
     }
@@ -606,7 +608,7 @@ struct LatinPasswordField: UIViewRepresentable {
         func apply(_ placeholder: String, to field: UITextField) {
             field.attributedPlaceholder = NSAttributedString(
                 string: placeholder,
-                attributes: [.foregroundColor: UIColor(white: 1, alpha: 0.35)]
+                attributes: [.foregroundColor: UIColor(Theme.muted)]
             )
         }
 
