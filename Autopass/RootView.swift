@@ -52,8 +52,8 @@ struct SplashMark: View {
 
     var body: some View {
         ZStack {
-            Theme.background.ignoresSafeArea()
-            AutopassLogo()
+            Theme.navy.ignoresSafeArea()
+            AutopassLogo(onNavy: true)
                 .frame(width: 220)
                 .opacity(shown ? 1 : 0)
         }

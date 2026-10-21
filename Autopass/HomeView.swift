@@ -269,17 +269,13 @@ struct HomeScreen: View {
                 tile(icon: "drop", title: "პაკეტები")
             }
             .buttonStyle(.plain)
-            Button {} label: {
-                tile(icon: "calendar", title: "ჯავშნები", muted: true)
-            }
-            .buttonStyle(.plain)
-            .disabled(true)
-            .accessibilityLabel("ჯავშნები")
-            .accessibilityHint("გამორთულია")
+            tile(icon: "calendar", title: "ჯავშნები", caption: "დროებით მიუწვდომელია", muted: true)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("ჯავშნები, დროებით მიუწვდომელია")
         }
     }
 
-    private func tile(icon: String, title: String, muted: Bool = false) -> some View {
+    private func tile(icon: String, title: String, caption: String? = nil, muted: Bool = false) -> some View {
         VStack(spacing: Theme.Space.s8) {
             Image(systemName: icon)
                 .font(.system(size: 22, weight: .regular))
@@ -290,6 +286,13 @@ struct HomeScreen: View {
                 .textBadge()
                 .foregroundStyle(muted ? Theme.muted : Theme.ink)
                 .lineLimit(1)
+            if let caption {
+                Text(caption)
+                    .textBadge()
+                    .foregroundStyle(Theme.muted)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+            }
         }
         .frame(maxWidth: .infinity)
         .frame(minHeight: 88)
@@ -300,6 +303,10 @@ struct HomeScreen: View {
     private var branchCard: some View {
         if let branchName, !branchName.isEmpty {
             VStack(alignment: .leading, spacing: Theme.Space.s4) {
+                // TODO: say "უახლოესი" only after location sorting exists.
+                Text("ფილიალი")
+                    .textBadge()
+                    .foregroundStyle(Theme.muted)
                 Text(branchName)
                     .textBodyStrong()
                     .foregroundStyle(Theme.ink)

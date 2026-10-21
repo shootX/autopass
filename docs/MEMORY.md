@@ -27,13 +27,13 @@ Home, QR, splash, and the package detail screen. Branch `phase-2-design`. Not pu
 
 ### Decisions
 - `PlanKind` lives in `PackagePlan.swift`, not in `WashPass`. `PackagePlan(pass:)` is always `.count`. Unlimited, discount, monthly savings, and wash history are preview fixtures. TODO marks the missing API fields.
-- Splash follows the phase 2 request: primary lockup, centered, on `Theme.background`, fade-in 0.7s. `splash.png` and DESIGN §7 still show a navy launch screen.
-- Home bookings tile is on screen and disabled. It does not navigate and does not call `book`.
+- Splash was first white, then corrected to navy with the on-navy lockup and the same fade-in.
+- Home bookings tile stays visible, muted, and does not call `book`.
 - Counts use „დარჩენილია N რეცხვა“ and „M-დან“. No `N/M` on Home, QR, or the package detail. The manager result row still has the old form; that screen is phase 3.
 - Package detail renew toggle only changes local state. There is no API to persist `renewal`.
 
-### Open questions
-- Should splash match `splash.png` (navy, on-navy lockup) instead of the white fade-in?
-- Wash history, monthly savings, and the unlimited flag are not in the payload. Which response should feed them later?
-- The bookings tile is visible but dead. Remove it until the feature exists, or keep it disabled?
-- Nearest branch is the first item from `branches`, not a distance sort. Is that order already “nearest”?
+### 2026-10-21 — Phase 2 fixes
+- Splash is navy with the on-navy lockup and the same fade-in. The earlier white splash was a mistaken instruction.
+- Booking tile stays, muted, caption „დროებით მიუწვდომელია“, no tap. VoiceOver reads that it is unavailable.
+- Branch card is labeled „ფილიალი“. TODO: „უახლოესი“ only after location sorting.
+- `PlanKind.unlimited` stays preview-only. Field names are a backend concern; no API change.

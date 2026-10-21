@@ -1,7 +1,7 @@
 import Foundation
 
 /// View-only plan shape. `WashPass` has no unlimited or discount fields.
-/// TODO: map `.unlimited` from the API when those fields exist. Live passes stay `.count`.
+/// TODO: keep `.unlimited` on preview data until the backend names those fields. Do not change the API from the design pass.
 enum PlanKind: Equatable {
     case count
     case unlimited(discountPercent: Int)

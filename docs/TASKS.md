@@ -17,7 +17,7 @@ Phase 1 done. `xcodebuild` Debug iOS Simulator succeeded. `forest` / `lime` remo
 - [x] `HomeView`: header (logo, points chip), greeting, car + plate, car image 150 pt + floor shadow, `WashesCard` count & unlimited variants (driven by existing pass data; unlimited/discount only if the model already exposes it — otherwise leave a TODO, no backend change), QR button, shortcuts, nearest branch.
 - [x] States: expired, used-up (count), expired-unlimited, no-cars.
 - [x] `QRView`: compact washes card (count / unlimited), car chips, countdown.
-- [x] Splash: centered lockup with a fade-in. This request asked for the logo on white; `splash.png` is navy (see MEMORY).
+- [x] Splash: navy field, on-navy lockup, fade-in (`splash.png`).
 - [x] Package detail (count + unlimited) included in this phase because the phase 2 request asked for it. Catalog, auth, and the rest of phase 3 are untouched.
 - Acceptance: matches `home*.png`, `state-*.png`, `qr*.png`; splash background differs from the navy mockup on purpose.
 
