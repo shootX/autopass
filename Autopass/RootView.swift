@@ -95,8 +95,8 @@ struct MainView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.background)
-        .safeAreaInset(edge: .bottom, spacing: 36) {
-            FloatingTabBar(items: items, selection: app.tab) { app.tab = $0 }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            AppTabBar(items: items, selection: app.tab) { app.tab = $0 }
         }
     }
 
