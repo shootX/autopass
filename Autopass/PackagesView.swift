@@ -81,7 +81,8 @@ struct PackagesView: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if !app.cars.isEmpty {
+            // No offers for this car (the server found no package for its body type): nothing to pay for.
+            if !app.cars.isEmpty, !app.offers.isEmpty {
                 PrimaryButton(title: price.map { w.pay(lariLabel($0.price)) } ?? app.text(.buy), loading: busy, action: buy)
                     .padding(.horizontal, Theme.Space.screen)
                     .padding(.top, Theme.Space.s22)
@@ -318,116 +319,4 @@ struct PackagesView: View {
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
-}
-
-struct SVGCode: View {
-    let svg: String
-
-    var body: some View {
-        Canvas { context, size in
-            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.white))
-            if let path = qrVector(svg, size: size) {
-                context.fill(path, with: .color(Theme.ink), style: FillStyle(eoFill: true))
-            }
-        }
-        .background(Color.white)
-    }
-}
-
-private func qrVector(_ svg: String, size: CGSize) -> Path? {
-    guard let data = svgAttribute(svg, "d"), !data.isEmpty else { return nil }
-    let board = svgBoard(svg)
-    let scale = svgScale(svg)
-    let shift = svgShift(svg)
-    let fit = min(size.width, size.height) / board
-    var path = Path()
-    var index = data.startIndex
-    func skip() {
-        while index < data.endIndex, " \n\t\r,".contains(data[index]) {
-            index = data.index(after: index)
-        }
-    }
-    func number() -> CGFloat? {
-        skip()
-        guard index < data.endIndex else { return nil }
-        var raw = ""
-        if data[index] == "-" || data[index] == "+" {
-            raw.append(data[index])
-            index = data.index(after: index)
-        }
-        var dot = false
-        var digit = false
-        while index < data.endIndex {
-            let char = data[index]
-            if char.isNumber {
-                raw.append(char)
-                digit = true
-                index = data.index(after: index)
-            } else if char == ".", !dot {
-                raw.append(char)
-                dot = true
-                index = data.index(after: index)
-            } else {
-                break
-            }
-        }
-        guard digit, let value = Double(raw) else { return nil }
-        return CGFloat(value)
-    }
-    func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
-        CGPoint(x: (x + shift.x) * scale * fit, y: (y + shift.y) * scale * fit)
-    }
-    while index < data.endIndex {
-        skip()
-        guard index < data.endIndex else { break }
-        let command = data[index]
-        if command.isLetter {
-            index = data.index(after: index)
-        }
-        switch command {
-        case "M", "m":
-            guard let x = number(), let y = number() else { return path.isEmpty ? nil : path }
-            path.move(to: point(x, y))
-        case "L", "l":
-            guard let x = number(), let y = number() else { return path.isEmpty ? nil : path }
-            path.addLine(to: point(x, y))
-        case "Z", "z":
-            path.closeSubpath()
-        default:
-            return path.isEmpty ? nil : path
-        }
-    }
-    return path.isEmpty ? nil : path
-}
-
-private func svgAttribute(_ svg: String, _ name: String) -> String? {
-    guard let regex = try? NSRegularExpression(pattern: "\(name)=\"([^\"]+)\"") else { return nil }
-    let range = NSRange(svg.startIndex..., in: svg)
-    guard let match = regex.firstMatch(in: svg, range: range), let slice = Range(match.range(at: 1), in: svg) else { return nil }
-    return String(svg[slice])
-}
-
-private func svgBoard(_ svg: String) -> CGFloat {
-    guard let box = svgAttribute(svg, "viewBox") else { return 300 }
-    let parts = box.split { $0 == " " || $0 == "," }.compactMap { Double($0) }
-    guard parts.count == 4, parts[2] > 0 else { return 300 }
-    return CGFloat(parts[2])
-}
-
-private func svgScale(_ svg: String) -> CGFloat {
-    guard let regex = try? NSRegularExpression(pattern: #"scale\(\s*([0-9.]+)\s*\)"#),
-          let match = regex.firstMatch(in: svg, range: NSRange(svg.startIndex..., in: svg)),
-          let slice = Range(match.range(at: 1), in: svg),
-          let value = Double(svg[slice]), value > 0 else { return 1 }
-    return CGFloat(value)
-}
-
-private func svgShift(_ svg: String) -> CGPoint {
-    guard let regex = try? NSRegularExpression(pattern: #"translate\(\s*(-?[0-9.]+)\s*,\s*(-?[0-9.]+)\s*\)"#),
-          let match = regex.firstMatch(in: svg, range: NSRange(svg.startIndex..., in: svg)),
-          let xRange = Range(match.range(at: 1), in: svg),
-          let yRange = Range(match.range(at: 2), in: svg),
-          let x = Double(svg[xRange]),
-          let y = Double(svg[yRange]) else { return .zero }
-    return CGPoint(x: x, y: y)
 }

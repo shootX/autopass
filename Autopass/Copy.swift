@@ -3,7 +3,7 @@ import Foundation
 enum CopyKey {
     case login, register, password, phone, smsCode, next, save, cancel, forgot
     case home, branches, branch, book, packages, profile, logout, deleteAccount
-    case cars, addCar, plate, brand, model, year, generation, modification, body, points, shop, buy, showQR
+    case cars, addCar, plate, brand, model, year, points, shop, buy, showQR
     case scan, approve, name, surname, settings, language, privacy, retry
     case empty, network, sessionExpired, conflict, resetRequired, smsHint, testSms
     case passwordChanged, deleteConfirm, noCars, remaining, renewal, openMaps, call
@@ -50,9 +50,6 @@ enum Copy {
         case .brand: return pick(lang, "მარკა", "Brand", "Марка")
         case .model: return pick(lang, "მოდელი", "Model", "Модель")
         case .year: return pick(lang, "წელი", "Year", "Год")
-        case .generation: return pick(lang, "თაობა", "Generation", "Поколение")
-        case .modification: return pick(lang, "მოდიფიკაცია", "Modification", "Модификация")
-        case .body: return pick(lang, "ძარის ტიპი", "Body", "Кузов")
         case .points: return pick(lang, "ქულა", "Points", "Баллы")
         case .shop: return pick(lang, "მაღაზია", "Shop", "Магазин")
         case .buy: return pick(lang, "ყიდვა", "Buy", "Купить")
@@ -108,7 +105,7 @@ enum Copy {
         case .washes: return pick(lang, "რეცხვა", "washes", "моек")
         case .price: return pick(lang, "ფასი", "Price", "Цена")
         case .invalidPhone: return pick(lang, "შეიყვანეთ 9-ნიშნა ნომერი, 5-ით.", "Enter a 9-digit number starting with 5.", "Введите 9 цифр, номер с 5.")
-        case .invalidPlate: return pick(lang, "ნომერი უნდა იყოს AA000AA.", "Plate must look like AA000AA.", "Номер в формате AA000AA.")
+        case .invalidPlate: return pick(lang, "ნომერი უნდა იყოს XX-777-XX: 2 ასო, 3 ციფრი, 2 ასო.", "Plate must be XX-777-XX: 2 letters, 3 digits, 2 letters.", "Номер в формате XX-777-XX: 2 буквы, 3 цифры, 2 буквы.")
         case .shortPassword: return pick(lang, "პაროლი მინიმუმ 6 სიმბოლოა.", "Password must be at least 6 characters.", "Пароль не короче 6 символов.")
         case .badLogin: return pick(lang, "არასწორი ტელეფონი ან პაროლი", "Wrong phone or password", "Неверный телефон или пароль")
         case .choose: return pick(lang, "აირჩიეთ", "Choose", "Выберите")
@@ -267,6 +264,19 @@ struct Words {
     var noPackage: String { pick("აქტიური პაკეტი არ გაქვთ", "No active package", "Нет активного пакета") }
     var personalData: String { pick("სახელი, გვარი, სქესი", "Name, surname, sex", "Имя, фамилия, пол") }
     var numberReleased: String { pick("ნომერი გათავისუფლდება", "Your number will be released", "Номер освободится") }
+    var repeatPassword: String { pick("გაიმეორე პაროლი", "Repeat password", "Повторите пароль") }
+    var passwordsDiffer: String { pick("პაროლები არ ემთხვევა", "Passwords don't match", "Пароли не совпадают") }
+    var resend: String { pick("კოდის ხელახლა გაგზავნა", "Send the code again", "Отправить код снова") }
+    func resendIn(_ seconds: Int) -> String {
+        pick("ხელახლა გაგზავნა \(seconds) წმ-ში", "Send again in \(seconds) s", "Отправить снова через \(seconds) с")
+    }
+    var changeNumber: String { pick("ნომრის შეცვლა", "Change number", "Изменить номер") }
+    /// Markdown with a link to the privacy policy.
+    func consent(_ url: String) -> String {
+        pick("ვეთანხმები [კონფიდენციალურობის პოლიტიკას](\(url))", "I agree to the [privacy policy](\(url))", "Я согласен с [политикой конфиденциальности](\(url))")
+    }
+    var consentSpoken: String { pick("ვეთანხმები კონფიდენციალურობის პოლიტიკას", "I agree to the privacy policy", "Я согласен с политикой конфиденциальности") }
+    var consentNeeded: String { pick("გასაგრძელებლად დაეთანხმე კონფიდენციალურობის პოლიტიკას", "To continue, agree to the privacy policy", "Чтобы продолжить, примите политику конфиденциальности") }
     var today: String { pick("დღეს", "Today", "Сегодня") }
     var tomorrow: String { pick("ხვალ", "Tomorrow", "Завтра") }
     var qrFailed: String { pick("QR კოდი არ მუშაობს", "This QR code didn't work", "QR-код не сработал") }
@@ -280,7 +290,7 @@ struct Words {
         pick("ქულებს მიიღებ მოწვეული მეგობრების პაკეტებიდან ან ბარათით შეიძენ.", "You earn points from the packages of friends you invite, or buy them by card.", "Баллы приходят за пакеты приглашённых друзей или покупаются картой.")
     }
     var noCarPackage: String { pick("პაკეტი არ აქვს", "No package", "Нет пакета") }
-    var plateHint: String { pick("ნომერი უნდა იყოს AA000AA", "Plate format: AA000AA", "Формат номера: AA000AA") }
+    var plateHint: String { pick("ნომერი: XX-777-XX, X ლათინური ასოა, 7 ციფრი", "Plate: XX-777-XX, X is a Latin letter, 7 a digit", "Номер: XX-777-XX, X — латинская буква, 7 — цифра") }
     var myPackages: String { pick("ჩემი პაკეტები", "My packages", "Мои пакеты") }
     var countAndPeriod: String { pick("რეცხვების რაოდენობა და ვადა", "Number of washes and period", "Количество моек и срок") }
     var period: String { pick("ვადა", "Period", "Срок") }

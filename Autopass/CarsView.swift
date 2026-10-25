@@ -56,7 +56,7 @@ struct CarsView: View {
     private func carCard(_ car: Car) -> some View {
         VStack(alignment: .leading, spacing: Theme.Space.s12) {
             if car.id == app.selectedCar?.id {
-                AsyncImage(url: Theme.sedan) { phase in
+                AsyncImage(url: car.image ?? Theme.sedan) { phase in
                     if let image = phase.image {
                         image.resizable().scaledToFit()
                     }
@@ -120,11 +120,6 @@ struct CarAddView: View {
     @State private var brand: CatalogRow?
     @State private var model: CatalogRow?
     @State private var year: CatalogRow?
-    @State private var generation: CatalogRow?
-    @State private var modification: CatalogRow?
-    @State private var modificationOptional = false
-    @State private var detailBody = ""
-    @State private var photo: UIImage?
     @State private var step: PickStep?
     @State private var rows: [CatalogRow] = []
     @State private var rowsError = ""
@@ -145,27 +140,9 @@ struct CarAddView: View {
             }
             PlateField(text: $plate, label: app.text(.plate))
                 .padding(.vertical, Theme.Space.s8)
-            if let photo {
-                Image(uiImage: photo)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 160)
-                    .background(Theme.neutralFill)
-                    .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.photo))
-                    .accessibilityLabel(brand.map { "\($0.name) \(model?.name ?? "")" } ?? app.text(.car))
-            }
-            pick(.brand, value: brand?.label)
-            pick(.model, value: model?.label)
-            pick(.year, value: year?.label)
-            pick(.generation, value: generation?.label)
-            pick(.modification, value: modification?.label)
-            if !shownBody.isEmpty {
-                VStack(alignment: .leading, spacing: Theme.Space.s6) {
-                    Text(app.text(.body)).textBadge().foregroundStyle(Theme.muted)
-                    Text(BodyLabel.title(shownBody, app.lang)).appFont(.body, weight: .semibold)
-                }
-            }
+            pick(.brand, value: brand?.name)
+            pick(.model, value: model?.name)
+            pick(.year, value: year?.name)
             if !error.isEmpty { Note(text: error, bad: true) }
             PrimaryButton(title: app.text(.save), loading: busy, action: save)
                 .padding(.top, Theme.Space.s8)
@@ -173,7 +150,7 @@ struct CarAddView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .onChange(of: plate) { _, value in
-            let next = PlateInput.normalize(value)
+            let next = PlateInput.formatted(PlateInput.normalize(value))
             if next != value { plate = next }
         }
         .sheet(item: $step) { current in
@@ -189,11 +166,6 @@ struct CarAddView: View {
                 select(row, step: current)
             }
         }
-    }
-
-    private var shownBody: String {
-        if !detailBody.isEmpty { return detailBody }
-        return model?.bodyType ?? ""
     }
 
     private func pick(_ step: PickStep, value: String?) -> some View {
@@ -222,8 +194,6 @@ struct CarAddView: View {
         case .brand: return true
         case .model: return brand != nil
         case .year: return model != nil
-        case .generation: return model != nil && year != nil
-        case .modification: return generation != nil && year != nil
         }
     }
 
@@ -240,10 +210,9 @@ struct CarAddView: View {
                 let loaded = try await fetch(next)
                 guard token == loadID else { return }
                 rows = loaded
-                if next == .modification && loaded.isEmpty { modificationOptional = true }
             } catch {
                 guard token == loadID else { return }
-                rowsError = app.text(.network)
+                rowsError = app.describe(error)
             }
             if token == loadID { rowsLoading = false }
         }
@@ -252,19 +221,13 @@ struct CarAddView: View {
     private func fetch(_ step: PickStep) async throws -> [CatalogRow] {
         switch step {
         case .brand:
-            return try await GeoCatalog.shared.brands()
+            return try await CarCatalog.brands()
         case .model:
             guard let brand else { return [] }
-            return try await GeoCatalog.shared.models(brand: brand)
+            return try await CarCatalog.models(brand: brand)
         case .year:
-            guard let model else { return [] }
-            return try await GeoCatalog.shared.years(modelID: model.id)
-        case .generation:
-            guard let model, let year else { return [] }
-            return try await GeoCatalog.shared.generations(modelID: model.id, year: year.id)
-        case .modification:
-            guard let generation, let year else { return [] }
-            return try await GeoCatalog.shared.modifications(generationID: generation.id, year: year.id)
+            guard let brand, let model else { return [] }
+            return try await CarCatalog.years(brand: brand, model: model)
         }
     }
 
@@ -272,76 +235,21 @@ struct CarAddView: View {
         switch step {
         case .brand:
             brand = row
-            clear(from: .model)
+            model = nil
+            year = nil
         case .model:
             model = row
-            clear(from: .year)
+            year = nil
         case .year:
             year = row
-            clear(from: .generation)
-        case .generation:
-            generation = row
-            clear(from: .modification)
-            Task { await noteIfNoModifications(row.id) }
-        case .modification:
-            modification = row
-            Task { await loadSpec(row.id) }
         }
         self.step = nil
-    }
-
-    private func clear(from step: PickStep) {
-        switch step {
-        case .brand, .model:
-            model = nil
-            fallthrough
-        case .year:
-            year = nil
-            fallthrough
-        case .generation:
-            generation = nil
-            fallthrough
-        case .modification:
-            modification = nil
-            modificationOptional = false
-            detailBody = ""
-            photo = nil
-        }
-    }
-
-    private func noteIfNoModifications(_ generationID: String) async {
-        guard let year else { return }
-        guard let list = try? await GeoCatalog.shared.modifications(generationID: generationID, year: year.id) else { return }
-        guard generation?.id == generationID else { return }
-        if list.isEmpty { modificationOptional = true }
-    }
-
-    private func loadSpec(_ id: String) async {
-        do {
-            let spec = try await GeoCatalog.shared.spec(modificationID: id)
-            guard modification?.id == id else { return }
-            detailBody = spec.bodyType
-            guard spec.photoMatches, let model, let generation else {
-                photo = nil
-                return
-            }
-            let data = try? await GeoCatalog.shared.photo(modelID: model.id, generationID: generation.id)
-            guard modification?.id == id else { return }
-            photo = data.flatMap(UIImage.init(data:))
-        } catch {
-            guard modification?.id == id else { return }
-            self.error = app.text(.network)
-        }
     }
 
     private func save() {
         let normalized = PlateInput.normalize(plate)
         guard PlateInput.valid(normalized) else { error = app.text(.invalidPlate); return }
-        guard let brand, let model, let year, let parsedYear = Int(year.id) else {
-            error = app.text(.choose)
-            return
-        }
-        guard generation != nil, modification != nil || modificationOptional else {
+        guard let brand, let model else {
             error = app.text(.choose)
             return
         }
@@ -349,16 +257,25 @@ struct CarAddView: View {
         Task {
             defer { busy = false }
             do {
-                try await app.addCar(
-                    plate: normalized,
-                    brand: brand.name,
-                    model: model.name,
-                    year: parsedYear
-                )
+                try await app.addCar(plate: normalized, brand: brand, model: model, year: year?.id)
                 dismiss()
             } catch {
                 self.error = app.describe(error)
             }
+        }
+    }
+}
+
+private enum PickStep: String, Identifiable {
+    case brand, model, year
+
+    var id: String { rawValue }
+
+    var key: CopyKey {
+        switch self {
+        case .brand: return .brand
+        case .model: return .model
+        case .year: return .year
         }
     }
 }
@@ -378,9 +295,9 @@ private struct PlateField: View {
                 .frame(maxHeight: .infinity)
                 .background(Theme.navy)
                 .accessibilityHidden(true)
-            TextField("AA000AA", text: $text)
-                .appFont(size: 32, weight: .bold, relativeTo: .title)
-                .tracking(3)
+            TextField("XX-777-XX", text: $text)
+                .appFont(size: 28, weight: .bold, relativeTo: .title)
+                .tracking(1)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(Theme.ink)
                 .textInputAutocapitalization(.characters)
@@ -394,24 +311,8 @@ private struct PlateField: View {
         .background(Color.white)
         .clipShape(RoundedRectangle(cornerRadius: 10))
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(focused ? Theme.navy : Theme.ink, lineWidth: 2.5))
-        .frame(maxWidth: 280)
+        .frame(maxWidth: 300)
         .frame(maxWidth: .infinity)
-    }
-}
-
-private enum PickStep: String, Identifiable {
-    case brand, model, year, generation, modification
-
-    var id: String { rawValue }
-
-    var key: CopyKey {
-        switch self {
-        case .brand: return .brand
-        case .model: return .model
-        case .year: return .year
-        case .generation: return .generation
-        case .modification: return .modification
-        }
     }
 }
 
@@ -431,7 +332,7 @@ private struct CatalogSheet: View {
         let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return rows }
         return rows.filter {
-            $0.label.localizedStandardContains(text) || $0.name.localizedStandardContains(text)
+            $0.name.localizedStandardContains(text)
         }
     }
 
@@ -449,7 +350,7 @@ private struct CatalogSheet: View {
                     Button {
                         pick(row)
                     } label: {
-                        Text(row.label)
+                        Text(row.name)
                             .appFont(.body, weight: .semibold)
                             .foregroundStyle(Theme.ink)
                             .frame(maxWidth: .infinity, alignment: .leading)

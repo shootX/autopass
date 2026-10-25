@@ -11,10 +11,30 @@ enum PhoneInput {
 }
 
 enum PlateInput {
+    /// Georgian plate AA000AA: letters in slots 0–1 and 5–6, digits in 2–4. A character that does not fit
+    /// the next slot is dropped, so the field can only ever hold a valid prefix.
     static func normalize(_ raw: String) -> String {
-        String(raw.uppercased().filter { ("A"..."Z").contains($0) || ("0"..."9").contains($0) }.prefix(7))
+        var plate = ""
+        for char in raw.uppercased() where plate.count < 7 {
+            let digitSlot = (2...4).contains(plate.count)
+            if digitSlot ? ("0"..."9").contains(char) : ("A"..."Z").contains(char) {
+                plate.append(char)
+            }
+        }
+        return plate
     }
 
+    /// "AB123CD" → "AB-123-CD", also for a partly typed plate ("AB1" → "AB-1").
+    static func formatted(_ plate: String) -> String {
+        var out = ""
+        for (index, char) in plate.enumerated() {
+            if index == 2 || index == 5 { out.append("-") }
+            out.append(char)
+        }
+        return out
+    }
+
+    /// The backend (`CarsController::addMyCar`) accepts only AA000AA.
     static func valid(_ raw: String) -> Bool {
         raw.range(of: "^[A-Z]{2}[0-9]{3}[A-Z]{2}$", options: .regularExpression) != nil
     }
@@ -155,6 +175,8 @@ struct Car: Identifiable, Equatable {
     let year: Int?
     let brand: String
     let model: String
+    /// The model's picture from the backend (`mycars` → `image`), when it has one.
+    let image: URL?
 
     var title: String {
         let name = [brand, model].filter { !$0.isEmpty }.joined(separator: " ")
@@ -168,6 +190,7 @@ struct Car: Identifiable, Equatable {
         year = json.int("year")
         brand = json["brand"]?.string("name") ?? json["model"]?["brand"]?.string("name") ?? ""
         model = json["model"]?.string("name") ?? ""
+        image = shopPhoto(json.string("image"))
     }
 }
 
@@ -286,8 +309,8 @@ func shopPhoto(_ raw: String?) -> URL? {
           !text.isEmpty,
           text.lowercased() != "null" else { return nil }
     if text.hasPrefix("//") { text = "https:" + text }
-    if text.hasPrefix("/") { text = "https://wash.socialsave.cc" + text }
-    if !text.lowercased().hasPrefix("http") { text = "https://wash.socialsave.cc/" + text }
+    if text.hasPrefix("/") { text = Server.origin + text }
+    if !text.lowercased().hasPrefix("http") { text = Server.origin + "/" + text }
     return URL(string: text)
 }
 

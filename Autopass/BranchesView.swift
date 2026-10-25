@@ -64,7 +64,7 @@ struct BranchesView: View {
                 .autocorrectionDisabled()
         }
         .padding(.horizontal, Theme.Space.s16)
-        .frame(height: Theme.Space.button)
+        .frame(minHeight: Theme.Space.button)
         .background(Theme.fieldFill, in: RoundedRectangle(cornerRadius: Theme.Radius.field))
         .overlay(RoundedRectangle(cornerRadius: Theme.Radius.field).strokeBorder(Theme.fieldStroke, lineWidth: 1))
     }

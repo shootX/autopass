@@ -91,20 +91,12 @@ struct ManagerAgendaView: View {
     }
 
     private func dayTitle(_ raw: String) -> String {
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date())
-        if raw == isoDay(today) { return w.today }
-        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: today), raw == isoDay(tomorrow) { return w.tomorrow }
+        let today = ServiceDay.today
+        if raw == ServiceDay.string(today) { return w.today }
+        if let tomorrow = ServiceDay.calendar.date(byAdding: .day, value: 1, to: today), raw == ServiceDay.string(tomorrow) {
+            return w.tomorrow
+        }
         return spokenDate(raw, lang: lang)
-    }
-
-    private func isoDay(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = .current
-        formatter.dateFormat = "yyyy-MM-dd"
-        return formatter.string(from: date)
     }
 }
 

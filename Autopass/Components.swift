@@ -39,7 +39,7 @@ struct FieldStyle: ViewModifier {
             .appFont(.body, weight: .semibold)
             .padding(.horizontal, Theme.Space.s16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(height: Theme.Space.button)
+            .frame(minHeight: Theme.Space.button)
             .background(Theme.fieldFill)
             .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.field))
             .overlay(
@@ -78,7 +78,7 @@ struct PrimaryButton: View {
             }
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity)
-            .frame(height: Theme.Space.button)
+            .frame(minHeight: Theme.Space.button)
             .background(Theme.navy, in: Capsule())
         }
         .buttonStyle(.plain)
@@ -107,7 +107,7 @@ struct GhostButton: View {
                 .appFont(.body, weight: .semibold)
                 .foregroundStyle(Theme.ink)
                 .frame(maxWidth: .infinity)
-                .frame(height: Theme.Space.button)
+                .frame(minHeight: Theme.Space.button)
                 .overlay(Capsule().strokeBorder(Theme.ghostStroke, lineWidth: 1.5))
         }
         .buttonStyle(.plain)
@@ -503,41 +503,47 @@ struct EmptyState: View {
     }
 }
 
-struct FloatingTabBar: View {
+/// Bottom tab bar in the system layout: full width, a hairline on top, the surface running under the
+/// home indicator. The selected tab is tinted and uses the filled symbol, as in UITabBar.
+struct AppTabBar: View {
     let items: [(icon: String, title: String)]
     let selection: Int
     let select: (Int) -> Void
 
     var body: some View {
-        HStack(spacing: 0) {
+        HStack(alignment: .top, spacing: 0) {
             ForEach(items.indices, id: \.self) { index in
                 let active = selection == index
                 Button { select(index) } label: {
-                    VStack(spacing: 2) {
+                    VStack(spacing: 3) {
                         Image(systemName: items[index].icon)
+                            .symbolVariant(active ? .fill : .none)
                             .appFont(size: 22, weight: .regular)
-                            .frame(height: 22)
+                            .frame(height: 26)
                             .accessibilityHidden(true)
                         Text(items[index].title)
-                            .textBadge()
+                            .appFont(size: 10, weight: .semibold, relativeTo: .caption2)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                     }
-                    .foregroundStyle(active ? Color.white : Theme.muted)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 60)
-                    .background(active ? Theme.navy : Color.clear, in: Capsule())
+                    .foregroundStyle(active ? Theme.navy : Theme.muted)
+                    .padding(.top, Theme.Space.s6)
+                    .frame(maxWidth: .infinity, minHeight: 49, alignment: .top)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(items[index].title)
                 .accessibilityAddTraits(active ? .isSelected : [])
             }
         }
-        .padding(6)
-        .background(Theme.surface, in: Capsule())
-        .overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 1))
-        .floating()
-        .padding(.horizontal, Theme.Space.s10)
-        .padding(.bottom, Theme.Space.s28)
+        .frame(maxWidth: .infinity)
+        .background {
+            Theme.surface
+                .overlay(alignment: .top) {
+                    Rectangle().fill(Theme.hairline).frame(height: 0.5)
+                }
+                .ignoresSafeArea(edges: .bottom)
+        }
         .accessibilityElement(children: .contain)
     }
 }
@@ -550,15 +556,8 @@ func personInitials(_ name: String, _ surname: String, _ phone: String) -> Strin
 }
 
 func daysUntil(_ raw: String) -> Int? {
-    let day = String(raw.prefix(10))
-    let formatter = DateFormatter()
-    formatter.calendar = Calendar(identifier: .gregorian)
-    formatter.locale = Locale(identifier: "en_US_POSIX")
-    formatter.timeZone = .current
-    formatter.dateFormat = "yyyy-MM-dd"
-    guard let date = formatter.date(from: day) else { return nil }
-    let start = Calendar.current.startOfDay(for: Date())
-    let value = Calendar.current.dateComponents([.day], from: start, to: date).day
+    guard let date = ServiceDay.date(raw) else { return nil }
+    let value = ServiceDay.calendar.dateComponents([.day], from: ServiceDay.today, to: date).day
     return value.map { max(0, $0) }
 }
 
@@ -882,7 +881,7 @@ private struct EntryPreview: View {
 #Preview("Tab bar") {
     VStack {
         Spacer()
-        FloatingTabBar(
+        AppTabBar(
             items: [
                 ("house", "მთავარი"),
                 ("map", "რუკა"),

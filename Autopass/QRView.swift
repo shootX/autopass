@@ -9,7 +9,6 @@ struct QRScreen<Code: View>: View {
     var selectedPlate: String
     var secondsLeft: Int?
     var message: String = ""
-    var onClose: () -> Void = {}
     var onSelect: (String) -> Void = { _ in }
     var onRetry: (() -> Void)? = nil
     @ViewBuilder var code: () -> Code
@@ -19,17 +18,6 @@ struct QRScreen<Code: View>: View {
     var body: some View {
         ScrollView {
             VStack(spacing: Theme.Space.s16) {
-                HStack {
-                    Button(action: onClose) {
-                        Image(systemName: "chevron.left")
-                            .appFont(size: 18, weight: .semibold)
-                            .foregroundStyle(Theme.ink)
-                            .frame(width: 44, height: 44)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(w.back)
-                    Spacer()
-                }
                 if let plan {
                     VStack(spacing: Theme.Space.s8) {
                         Text(w.pick("თქვენი მანქანა", "Your car", "Ваша машина"))
@@ -82,7 +70,7 @@ struct QRScreen<Code: View>: View {
                 }
             }
             .padding(.horizontal, Theme.Space.screen)
-            .padding(.top, Theme.Space.s8)
+            .padding(.top, Theme.Space.s28)
             .padding(.bottom, Theme.Space.s8)
         }
         .background(Theme.background)
@@ -142,7 +130,6 @@ struct QRView: View {
                 selectedPlate: pass?.plate ?? "",
                 secondsLeft: remaining(at: tick.date),
                 message: error,
-                onClose: { app.tab = 0 },
                 onSelect: { plate = $0 },
                 onRetry: { if let id = usableID { Task { await load(id) } } }
             ) {
@@ -154,7 +141,8 @@ struct QRView: View {
                                 .foregroundStyle(Theme.muted)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                         } else if qr.contains("<svg") {
-                            SVGCode(svg: qr)
+                            // Equatable, so the 1-second countdown does not redraw the code.
+                            SVGCode(svg: qr).equatable()
                         } else if plan?.blocksQR == true {
                             Image(systemName: "qrcode")
                                 .appFont(size: 64, weight: .regular)
@@ -169,6 +157,8 @@ struct QRView: View {
             }
         }
         .task { await prepare() }
+        .onAppear(perform: ScreenBrightness.raise)
+        .onDisappear(perform: ScreenBrightness.restore)
         .onChange(of: pass?.id) { _, _ in
             qr = ""
             error = ""

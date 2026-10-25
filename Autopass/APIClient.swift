@@ -128,8 +128,7 @@ actor APIClient {
         authorized: Bool,
         cookie: Bool
     ) async throws -> (Data, HTTPURLResponse) {
-        let trimmed = path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-        guard let url = URL(string: "https://wash.socialsave.cc/api/\(trimmed)") else {
+        guard let url = Server.api(path) else {
             throw APIError.server("")
         }
         var request = URLRequest(url: url)

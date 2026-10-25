@@ -5,6 +5,9 @@ struct AuthView: View {
     @State private var step: Step
     @State private var phone: String
     @State private var password: String
+    @State private var repeatPassword = ""
+    @State private var agreed = false
+    @State private var resendAt = Date.distantPast
     @State private var code: String
     @State private var tempCode: String
     @State private var setupToken: String
@@ -15,7 +18,7 @@ struct AuthView: View {
     @FocusState private var focused: Field?
 
     fileprivate enum Step { case login, registerPhone, registerCode, registerPassword, resetPhone, resetCode, resetPassword }
-    private enum Field { case phone, password, code }
+    private enum Field { case phone, password, repeatPassword, code }
 
     init() {
         _step = State(initialValue: .login)
@@ -44,15 +47,11 @@ struct AuthView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                Spacer(minLength: 8)
-                hero
-                Spacer(minLength: 32)
-            }
-            .padding(.horizontal, 24)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            sheet
+        // On small screens or with the keyboard up, the form scrolls instead of hiding fields.
+        ViewThatFits(in: .vertical) {
+            layout
+            ScrollView { layout }
+                .scrollDismissesKeyboard(.interactively)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background { AuthBackdrop() }
@@ -63,6 +62,19 @@ struct AuthView: View {
         .onChange(of: code) { _, value in
             let next = String(value.filter(\.isNumber).prefix(6))
             if next != value { code = next }
+        }
+    }
+
+    private var layout: some View {
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                Spacer(minLength: 8)
+                hero
+                Spacer(minLength: 32)
+            }
+            .padding(.horizontal, 24)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            sheet
         }
     }
 
@@ -200,9 +212,75 @@ struct AuthView: View {
         if step == .login || step == .registerPassword || step == .resetPassword {
             labeled(app.text(.password)) { passwordField }
         }
+        if step == .registerPassword || step == .resetPassword {
+            labeled(w.repeatPassword) { repeatField }
+        }
         if step == .registerCode || step == .resetCode {
             labeled(app.text(.smsCode)) { codeField }
+            codeActions
         }
+        if step == .registerPhone {
+            consent
+        }
+    }
+
+    private var repeatField: some View {
+        LatinPasswordField(text: $repeatPassword, placeholder: w.repeatPassword, visible: showPassword)
+            .focused($focused, equals: .repeatPassword)
+            .padding(.horizontal, Theme.Space.s16)
+            .frame(minHeight: Theme.Space.button)
+            .background(Theme.fieldFill)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.field))
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.field)
+                    .strokeBorder(repeatBad ? Theme.danger : (focused == .repeatPassword ? Theme.navy : Theme.fieldStroke), lineWidth: repeatBad || focused == .repeatPassword ? 2 : 1)
+            )
+    }
+
+    private var codeActions: some View {
+        HStack {
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                let left = max(0, Int(resendAt.timeIntervalSince(context.date).rounded(.up)))
+                Button(left > 0 ? w.resendIn(left) : w.resend, action: resend)
+                    .buttonStyle(.plain)
+                    .appFont(.subheadline, weight: .semibold)
+                    .foregroundStyle(left > 0 ? Theme.muted : Theme.navy)
+                    .monospacedDigit()
+                    .frame(minHeight: 44)
+                    .disabled(left > 0 || busy)
+            }
+            Spacer(minLength: Theme.Space.s8)
+            Button(w.changeNumber) { go(step == .registerCode ? .registerPhone : .resetPhone) }
+                .buttonStyle(.plain)
+                .appFont(.subheadline, weight: .semibold)
+                .foregroundStyle(Theme.navy)
+                .frame(minHeight: 44)
+        }
+    }
+
+    private var consent: some View {
+        HStack(alignment: .center, spacing: Theme.Space.s6) {
+            Button { agreed.toggle() } label: {
+                Image(systemName: agreed ? "checkmark.square.fill" : "square")
+                    .appFont(size: 22, weight: .regular)
+                    .foregroundStyle(consentBad ? Theme.danger : (agreed ? Theme.navy : Theme.ink2))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(w.consentSpoken)
+            .accessibilityAddTraits(agreed ? .isSelected : [])
+            // The link stays outside the button so a tap on it opens the policy.
+            Text(consentText)
+                .appFont(.subheadline)
+                .foregroundStyle(Theme.ink2)
+                .tint(Theme.navy)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var consentText: AttributedString {
+        (try? AttributedString(markdown: w.consent(Server.privacy.absoluteString))) ?? AttributedString(w.consent(""))
     }
 
     private func labeled<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
@@ -231,7 +309,7 @@ struct AuthView: View {
                 .foregroundStyle(Theme.ink)
         }
         .padding(.horizontal, Theme.Space.s16)
-        .frame(height: Theme.Space.button)
+        .frame(minHeight: Theme.Space.button)
         .background(Theme.fieldFill)
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.field))
         .overlay(
@@ -258,7 +336,7 @@ struct AuthView: View {
                     : w.pick("პაროლის ჩვენება", "Show password", "Показать пароль"))
             }
             .padding(.leading, Theme.Space.s16)
-            .frame(height: Theme.Space.button)
+            .frame(minHeight: Theme.Space.button)
             .background(Theme.fieldFill)
             .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.field))
             .overlay(
@@ -282,7 +360,7 @@ struct AuthView: View {
             .appFont(size: 22, weight: .bold, relativeTo: .title2)
             .multilineTextAlignment(.center)
             .padding(.horizontal, Theme.Space.s16)
-            .frame(height: Theme.Space.button)
+            .frame(minHeight: Theme.Space.button)
             .background(Theme.fieldFill)
             .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.field))
             .overlay(
@@ -365,6 +443,8 @@ struct AuthView: View {
     private var phoneBad: Bool { error == app.text(.invalidPhone) }
     private var passwordBad: Bool { error == app.text(.shortPassword) }
     private var codeBad: Bool { error == app.text(.smsCode) }
+    private var repeatBad: Bool { error == w.passwordsDiffer }
+    private var consentBad: Bool { error == w.consentNeeded }
 
     private func go(_ next: Step) {
         step = next
@@ -372,6 +452,7 @@ struct AuthView: View {
         notice = ""
         code = ""
         password = ""
+        repeatPassword = ""
     }
 
     private func submit() {
@@ -389,11 +470,13 @@ struct AuthView: View {
                 guard password.count >= 6 else { error = app.text(.shortPassword); return }
                 try await app.login(phone: formatted, password: password)
             case .registerPhone:
+                guard agreed else { error = w.consentNeeded; return }
                 try await sendCode(path: "register", next: .registerCode)
             case .registerCode:
                 try await verify(path: "register/verify", next: .registerPassword)
             case .registerPassword:
                 guard password.count >= 6 else { error = app.text(.shortPassword); return }
+                guard password == repeatPassword else { error = w.passwordsDiffer; return }
                 try await app.finishRegistration(setupToken: setupToken, password: password)
             case .resetPhone:
                 try await sendCode(path: "change_password", next: .resetCode)
@@ -401,6 +484,7 @@ struct AuthView: View {
                 try await verify(path: "change_password/verify", next: .resetPassword)
             case .resetPassword:
                 guard password.count >= 6 else { error = app.text(.shortPassword); return }
+                guard password == repeatPassword else { error = w.passwordsDiffer; return }
                 _ = try await APIClient.shared.send(
                     "change_password/verify_submit",
                     method: "POST",
@@ -436,8 +520,22 @@ struct AuthView: View {
         tempCode = json.string("temp_code") ?? ""
         guard !tempCode.isEmpty else { throw APIError.server(json.failureText ?? app.text(.errorGeneric)) }
         notice = json.string("delivery") == "simulated" ? app.text(.testSms) : app.text(.smsHint)
+        resendAt = Date().addingTimeInterval(60)
         step = next
         error = ""
+    }
+
+    private func resend() {
+        error = ""
+        Task {
+            busy = true
+            defer { busy = false }
+            do {
+                try await sendCode(path: step == .registerCode ? "register" : "change_password", next: step)
+            } catch {
+                self.error = shown(error)
+            }
+        }
     }
 
     private func verify(path: String, next: Step) async throws {
