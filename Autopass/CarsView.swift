@@ -3,6 +3,119 @@ import UIKit
 
 struct CarsView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.appLanguage) private var lang
+    @State private var error = ""
+    @State private var removing: Int?
+    @State private var adding = false
+
+    private var w: Words { Words(lang: lang) }
+
+    var body: some View {
+        Screen {
+            Text(app.text(.cars))
+                .textLargeTitle()
+                .foregroundStyle(Theme.ink)
+            if !error.isEmpty { Note(text: error, bad: true) }
+            if app.cars.isEmpty {
+                EmptyState(icon: "car", title: app.text(.noCars), actionTitle: app.text(.addCar)) { adding = true }
+                    .padding(.top, Theme.Space.s28)
+            } else {
+                ForEach(app.cars) { car in
+                    carCard(car)
+                }
+                GhostButton(title: app.text(.addCar)) { adding = true }
+                    .padding(.top, Theme.Space.s8)
+            }
+        }
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { adding = true } label: {
+                    Text("+ \(app.text(.add))")
+                        .textBodyStrong()
+                        .foregroundStyle(Theme.navy)
+                }
+            }
+        }
+        .task { error = await app.loadCars() ?? "" }
+        .navigationDestination(isPresented: $adding) { CarAddView() }
+        .confirmationDialog(
+            app.text(.removeCarConfirm),
+            isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+            titleVisibility: .visible
+        ) {
+            Button(app.text(.remove), role: .destructive) {
+                if let id = removing { Task { await remove(id) } }
+                removing = nil
+            }
+            Button(app.text(.cancel), role: .cancel) { removing = nil }
+        }
+    }
+
+    private func carCard(_ car: Car) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Space.s12) {
+            if car.id == app.selectedCar?.id {
+                AsyncImage(url: Theme.sedan) { phase in
+                    if let image = phase.image {
+                        image.resizable().scaledToFit()
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 130)
+                .accessibilityHidden(true)
+            }
+            HStack(alignment: .center, spacing: Theme.Space.s8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(carName(car))
+                        .textHero()
+                        .foregroundStyle(Theme.ink)
+                        .lineLimit(2)
+                    Text(carLine(car))
+                        .textSecondary()
+                        .foregroundStyle(Theme.muted)
+                }
+                Spacer(minLength: Theme.Space.s8)
+                PlateView(plate: displayPlate(car.plate))
+                Menu {
+                    Button(app.text(.remove), role: .destructive) { removing = car.id }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .appFont(size: 17, weight: .semibold)
+                        .foregroundStyle(Theme.muted)
+                        .frame(width: 32, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel(app.text(.remove))
+            }
+        }
+        .padding(.vertical, Theme.Space.s18)
+        .padding(.leading, Theme.Space.s18)
+        .padding(.trailing, Theme.Space.s8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+    }
+
+    private func carName(_ car: Car) -> String {
+        let name = [car.brand, car.model].filter { !$0.isEmpty }.joined(separator: " ")
+        return name.isEmpty ? displayPlate(car.plate) : name
+    }
+
+    private func carLine(_ car: Car) -> String {
+        let active = app.bestPass(plate: car.plate).map { !PackagePlan.ended($0.end) && $0.left > 0 } ?? false
+        let state = active ? app.text(.activePackage) : w.noCarPackage
+        guard let year = car.year else { return state }
+        return "\(year) · \(state)"
+    }
+
+    private func remove(_ id: Int) async {
+        do { try await app.removeCar(id) } catch { self.error = app.describe(error) }
+    }
+}
+
+struct CarAddView: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.dismiss) private var dismiss
     @State private var plate = ""
     @State private var brand: CatalogRow?
     @State private var model: CatalogRow?
@@ -19,41 +132,29 @@ struct CarsView: View {
     @State private var loadID = 0
     @State private var error = ""
     @State private var busy = false
-    @State private var removing: Int?
 
     var body: some View {
         Screen {
-            if !error.isEmpty { Note(text: error, bad: true) }
-            if app.cars.isEmpty { Note(text: app.text(.empty)) }
-            ForEach(app.cars) { car in
-                Card {
-                    Text(car.plate).appFont(size: 18, weight: .heavy)
-                    Text(car.title).foregroundStyle(Theme.muted)
-                    if let year = car.year { Text(String(year)).foregroundStyle(Theme.muted) }
-                    Button(app.text(.remove)) { removing = car.id }
-                        .buttonStyle(.plain)
-                        .foregroundStyle(Theme.danger)
-                        .frame(minHeight: 44)
-                }
+            VStack(alignment: .leading, spacing: Theme.Space.s4) {
+                Text(app.text(.addCar))
+                    .textLargeTitle()
+                    .foregroundStyle(Theme.ink)
+                Text(Words(lang: app.lang).plateHint)
+                    .textSecondary()
+                    .foregroundStyle(Theme.ink2)
             }
-            Text(app.text(.addCar)).appFont(size: 18, weight: .heavy).padding(.top, 8)
-            Group {
-                if let photo {
-                    Image(uiImage: photo)
-                        .resizable()
-                        .scaledToFit()
-                } else {
-                    Image("CarTemplate")
-                        .resizable()
-                        .scaledToFit()
-                }
+            PlateField(text: $plate, label: app.text(.plate))
+                .padding(.vertical, Theme.Space.s8)
+            if let photo {
+                Image(uiImage: photo)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 160)
+                    .background(Theme.neutralFill)
+                    .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.photo))
+                    .accessibilityLabel(brand.map { "\($0.name) \(model?.name ?? "")" } ?? app.text(.car))
             }
-            .frame(maxWidth: .infinity)
-            .frame(height: 160)
-            .background(Theme.neutralFill)
-            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.photo))
-            .accessibilityLabel(brand.map { "\($0.name) \(model?.name ?? "")" } ?? app.text(.car))
-            Entry(title: app.text(.plate), text: $plate)
             pick(.brand, value: brand?.label)
             pick(.model, value: model?.label)
             pick(.year, value: year?.label)
@@ -65,23 +166,12 @@ struct CarsView: View {
                     Text(BodyLabel.title(shownBody, app.lang)).appFont(.body, weight: .semibold)
                 }
             }
+            if !error.isEmpty { Note(text: error, bad: true) }
             PrimaryButton(title: app.text(.save), loading: busy, action: save)
+                .padding(.top, Theme.Space.s8)
         }
-        .navigationTitle(app.text(.cars))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
-        .task { error = await app.loadCars() ?? "" }
-        .confirmationDialog(
-            app.text(.removeCarConfirm),
-            isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
-            titleVisibility: .visible
-        ) {
-            Button(app.text(.remove), role: .destructive) {
-                if let id = removing { Task { await remove(id) } }
-                removing = nil
-            }
-            Button(app.text(.cancel), role: .cancel) { removing = nil }
-        }
         .onChange(of: plate) { _, value in
             let next = PlateInput.normalize(value)
             if next != value { plate = next }
@@ -117,9 +207,7 @@ struct CarsView: View {
                         .foregroundStyle(value == nil ? Theme.muted : Theme.ink)
                         .lineLimit(1)
                     Spacer()
-                    Image(systemName: "chevron.down")
-                        .foregroundStyle(Theme.chevron)
-                        .accessibilityHidden(true)
+                    ChevronMark()
                 }
                 .fieldStyle()
             }
@@ -267,18 +355,47 @@ struct CarsView: View {
                     model: model.name,
                     year: parsedYear
                 )
-                plate = ""
-                self.brand = nil
-                clear(from: .model)
-                error = ""
+                dismiss()
             } catch {
                 self.error = app.describe(error)
             }
         }
     }
+}
 
-    private func remove(_ id: Int) async {
-        do { try await app.removeCar(id) } catch { self.error = app.describe(error) }
+/// The big Georgian plate the user types the number into.
+private struct PlateField: View {
+    @Binding var text: String
+    let label: String
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Text("GE")
+                .appFont(.headline, weight: .bold)
+                .foregroundStyle(.white)
+                .frame(width: 52)
+                .frame(maxHeight: .infinity)
+                .background(Theme.navy)
+                .accessibilityHidden(true)
+            TextField("AA000AA", text: $text)
+                .appFont(size: 32, weight: .bold, relativeTo: .title)
+                .tracking(3)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(Theme.ink)
+                .textInputAutocapitalization(.characters)
+                .autocorrectionDisabled()
+                .keyboardType(.asciiCapable)
+                .focused($focused)
+                .padding(.horizontal, Theme.Space.s12)
+                .accessibilityLabel(label)
+        }
+        .frame(height: 64)
+        .background(Color.white)
+        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(focused ? Theme.navy : Theme.ink, lineWidth: 2.5))
+        .frame(maxWidth: 280)
+        .frame(maxWidth: .infinity)
     }
 }
 

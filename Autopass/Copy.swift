@@ -14,9 +14,9 @@ enum CopyKey {
     case shortPassword, badLogin, choose, bookAction, rescan, loading, code
     case welcome, welcomeSub, noAccount, pickPackage, list, days, washesLeft, packageEnds, activePackage, add
     case chooseMap
-    case myPoints, history, referrals, people, share, buyPoints, amount, toPay
+    case myPoints, history, referrals, share, buyPoints, amount, toPay
     case noHistory, yourLink, copyLink, copied, how
-    case pointBuy, pointRefer, pointSwap, refShare, refEarn
+    case refEarn
     case discounts, giveaway, myTickets, qty, total, notEnough, limitReached, maxEach, all
     case balance, coins, daysLeft, buyMore, joinGiveaway, noVouchers, noTickets
     case yourCode, termsTitle, take, currentBalance, newBalance, bought, join
@@ -130,7 +130,6 @@ enum Copy {
         case .myPoints: return pick(lang, "ჩემი ქულები", "My points", "Мои баллы")
         case .history: return pick(lang, "ისტორია", "History", "История")
         case .referrals: return pick(lang, "რეფერალები", "Referrals", "Рефералы")
-        case .people: return pick(lang, "ადამიანი", "people", "чел.")
         case .share: return pick(lang, "გაზიარება", "Share", "Поделиться")
         case .buyPoints: return pick(lang, "ქულების ყიდვა", "Buy points", "Купить баллы")
         case .amount: return pick(lang, "რაოდენობა", "Amount", "Количество")
@@ -140,10 +139,6 @@ enum Copy {
         case .copyLink: return pick(lang, "კოპირება", "Copy", "Копировать")
         case .copied: return pick(lang, "დაკოპირდა", "Copied", "Скопировано")
         case .how: return pick(lang, "როგორ მუშაობს", "How it works", "Как это работает")
-        case .pointBuy: return pick(lang, "ქულებს ყიდულობ ბარათით", "Buy points with a card", "Баллы покупаются картой")
-        case .pointRefer: return pick(lang, "ქულებს იღებ მოწვეული მომხმარებლებისგან", "Earn points from people you invite", "Баллы за приглашённых")
-        case .pointSwap: return pick(lang, "ქულებს ცვლი პარტნიორის ვაუჩერში", "Swap points for partner vouchers", "Баллы меняются на ваучеры")
-        case .refShare: return pick(lang, "გაუზიარე ბმული რეგისტრაციისთვის", "Share your link so they can register", "Поделитесь ссылкой для регистрации")
         case .refEarn: return pick(lang, "მიიღე ქულა მათი პაკეტიდან", "Earn points from their package", "Баллы с их пакета")
         case .discounts: return pick(lang, "ფასდაკლებები", "Discounts", "Скидки")
         case .giveaway: return pick(lang, "გათამაშება", "Giveaway", "Розыгрыш")
@@ -262,4 +257,57 @@ struct Words {
     }
     func validUntil(_ date: String) -> String { pick("მოქმედებს \(date)-მდე", "Valid until \(date)", "Действует до \(date)") }
     func pointsSpoken(_ n: Int) -> String { pick("ქულები \(n)", "\(n) points", "Баллы: \(n)") }
+
+    func carCount(_ n: Int) -> String {
+        pick("\(n) მანქანა", n == 1 ? "1 car" : "\(n) cars", "\(n) \(Self.ru(n, "машина", "машины", "машин"))")
+    }
+    func months(_ n: Int) -> String {
+        pick("\(n) თვე", n == 1 ? "1 month" : "\(n) months", "\(n) \(Self.ru(n, "месяц", "месяца", "месяцев"))")
+    }
+    var noPackage: String { pick("აქტიური პაკეტი არ გაქვთ", "No active package", "Нет активного пакета") }
+    var personalData: String { pick("სახელი, გვარი, სქესი", "Name, surname, sex", "Имя, фамилия, пол") }
+    var numberReleased: String { pick("ნომერი გათავისუფლდება", "Your number will be released", "Номер освободится") }
+    var today: String { pick("დღეს", "Today", "Сегодня") }
+    var tomorrow: String { pick("ხვალ", "Tomorrow", "Завтра") }
+    var qrFailed: String { pick("QR კოდი არ მუშაობს", "This QR code didn't work", "QR-код не сработал") }
+    func afterApproval(_ n: Int) -> String { pick("დადასტურების შემდეგ — \(n)", "after approval: \(n)", "после подтверждения: \(n)") }
+    var branchesTitle: String { pick("ფილიალები", "Branches", "Филиалы") }
+    var openNow: String { pick("ღიაა", "Open", "Открыто") }
+    var closedNow: String { pick("დაკეტილია", "Closed", "Закрыто") }
+    var openingHours: String { pick("სამუშაო საათები", "Opening hours", "Часы работы") }
+    var services: String { pick("სერვისები", "Services", "Услуги") }
+    var pointsEmptyHint: String {
+        pick("ქულებს მიიღებ მოწვეული მეგობრების პაკეტებიდან ან ბარათით შეიძენ.", "You earn points from the packages of friends you invite, or buy them by card.", "Баллы приходят за пакеты приглашённых друзей или покупаются картой.")
+    }
+    var noCarPackage: String { pick("პაკეტი არ აქვს", "No package", "Нет пакета") }
+    var plateHint: String { pick("ნომერი უნდა იყოს AA000AA", "Plate format: AA000AA", "Формат номера: AA000AA") }
+    var myPackages: String { pick("ჩემი პაკეტები", "My packages", "Мои пакеты") }
+    var countAndPeriod: String { pick("რეცხვების რაოდენობა და ვადა", "Number of washes and period", "Количество моек и срок") }
+    var period: String { pick("ვადა", "Period", "Срок") }
+    var washTitle: String { pick("რეცხვა", "Washes", "Мойки") }
+    var renewalHint: String { pick("ვადის ბოლოს ავტომატურად განახლდება", "Renews automatically when it ends", "Продлится автоматически в конце срока") }
+    func pay(_ price: String) -> String { pick("გადახდა · \(price)", "Pay · \(price)", "Оплатить · \(price)") }
+
+    static func languageName(_ code: String) -> String {
+        switch code {
+        case "en": return "English"
+        case "ru": return "Русский"
+        default: return "ქართული"
+        }
+    }
+}
+
+/// "+995 599 12 34 56" for a Georgian mobile number, the raw text otherwise.
+func spokenPhone(_ raw: String) -> String {
+    var digits = raw.filter(\.isNumber)
+    if digits.count == 12, digits.hasPrefix("995") { digits.removeFirst(3) }
+    guard digits.count == 9 else { return raw }
+    var parts: [String] = []
+    var index = digits.startIndex
+    for size in [3, 2, 2, 2] {
+        let end = digits.index(index, offsetBy: size)
+        parts.append(String(digits[index..<end]))
+        index = end
+    }
+    return "+995 " + parts.joined(separator: " ")
 }

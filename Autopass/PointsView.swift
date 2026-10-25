@@ -13,16 +13,24 @@ struct PointsView: View {
     @State private var busy = false
     @State private var checkout: CheckoutPage?
 
+    private var w: Words { Words(lang: app.lang) }
+
     var body: some View {
         Screen {
             balance
+            PrimaryButton(title: app.text(.buyPoints), action: { buying = true })
             if !notice.isEmpty { Note(text: notice) }
             if !error.isEmpty { Note(text: error, bad: true) }
-            PrimaryButton(title: app.text(.buyPoints), action: { buying = true })
+            if !link.isEmpty {
+                SectionHeader(title: app.text(.yourLink))
+                    .padding(.top, Theme.Space.s16)
+                linkField
+            }
             referrals
+            SectionHeader(title: app.text(.history))
+                .padding(.top, Theme.Space.s16)
             history
         }
-        .navigationTitle(app.text(.myPoints))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .task { await reload() }
@@ -37,85 +45,150 @@ struct PointsView: View {
     }
 
     private var balance: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(app.text(.points))
-                .appFont(size: 13, weight: .semibold)
-                .foregroundStyle(Theme.panelMuted)
-            Text("\(app.user?.spendable ?? 0)")
-                .appFont(size: 34, weight: .heavy)
-                .foregroundStyle(.white)
+        VStack(alignment: .leading, spacing: Theme.Space.s4) {
+            Text(app.text(.myPoints))
+                .textSecondary()
+                .foregroundStyle(Theme.ink2)
+            Text((app.user?.spendable ?? 0).formatted())
+                .appFont(size: 64, weight: .bold, relativeTo: .largeTitle)
+                .tracking(-1)
+                .foregroundStyle(Theme.ink)
+            Text(app.text(.pointPurpose))
+                .textSecondary()
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(18)
-        .frame(maxWidth: .infinity, minHeight: 120, alignment: .topLeading)
-        .background(Theme.ink)
-        .clipShape(RoundedRectangle(cornerRadius: 24))
+        .accessibilityElement(children: .combine)
+        .padding(.bottom, Theme.Space.s8)
+    }
+
+    private var linkField: some View {
+        HStack(spacing: Theme.Space.s12) {
+            Text(link)
+                .appFont(.body, weight: .regular)
+                .foregroundStyle(Theme.ink)
+                .lineLimit(1)
+                .truncationMode(.middle)
+            Spacer(minLength: Theme.Space.s8)
+            Button {
+                UIPasteboard.general.string = link
+                notice = app.text(.copied)
+            } label: {
+                Text(app.text(.copyLink))
+                    .textBodyStrong()
+                    .foregroundStyle(Theme.navy)
+                    .frame(minHeight: 44)
+            }
+            .buttonStyle(.plain)
+            if let url = URL(string: link) {
+                ShareLink(item: url) {
+                    Image(systemName: "square.and.arrow.up")
+                        .appFont(size: 18, weight: .semibold)
+                        .foregroundStyle(Theme.navy)
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel(app.text(.share))
+            }
+        }
+        .padding(.leading, Theme.Space.s16)
+        .padding(.trailing, Theme.Space.s8)
+        .frame(minHeight: Theme.Space.button)
+        .background(Theme.fieldFill, in: RoundedRectangle(cornerRadius: Theme.Radius.field))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.field).strokeBorder(Theme.fieldStroke, lineWidth: 1))
     }
 
     private var referrals: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(app.text(.referrals)).appFont(size: 18, weight: .heavy)
-            Card {
-                Text("\(app.user?.referralsCount ?? people.count)")
-                    .appFont(size: 28, weight: .heavy)
-                Text(app.text(.people)).foregroundStyle(Theme.muted)
-            }
-            Text(app.text(.how)).appFont(size: 13, weight: .semibold).foregroundStyle(Theme.muted)
-            Text(app.text(.pointPurpose))
-            Text(app.text(.refShare))
-            Text(app.text(.refEarn))
-            Text(app.text(.pointSwap))
-            if !link.isEmpty {
-                Text(app.text(.yourLink)).appFont(size: 13, weight: .semibold).foregroundStyle(Theme.muted)
-                Text(link).appFont(size: 14, weight: .semibold).foregroundStyle(Theme.navy)
-                HStack(spacing: 16) {
-                    Button(app.text(.copyLink)) { UIPasteboard.general.string = link; notice = app.text(.copied) }
-                        .buttonStyle(.plain)
-                        .appFont(size: 15, weight: .bold)
-                        .foregroundStyle(Theme.navy)
-                    if let url = URL(string: link) {
-                        ShareLink(item: url) { Text(app.text(.share)).appFont(size: 15, weight: .bold) }
-                    }
+        HStack(alignment: .center, spacing: Theme.Space.s12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(app.text(.referrals))
+                    .textBodyStrong()
+                    .foregroundStyle(Theme.ink)
+                Text(app.text(.refEarn))
+                    .textSecondary()
+                    .foregroundStyle(Theme.muted)
+                if !people.isEmpty {
+                    Text(people.map(\.name).joined(separator: ", "))
+                        .textSecondary()
+                        .foregroundStyle(Theme.ink2)
+                        .padding(.top, Theme.Space.s4)
                 }
             }
-            ForEach(people) { person in
-                Text(person.name).appFont(size: 15, weight: .bold)
+            Spacer(minLength: Theme.Space.s8)
+            Text("\(app.user?.referralsCount ?? people.count)")
+                .textDisplay()
+                .foregroundStyle(Theme.ink)
+        }
+        .padding(Theme.Space.s18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+    }
+
+    @ViewBuilder
+    private var history: some View {
+        if rows.isEmpty {
+            EmptyState(icon: "clock", title: app.text(.noHistory), message: w.pointsEmptyHint)
+                .padding(.vertical, Theme.Space.s28)
+                .card()
+        } else {
+            ListGroup {
+                ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                    historyRow(row, divider: index < rows.count - 1)
+                }
             }
         }
     }
 
-    private var history: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(app.text(.history)).appFont(size: 18, weight: .heavy).padding(.top, 8)
-            Text(app.text(.pointBuy)).foregroundStyle(Theme.muted)
-            Text(app.text(.pointRefer)).foregroundStyle(Theme.muted)
-            if rows.isEmpty { Note(text: app.text(.noHistory)) }
-            ForEach(rows) { row in
-                Card {
-                    Text(row.comment.isEmpty ? app.text(.points) : row.comment)
-                        .appFont(size: 16, weight: .bold)
-                    Text(stamp(row.created)).foregroundStyle(Theme.muted)
-                    Text(row.points > 0 ? "+\(row.points)" : "\(row.points)")
-                        .appFont(size: 18, weight: .heavy)
-                        .foregroundStyle(row.points < 0 ? Theme.danger : Theme.navy)
-                }
+    private func historyRow(_ row: PointTx, divider: Bool) -> some View {
+        HStack(alignment: .center, spacing: Theme.Space.s12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(row.comment.isEmpty ? app.text(.points) : row.comment)
+                    .textBodyStrong()
+                    .foregroundStyle(Theme.ink)
+                Text(stamp(row.created))
+                    .textSecondary()
+                    .foregroundStyle(Theme.muted)
+            }
+            Spacer(minLength: Theme.Space.s8)
+            Text(row.points > 0 ? "+\(row.points)" : "\(row.points)")
+                .textBodyStrong()
+                .monospacedDigit()
+                .foregroundStyle(row.points > 0 ? Theme.success : Theme.ink)
+        }
+        .padding(.horizontal, Theme.Space.s16)
+        .padding(.vertical, Theme.Space.s12)
+        .frame(minHeight: Theme.Space.row)
+        .overlay(alignment: .bottom) {
+            if divider {
+                Rectangle()
+                    .fill(Theme.hairline)
+                    .frame(height: 1)
+                    .padding(.horizontal, Theme.Space.s16)
             }
         }
+        .accessibilityElement(children: .combine)
     }
 
     private var buySheet: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text(app.text(.buyPoints)).appFont(size: 20, weight: .bold)
+        VStack(alignment: .leading, spacing: Theme.Space.s16) {
+            Text(app.text(.buyPoints))
+                .textHero()
+                .foregroundStyle(Theme.ink)
             Entry(title: app.text(.amount), text: $amount, kind: .number)
             HStack {
-                Text(app.text(.toPay)).foregroundStyle(Theme.muted)
+                Text(app.text(.toPay))
+                    .textSecondary()
+                    .foregroundStyle(Theme.muted)
                 Spacer()
-                Text("₾ \(Int(amount) ?? 0)").appFont(size: 18, weight: .heavy)
+                Text(lariLabel(Double(Int(amount) ?? 0)))
+                    .textHero()
+                    .foregroundStyle(Theme.ink)
             }
             if !error.isEmpty { Note(text: error, bad: true) }
             PrimaryButton(title: app.text(.buy), loading: busy, action: pay)
-            Button(app.text(.cancel)) { buying = false }.foregroundStyle(Theme.navy)
+            TextButton(title: app.text(.cancel)) { buying = false }
+                .frame(maxWidth: .infinity)
         }
-        .padding(24)
+        .padding(Theme.Space.s22)
         .presentationDetents([.medium])
     }
 
@@ -150,7 +223,7 @@ struct PointsView: View {
     }
 
     private func stamp(_ raw: String) -> String {
-        let day = dayLabel(raw)
+        let day = spokenDate(raw, lang: app.lang)
         guard let time = raw.split(separator: "T").dropFirst().first else { return day }
         let clock = clockLabel(String(time))
         return clock.isEmpty ? day : "\(day) · \(clock)"

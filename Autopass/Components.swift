@@ -200,6 +200,7 @@ struct Tag: View {
 
 struct PlateView: View {
     let plate: String
+    var large = false
 
     var body: some View {
         HStack(spacing: 0) {
@@ -207,19 +208,76 @@ struct PlateView: View {
                 .textBadge()
                 .foregroundStyle(.white)
                 .frame(maxHeight: .infinity)
-                .padding(.horizontal, Theme.Space.s6)
+                .padding(.horizontal, large ? Theme.Space.s10 : Theme.Space.s6)
                 .background(Theme.navy)
                 .accessibilityHidden(true)
-            Text(plate)
-                .textPlate()
-                .foregroundStyle(Theme.ink)
-                .padding(.horizontal, Theme.Space.s8)
+            Group {
+                if large {
+                    Text(plate)
+                        .appFont(.title, weight: .bold)
+                        .tracking(1.5)
+                } else {
+                    Text(plate)
+                        .textPlate()
+                }
+            }
+            .foregroundStyle(Theme.ink)
+            .padding(.horizontal, large ? Theme.Space.s16 : Theme.Space.s8)
         }
-        .frame(height: 32)
+        .frame(height: large ? 52 : 32)
         .background(Color.white)
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.plate))
         .overlay(RoundedRectangle(cornerRadius: Theme.Radius.plate).strokeBorder(Theme.ink, lineWidth: 1.5))
         .accessibilityLabel(plate)
+    }
+}
+
+/// Lays chips out left to right and wraps them onto new lines.
+struct WrapLayout: Layout {
+    var spacing: CGFloat = Theme.Space.s8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = arrange(width: proposal.width ?? .infinity, subviews: subviews)
+        let width = rows.map(\.width).max() ?? 0
+        let height = rows.map(\.height).reduce(0, +) + spacing * CGFloat(max(rows.count - 1, 0))
+        return CGSize(width: proposal.width ?? width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for row in arrange(width: bounds.width, subviews: subviews) {
+            var x = bounds.minX
+            for index in row.items {
+                let size = subviews[index].sizeThatFits(.unspecified)
+                subviews[index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+                x += size.width + spacing
+            }
+            y += row.height + spacing
+        }
+    }
+
+    private struct Row {
+        var items: [Int] = []
+        var width: CGFloat = 0
+        var height: CGFloat = 0
+    }
+
+    private func arrange(width: CGFloat, subviews: Subviews) -> [Row] {
+        var rows: [Row] = []
+        var row = Row()
+        for index in subviews.indices {
+            let size = subviews[index].sizeThatFits(.unspecified)
+            let next = row.items.isEmpty ? size.width : row.width + spacing + size.width
+            if next > width, !row.items.isEmpty {
+                rows.append(row)
+                row = Row()
+            }
+            row.width = row.items.isEmpty ? size.width : row.width + spacing + size.width
+            row.items.append(index)
+            row.height = max(row.height, size.height)
+        }
+        if !row.items.isEmpty { rows.append(row) }
+        return rows
     }
 }
 
@@ -290,6 +348,7 @@ struct ListRow: View {
                 }
             }
             .padding(.horizontal, Theme.Space.s16)
+            .padding(.vertical, Theme.Space.s12)
             .frame(minHeight: Theme.Space.row)
             .contentShape(Rectangle())
         }
@@ -328,6 +387,7 @@ struct SegmentedRing: View {
     var usedColor: Color = .white.opacity(0.16)
     var labelColor: Color = .white
     var captionColor: Color = Theme.onNavyMuted
+    var showsLabel = true
     @Environment(\.appLanguage) private var lang
 
     private var remaining: Int { min(max(left, 0), max(total, 0)) }
@@ -356,13 +416,15 @@ struct SegmentedRing: View {
                     stroke(context, center: center, radius: radius, start: start, sweep: sweep, color: color)
                 }
             }
-            VStack(spacing: 0) {
-                Text("\(remaining)")
-                    .modifier(RingNumber(diameter: size))
-                    .foregroundStyle(labelColor)
-                Text(Words(lang: lang).ofTotal(max(total, 0)))
-                    .textBadge()
-                    .foregroundStyle(captionColor)
+            if showsLabel {
+                VStack(spacing: 0) {
+                    Text("\(remaining)")
+                        .modifier(RingNumber(diameter: size))
+                        .foregroundStyle(labelColor)
+                    Text(Words(lang: lang).ofTotal(max(total, 0)))
+                        .textBadge()
+                        .foregroundStyle(captionColor)
+                }
             }
         }
         .frame(width: size, height: size)
