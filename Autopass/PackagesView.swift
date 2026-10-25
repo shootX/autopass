@@ -81,7 +81,8 @@ struct PackagesView: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if !app.cars.isEmpty {
+            // No offers for this car (the server found no package for its body type): nothing to pay for.
+            if !app.cars.isEmpty, !app.offers.isEmpty {
                 PrimaryButton(title: price.map { w.pay(lariLabel($0.price)) } ?? app.text(.buy), loading: busy, action: buy)
                     .padding(.horizontal, Theme.Space.screen)
                     .padding(.top, Theme.Space.s22)
