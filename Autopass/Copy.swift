@@ -105,7 +105,7 @@ enum Copy {
         case .washes: return pick(lang, "რეცხვა", "washes", "моек")
         case .price: return pick(lang, "ფასი", "Price", "Цена")
         case .invalidPhone: return pick(lang, "შეიყვანეთ 9-ნიშნა ნომერი, 5-ით.", "Enter a 9-digit number starting with 5.", "Введите 9 цифр, номер с 5.")
-        case .invalidPlate: return pick(lang, "ნომერი უნდა იყოს AA000AA.", "Plate must look like AA000AA.", "Номер в формате AA000AA.")
+        case .invalidPlate: return pick(lang, "ნომერი უნდა იყოს XX-777-XX: 2 ასო, 3 ციფრი, 2 ასო.", "Plate must be XX-777-XX: 2 letters, 3 digits, 2 letters.", "Номер в формате XX-777-XX: 2 буквы, 3 цифры, 2 буквы.")
         case .shortPassword: return pick(lang, "პაროლი მინიმუმ 6 სიმბოლოა.", "Password must be at least 6 characters.", "Пароль не короче 6 символов.")
         case .badLogin: return pick(lang, "არასწორი ტელეფონი ან პაროლი", "Wrong phone or password", "Неверный телефон или пароль")
         case .choose: return pick(lang, "აირჩიეთ", "Choose", "Выберите")
@@ -290,7 +290,7 @@ struct Words {
         pick("ქულებს მიიღებ მოწვეული მეგობრების პაკეტებიდან ან ბარათით შეიძენ.", "You earn points from the packages of friends you invite, or buy them by card.", "Баллы приходят за пакеты приглашённых друзей или покупаются картой.")
     }
     var noCarPackage: String { pick("პაკეტი არ აქვს", "No package", "Нет пакета") }
-    var plateHint: String { pick("ნომერი უნდა იყოს AA000AA", "Plate format: AA000AA", "Формат номера: AA000AA") }
+    var plateHint: String { pick("ნომერი: XX-777-XX, X ლათინური ასოა, 7 ციფრი", "Plate: XX-777-XX, X is a Latin letter, 7 a digit", "Номер: XX-777-XX, X — латинская буква, 7 — цифра") }
     var myPackages: String { pick("ჩემი პაკეტები", "My packages", "Мои пакеты") }
     var countAndPeriod: String { pick("რეცხვების რაოდენობა და ვადა", "Number of washes and period", "Количество моек и срок") }
     var period: String { pick("ვადა", "Period", "Срок") }

@@ -150,7 +150,7 @@ struct CarAddView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .onChange(of: plate) { _, value in
-            let next = PlateInput.normalize(value)
+            let next = PlateInput.formatted(PlateInput.normalize(value))
             if next != value { plate = next }
         }
         .sheet(item: $step) { current in
@@ -295,9 +295,9 @@ private struct PlateField: View {
                 .frame(maxHeight: .infinity)
                 .background(Theme.navy)
                 .accessibilityHidden(true)
-            TextField("AA000AA", text: $text)
-                .appFont(size: 32, weight: .bold, relativeTo: .title)
-                .tracking(3)
+            TextField("XX-777-XX", text: $text)
+                .appFont(size: 28, weight: .bold, relativeTo: .title)
+                .tracking(1)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(Theme.ink)
                 .textInputAutocapitalization(.characters)
@@ -311,7 +311,7 @@ private struct PlateField: View {
         .background(Color.white)
         .clipShape(RoundedRectangle(cornerRadius: 10))
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(focused ? Theme.navy : Theme.ink, lineWidth: 2.5))
-        .frame(maxWidth: 280)
+        .frame(maxWidth: 300)
         .frame(maxWidth: .infinity)
     }
 }

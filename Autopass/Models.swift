@@ -11,8 +11,27 @@ enum PhoneInput {
 }
 
 enum PlateInput {
+    /// Georgian plate AA000AA: letters in slots 0–1 and 5–6, digits in 2–4. A character that does not fit
+    /// the next slot is dropped, so the field can only ever hold a valid prefix.
     static func normalize(_ raw: String) -> String {
-        String(raw.uppercased().filter { ("A"..."Z").contains($0) || ("0"..."9").contains($0) }.prefix(7))
+        var plate = ""
+        for char in raw.uppercased() where plate.count < 7 {
+            let digitSlot = (2...4).contains(plate.count)
+            if digitSlot ? ("0"..."9").contains(char) : ("A"..."Z").contains(char) {
+                plate.append(char)
+            }
+        }
+        return plate
+    }
+
+    /// "AB123CD" → "AB-123-CD", also for a partly typed plate ("AB1" → "AB-1").
+    static func formatted(_ plate: String) -> String {
+        var out = ""
+        for (index, char) in plate.enumerated() {
+            if index == 2 || index == 5 { out.append("-") }
+            out.append(char)
+        }
+        return out
     }
 
     /// The backend (`CarsController::addMyCar`) accepts only AA000AA.
