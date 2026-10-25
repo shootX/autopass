@@ -3,6 +3,8 @@ import SwiftUI
 struct PackageDetailView: View {
     let plan: PackagePlan
     var onQR: () -> Void = {}
+    @Environment(\.appLanguage) private var lang
+    private var w: Words { Words(lang: lang) }
 
     var body: some View {
         ScrollView {
@@ -22,7 +24,7 @@ struct PackageDetailView: View {
             .padding(.bottom, Theme.Space.s16)
         }
         .background(Theme.background)
-        .navigationTitle("ჩემი პაკეტი")
+        .navigationTitle(w.pick("ჩემი პაკეტი", "My package", "Мой пакет"))
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -31,15 +33,15 @@ struct PackageDetailView: View {
             if case .unlimited = plan.kind {
                 HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s8) {
                     InfinityMark(color: Theme.ink, size: 44)
-                    Text("ულიმიტო")
+                    Text(w.unlimited)
                         .textLargeTitle()
                         .foregroundStyle(Theme.ink)
                 }
             } else {
-                Text("დარჩენილია \(plan.left) რეცხვა")
+                Text(w.washesLeft(plan.left))
                     .textLargeTitle()
                     .foregroundStyle(Theme.ink)
-                Text("\(plan.total)-დან")
+                Text(w.ofTotal(plan.total))
                     .textSecondary()
                     .foregroundStyle(Theme.muted)
             }
@@ -51,9 +53,9 @@ struct PackageDetailView: View {
 
     private var subtitle: String {
         let plate = displayPlate(plan.plate)
-        let when = spokenDate(plan.end)
-        if plate.isEmpty { return "მოქმედებს \(when)-მდე" }
-        return "\(plate) · მოქმედებს \(when)-მდე"
+        let when = w.validUntil(spokenDate(plan.end, lang: lang))
+        if plate.isEmpty { return when }
+        return "\(plate) · \(when)"
     }
 
     private var countBody: some View {
@@ -68,13 +70,13 @@ struct PackageDetailView: View {
                     captionColor: Theme.muted
                 )
                 VStack(alignment: .leading, spacing: Theme.Space.s4) {
-                    Text("პაკეტის ვადა")
+                    Text(w.key(.packageEnds))
                         .textBadge()
                         .foregroundStyle(Theme.muted)
                     HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s6) {
                         Text("\(plan.daysLeft)")
                             .textDisplay()
-                        Text("დღე დარჩა")
+                        Text(w.dayLeftUnit(plan.daysLeft))
                             .textHero()
                     }
                     .foregroundStyle(Theme.ink)
@@ -84,7 +86,7 @@ struct PackageDetailView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .card()
 
-            SectionHeader(title: "ისტორია")
+            SectionHeader(title: w.key(.history))
             historyList
             renewRow
         }
@@ -95,14 +97,14 @@ struct PackageDetailView: View {
             if let saved = plan.monthSaved {
                 savingsCard(saved)
             }
-            SectionHeader(title: "როგორ მუშაობს")
+            SectionHeader(title: w.key(.how))
             howItWorks
             if let full = plan.fullPrice, let paid = plan.paidPrice {
-                Text("მაგ.: სრული რეცხვა \(full) ₾ → \(paid) ₾")
+                Text(w.pick("მაგ.: სრული რეცხვა \(full) ₾ → \(paid) ₾", "E.g. full wash \(full) ₾ → \(paid) ₾", "Напр.: полная мойка \(full) ₾ → \(paid) ₾"))
                     .appFont(.callout)
                     .foregroundStyle(Theme.muted)
             }
-            SectionHeader(title: "ისტორია")
+            SectionHeader(title: w.key(.history))
             historyList
         }
     }
@@ -111,13 +113,13 @@ struct PackageDetailView: View {
         let percent = plan.discountPercent ?? 0
         let washes = plan.washesThisMonth ?? 0
         return VStack(alignment: .leading, spacing: Theme.Space.s6) {
-            Text("ამ თვეში დაზოგე")
+            Text(w.pick("ამ თვეში დაზოგე", "Saved this month", "Сэкономлено в этом месяце"))
                 .textBadge()
                 .foregroundStyle(Theme.onNavyMuted)
             Text("\(saved) ₾")
                 .textDisplay()
                 .foregroundStyle(Theme.surface)
-            Text("\(washes) რეცხვა · −\(percent)% თითოეულზე")
+            Text(w.pick("\(washes) რეცხვა · −\(percent)% თითოეულზე", "\(w.washes(washes)) · −\(percent)% each", "\(w.washes(washes)) · −\(percent)% на каждую"))
                 .textBadge()
                 .foregroundStyle(Theme.onNavyMuted)
         }
@@ -134,22 +136,22 @@ struct PackageDetailView: View {
         return ListGroup {
             ListRow(
                 icon: "drop",
-                title: "რეცხვების რაოდენობა",
-                subtitle: "შეუზღუდავი გარეშე, ვადის ბოლომდე",
+                title: w.pick("რეცხვების რაოდენობა", "Number of washes", "Количество моек"),
+                subtitle: w.pick("შეუზღუდავი, ვადის ბოლომდე", "No limit until the end date", "Без ограничений до конца срока"),
                 showsChevron: false,
                 showsDivider: true
             )
             ListRow(
                 icon: "star",
-                title: "−\(percent)% ყველა რეცხვაზე",
-                subtitle: "ფასდაკლება ავტომატურად აქტიურდება გადახდისას",
+                title: w.discountAll(percent),
+                subtitle: w.pick("ფასდაკლება ავტომატურად აქტიურდება გადახდისას", "The discount applies automatically at payment", "Скидка применяется автоматически при оплате"),
                 showsChevron: false,
                 showsDivider: true
             )
             ListRow(
                 icon: "calendar",
-                title: "ვადა",
-                subtitle: "\(plan.daysLeft) დღე დარჩა · \(spokenDate(plan.end))",
+                title: w.pick("ვადა", "Term", "Срок"),
+                subtitle: "\(w.daysLeft(plan.daysLeft)) · \(spokenDate(plan.end, lang: lang))",
                 showsChevron: false
             )
         }
@@ -159,7 +161,7 @@ struct PackageDetailView: View {
     private var historyList: some View {
         // TODO: wash history is not in the API. Rows below are preview data only.
         if plan.history.isEmpty {
-            Text("ისტორია ჯერ არ არის")
+            Text(w.pick("ისტორია ჯერ არ არის", "No history yet", "Истории пока нет"))
                 .textSecondary()
                 .foregroundStyle(Theme.muted)
         } else {
@@ -208,11 +210,11 @@ struct PackageDetailView: View {
     private var renewRow: some View {
         // Read-only: there is no API to change `renewal` yet, so a switch here would lie to the user.
         HStack(spacing: Theme.Space.s12) {
-            Text("ავტოგანახლება")
+            Text(w.key(.renewal))
                 .textBodyStrong()
                 .foregroundStyle(Theme.ink)
             Spacer(minLength: Theme.Space.s8)
-            Tag(text: plan.renewal ? "ჩართულია" : "გამორთულია", kind: plan.renewal ? .ok : .neutral)
+            Tag(text: plan.renewal ? w.on : w.off, kind: plan.renewal ? .ok : .neutral)
         }
         .padding(.horizontal, Theme.Space.s16)
         .frame(minHeight: Theme.Space.row)

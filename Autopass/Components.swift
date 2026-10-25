@@ -88,11 +88,12 @@ struct PrimaryButton: View {
 }
 
 struct QRButton: View {
-    var title = "QR კოდის ჩვენება"
+    @Environment(\.appLanguage) private var lang
+    var title: String? = nil
     let action: () -> Void
 
     var body: some View {
-        PrimaryButton(title: title, icon: "qrcode", action: action)
+        PrimaryButton(title: title ?? Words(lang: lang).showQR, icon: "qrcode", action: action)
     }
 }
 
@@ -327,6 +328,7 @@ struct SegmentedRing: View {
     var usedColor: Color = .white.opacity(0.16)
     var labelColor: Color = .white
     var captionColor: Color = Theme.onNavyMuted
+    @Environment(\.appLanguage) private var lang
 
     private var remaining: Int { min(max(left, 0), max(total, 0)) }
 
@@ -358,14 +360,14 @@ struct SegmentedRing: View {
                 Text("\(remaining)")
                     .modifier(RingNumber(diameter: size))
                     .foregroundStyle(labelColor)
-                Text("\(max(total, 0))-დან")
+                Text(Words(lang: lang).ofTotal(max(total, 0)))
                     .textBadge()
                     .foregroundStyle(captionColor)
             }
         }
         .frame(width: size, height: size)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("დარჩენილია \(remaining) რეცხვა \(max(total, 0))-დან")
+        .accessibilityLabel(Words(lang: lang).washesLeftOf(remaining, max(total, 0)))
     }
 
     private func stroke(

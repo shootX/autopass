@@ -159,7 +159,7 @@ struct PackagePlan: Equatable {
     }
 }
 
-func spokenDate(_ raw: String) -> String {
+func spokenDate(_ raw: String, lang: String = "ka") -> String {
     let day = String(raw.prefix(10))
     let parser = DateFormatter()
     parser.calendar = Calendar(identifier: .gregorian)
@@ -168,7 +168,7 @@ func spokenDate(_ raw: String) -> String {
     parser.dateFormat = "yyyy-MM-dd"
     guard let date = parser.date(from: day) else { return dayLabel(raw) }
     let output = DateFormatter()
-    output.locale = Locale(identifier: "ka_GE")
+    output.locale = Locale(identifier: lang == "en" ? "en_GB" : lang == "ru" ? "ru_RU" : "ka_GE")
     output.setLocalizedDateFormatFromTemplate("dMMMM")
     return output.string(from: date)
 }
