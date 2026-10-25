@@ -3,13 +3,6 @@ import SwiftUI
 struct PackageDetailView: View {
     let plan: PackagePlan
     var onQR: () -> Void = {}
-    @State private var renewal: Bool
-
-    init(plan: PackagePlan, onQR: @escaping () -> Void = {}) {
-        self.plan = plan
-        self.onQR = onQR
-        _renewal = State(initialValue: plan.renewal)
-    }
 
     var body: some View {
         ScrollView {
@@ -213,13 +206,18 @@ struct PackageDetailView: View {
     }
 
     private var renewRow: some View {
-        // TODO: toggling renewal is local only. WashPass has the flag, but there is no update API to call.
-        Toggle("ავტოგანახლება", isOn: $renewal)
-            .tint(Theme.navy)
-            .textBodyStrong()
-            .padding(.horizontal, Theme.Space.s16)
-            .frame(minHeight: Theme.Space.row)
-            .card(Theme.Radius.list)
+        // Read-only: there is no API to change `renewal` yet, so a switch here would lie to the user.
+        HStack(spacing: Theme.Space.s12) {
+            Text("ავტოგანახლება")
+                .textBodyStrong()
+                .foregroundStyle(Theme.ink)
+            Spacer(minLength: Theme.Space.s8)
+            Tag(text: plan.renewal ? "ჩართულია" : "გამორთულია", kind: plan.renewal ? .ok : .neutral)
+        }
+        .padding(.horizontal, Theme.Space.s16)
+        .frame(minHeight: Theme.Space.row)
+        .card(Theme.Radius.list)
+        .accessibilityElement(children: .combine)
     }
 }
 

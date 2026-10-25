@@ -17,17 +17,42 @@ extension AppModel {
         await load(into: \.passes, path: "packages/my", key: "packages", make: WashPass.init)
     }
 
+    /// The pass to show for a plate: usable first (not expired, washes left), then used up, then expired.
+    /// Ties go to the pass that ends last, so a renewed package wins over the old one.
+    func bestPass(plate: String) -> WashPass? {
+        func rank(_ pass: WashPass) -> Int {
+            if PackagePlan.ended(pass.end) { return 2 }
+            return pass.left > 0 ? 0 : 1
+        }
+        return passes.filter { $0.plate == plate }.min { a, b in
+            let left = rank(a)
+            let right = rank(b)
+            return left != right ? left < right : a.end > b.end
+        }
+    }
+
+    var selectedCar: Car? {
+        cars.first { $0.id == selectedCarID } ?? cars.first
+    }
+
     func loadHome() async -> String? {
-        let errors = [await loadBranches(), await loadCars(), await loadVisits(), await loadPasses()]
+        async let branchError = loadBranches()
+        async let carError = loadCars()
+        async let visitError = loadVisits()
+        async let passError = loadPasses()
+        let errors = await [branchError, carError, visitError, passError]
         return errors.compactMap { $0 }.first
     }
 
     func loadOffers(carID: Int) async -> String? {
+        offersCarID = carID
         do {
             let json = try await APIClient.shared.send("packages?carid=\(carID)")
+            guard offersCarID == carID else { return nil }
             offers = json["packages"]?.array.compactMap(CatalogOffer.init) ?? []
             return nil
         } catch {
+            guard offersCarID == carID else { return nil }
             offers = []
             return describe(error)
         }
@@ -183,7 +208,11 @@ extension AppModel {
     }
 
     func readQR(_ code: String) async throws -> ScanHit {
-        let encoded = code.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? code
+        // One path segment only: "/", "?", "#" and ".." from a crafted QR must not reach other endpoints.
+        let segment = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_~")
+        guard let encoded = code.addingPercentEncoding(withAllowedCharacters: segment), !encoded.isEmpty else {
+            throw APIError.server(text(.errorGeneric))
+        }
         let json = try await APIClient.shared.send("checkqr/\(encoded)")
         guard let hit = ScanHit(json) else { throw APIError.server(text(.errorGeneric)) }
         return hit

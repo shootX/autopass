@@ -19,6 +19,7 @@ struct CarsView: View {
     @State private var loadID = 0
     @State private var error = ""
     @State private var busy = false
+    @State private var removing: Int?
 
     var body: some View {
         Screen {
@@ -29,9 +30,10 @@ struct CarsView: View {
                     Text(car.plate).appFont(size: 18, weight: .heavy)
                     Text(car.title).foregroundStyle(Theme.muted)
                     if let year = car.year { Text(String(year)).foregroundStyle(Theme.muted) }
-                    Button(app.text(.remove)) { Task { await remove(car.id) } }
+                    Button(app.text(.remove)) { removing = car.id }
                         .buttonStyle(.plain)
                         .foregroundStyle(Theme.danger)
+                        .frame(minHeight: 44)
                 }
             }
             Text(app.text(.addCar)).appFont(size: 18, weight: .heavy).padding(.top, 8)
@@ -69,6 +71,17 @@ struct CarsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .task { error = await app.loadCars() ?? "" }
+        .confirmationDialog(
+            app.text(.removeCarConfirm),
+            isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+            titleVisibility: .visible
+        ) {
+            Button(app.text(.remove), role: .destructive) {
+                if let id = removing { Task { await remove(id) } }
+                removing = nil
+            }
+            Button(app.text(.cancel), role: .cancel) { removing = nil }
+        }
         .onChange(of: plate) { _, value in
             let next = PlateInput.normalize(value)
             if next != value { plate = next }

@@ -3,7 +3,7 @@ import UIKit
 
 private enum ShopColor {
     static let gold = Color(red: 247 / 255, green: 178 / 255, blue: 51 / 255)
-    static let link = Color(red: 138 / 255, green: 176 / 255, blue: 36 / 255)
+    static let link = Theme.navy
     static let dot = Color(red: 197 / 255, green: 208 / 255, blue: 200 / 255)
 }
 
@@ -73,7 +73,7 @@ struct ShopView: View {
                     .appFont(size: 20, weight: .semibold)
                     .foregroundStyle(.white)
                 Text(app.text(.coins))
-                    .appFont(size: 12)
+                    .appFont(size: 13)
                     .foregroundStyle(ShopColor.gold)
             }
         }
@@ -316,6 +316,13 @@ private struct ShopDetailView: View {
                     }
                 }
                 if let item { terms(item) }
+                if kind == "ticket" {
+                    Text(app.text(.giveawayRules))
+                        .appFont(size: 13)
+                        .foregroundStyle(Theme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 16)
+                }
                 if let item { footer(item) }
                 if ownedID == nil, let item { buyBar(item) }
                 if !error.isEmpty { Note(text: error, bad: true) }
@@ -340,8 +347,11 @@ private struct ShopDetailView: View {
                         .frame(width: 32, height: 32)
                         .background(.white.opacity(0.7))
                         .clipShape(Circle())
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("უკან")
                 Spacer()
                 HStack(spacing: 6) {
                     CoinMark(size: 16)
@@ -447,7 +457,7 @@ private struct ShopDetailView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
                         Text(line)
-                            .appFont(size: index == 0 ? 14 : 12, weight: index == 0 ? .semibold : .regular)
+                            .appFont(size: index == 0 ? 14 : 13, weight: index == 0 ? .semibold : .regular)
                             .foregroundStyle(Theme.navy)
                     }
                 }
@@ -571,11 +581,12 @@ private struct ShopDetailView: View {
             Image(systemName: icon)
                 .appFont(size: 14, weight: .bold)
                 .foregroundStyle(Theme.navy)
-                .frame(width: 36, height: 36)
+                .frame(width: 44, height: 44)
                 .background(Theme.sageTint)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(icon == "minus" ? "−" : "+")
     }
 
     private func buy(_ item: ShopProduct) async {
@@ -624,7 +635,7 @@ private struct ShopOfferCard: View {
                 ShopPhoto(url: item.photo, ratio: 4 / 3)
                 if !badge.isEmpty {
                     Text(badge)
-                        .appFont(size: 12, weight: .bold)
+                        .appFont(size: 13, weight: .bold)
                         .foregroundStyle(Theme.navy)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
@@ -642,7 +653,7 @@ private struct ShopOfferCard: View {
                     .frame(maxWidth: .infinity, minHeight: 32, alignment: .topLeading)
                 HStack(spacing: 6) {
                     Text(subtitle)
-                        .appFont(size: 11)
+                        .appFont(size: 13)
                         .foregroundStyle(Theme.muted)
                         .lineLimit(1)
                     Spacer(minLength: 0)
@@ -891,9 +902,11 @@ private struct ShopTopBar: View {
                     Image(systemName: "chevron.left")
                         .appFont(size: 16, weight: .bold)
                         .foregroundStyle(Theme.navy)
-                        .frame(width: 32, height: 32)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("უკან")
                 Spacer()
             }
         }

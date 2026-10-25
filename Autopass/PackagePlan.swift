@@ -147,7 +147,7 @@ struct PackagePlan: Equatable {
         self.history = history
     }
 
-    private static func ended(_ raw: String) -> Bool {
+    static func ended(_ raw: String) -> Bool {
         let day = String(raw.prefix(10))
         let formatter = DateFormatter()
         formatter.calendar = Calendar(identifier: .gregorian)
@@ -180,4 +180,11 @@ func displayPlate(_ raw: String) -> String {
     let mid = plate.dropFirst(2).prefix(3)
     let tail = plate.suffix(2)
     return "\(head)-\(mid)-\(tail)"
+}
+
+/// "49 ₾" for whole amounts, "49.90 ₾" otherwise. Never truncates tetri.
+func lariLabel(_ amount: Double) -> String {
+    let rounded = (amount * 100).rounded() / 100
+    if rounded == rounded.rounded() { return "\(Int(rounded)) ₾" }
+    return String(format: "%.2f ₾", rounded)
 }

@@ -21,6 +21,7 @@ enum CopyKey {
     case balance, coins, daysLeft, buyMore, joinGiveaway, noVouchers, noTickets
     case yourCode, termsTitle, take, currentBalance, newBalance, bought, join
     case qrExpired
+    case removePassConfirm, removeCarConfirm, saved, approved, paymentClosed, otherMaps, giveawayRules, pointPurpose
 }
 
 enum Copy {
@@ -155,7 +156,7 @@ enum Copy {
         case .all: return pick(lang, "ყველა", "All", "Все")
         case .balance: return pick(lang, "ბალანსი", "Balance", "Баланс")
         case .coins: return pick(lang, "ქულები", "points", "баллы")
-        case .daysLeft: return pick(lang, "დარჩა დღეები", "days left", "осталось дней")
+        case .daysLeft: return pick(lang, "დღე დარჩა", "days left", "осталось дней")
         case .buyMore: return pick(lang, "კიდევ ყიდვა", "Buy more", "Купить ещё")
         case .joinGiveaway: return pick(lang, "მონაწილეობა გათამაშებაში", "Join the giveaway", "Участвовать в розыгрыше")
         case .noVouchers: return pick(lang, "ვაუჩერები ჯერ არ არის.", "No vouchers yet.", "Ваучеров пока нет.")
@@ -168,6 +169,14 @@ enum Copy {
         case .bought: return pick(lang, "ყიდვა წარმატებით", "Purchased", "Покупка прошла")
         case .join: return pick(lang, "მონაწილეობა", "Take part", "Участвовать")
         case .qrExpired: return pick(lang, "კოდი აღარ მოქმედებს", "This code has expired", "Код больше не действует")
+        case .removePassConfirm: return pick(lang, "პაკეტი წაიშლება. დარჩენილი რეცხვები დაიკარგება.", "The package will be removed. Remaining washes will be lost.", "Пакет будет удалён. Оставшиеся мойки пропадут.")
+        case .removeCarConfirm: return pick(lang, "მანქანა წაიშლება.", "The car will be removed.", "Машина будет удалена.")
+        case .saved: return pick(lang, "შენახულია", "Saved", "Сохранено")
+        case .approved: return pick(lang, "რეცხვა დადასტურდა", "Wash approved", "Мойка подтверждена")
+        case .paymentClosed: return pick(lang, "გადახდის გვერდი დაიხურა. სტატუსი განახლდა.", "Payment page closed. Status refreshed.", "Страница оплаты закрыта. Статус обновлён.")
+        case .giveawayRules: return pick(lang, "გათამაშებას ატარებს Autopass. Apple არ არის გათამაშების სპონსორი და მასში არ მონაწილეობს. პრიზი რეალური სერვისი ან ნივთია.", "The giveaway is run by Autopass. Apple is not a sponsor and is not involved in any way. Prizes are real-world goods or services.", "Розыгрыш проводит Autopass. Apple не является спонсором и никак в нём не участвует. Призы — реальные товары или услуги.")
+        case .pointPurpose: return pick(lang, "ქულები ბალანსია Autopass-ის რეცხვისა და პარტნიორების რეალური სერვისებისთვის.", "Points are a balance for Autopass washes and partners' real-world services.", "Баллы — это баланс для моек Autopass и реальных услуг партнёров.")
+        case .otherMaps: return pick(lang, "სხვა რუკა", "Other maps", "Другие карты")
         }
     }
 

@@ -60,6 +60,7 @@ struct PointsView: View {
                 Text(app.text(.people)).foregroundStyle(Theme.muted)
             }
             Text(app.text(.how)).appFont(size: 13, weight: .semibold).foregroundStyle(Theme.muted)
+            Text(app.text(.pointPurpose))
             Text(app.text(.refShare))
             Text(app.text(.refEarn))
             Text(app.text(.pointSwap))

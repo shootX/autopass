@@ -11,6 +11,7 @@ struct QRScreen<Code: View>: View {
     var message: String = ""
     var onClose: () -> Void = {}
     var onSelect: (String) -> Void = { _ in }
+    var onRetry: (() -> Void)? = nil
     @ViewBuilder var code: () -> Code
 
     var body: some View {
@@ -44,7 +45,15 @@ struct QRScreen<Code: View>: View {
                     code()
                         .frame(width: 240, height: 240)
                         .frame(maxWidth: .infinity)
-                    if !message.isEmpty { Note(text: message, bad: true) }
+                    if !message.isEmpty {
+                        Note(text: message, bad: true)
+                        if let onRetry {
+                            TextButton(title: "თავიდან ცდა", action: onRetry)
+                        }
+                    }
+                    if plan.blocksQR {
+                        Note(text: plan.isExpired ? "პაკეტს ვადა გაუვიდა. QR კოდი არ მუშაობს." : "რეცხვები ამოიწურა. QR კოდი არ მუშაობს.", bad: true)
+                    }
                     if let secondsLeft {
                         countdown(secondsLeft)
                     }
@@ -95,19 +104,25 @@ struct QRScreen<Code: View>: View {
 struct QRView: View {
     @Environment(AppModel.self) private var app
     @State private var error = ""
-    @State private var passID: Int?
+    @State private var plate: String?
     @State private var qr = ""
     @State private var expires = Date.distantFuture
     @State private var captured = UIScreen.main.isCaptured
     @State private var ticket = UUID()
 
-    private var pass: WashPass? { app.passes.first { $0.id == passID } }
+    /// Plates that have a package, in the order of the user's cars, each once.
+    private var plates: [String] {
+        var seen: Set<String> = []
+        let order = app.cars.map(\.plate) + app.passes.map(\.plate)
+        return order.filter { !$0.isEmpty && app.bestPass(plate: $0) != nil && seen.insert($0).inserted }
+    }
+
+    private var pass: WashPass? { plate.flatMap(app.bestPass(plate:)) }
     private var plan: PackagePlan? { pass.map(PackagePlan.init) }
     private var carName: String {
         guard let plate = pass?.plate else { return "" }
         guard let car = app.cars.first(where: { $0.plate == plate }) else { return "" }
-        let title = [car.brand, car.model].filter { !$0.isEmpty }.joined(separator: " ")
-        return title
+        return [car.brand, car.model].filter { !$0.isEmpty }.joined(separator: " ")
     }
 
     var body: some View {
@@ -116,14 +131,13 @@ struct QRView: View {
                 carName: carName,
                 plate: pass?.plate ?? "",
                 plan: plan,
-                plates: app.passes.map(\.plate).filter { !$0.isEmpty },
+                plates: plates,
                 selectedPlate: pass?.plate ?? "",
                 secondsLeft: remaining(at: tick.date),
                 message: error,
                 onClose: { app.tab = 0 },
-                onSelect: { plate in
-                    passID = app.passes.first { $0.plate == plate }?.id
-                }
+                onSelect: { plate = $0 },
+                onRetry: { if let id = usableID { Task { await load(id) } } }
             ) {
                 ShieldBox {
                     Group {
@@ -134,6 +148,12 @@ struct QRView: View {
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                         } else if qr.contains("<svg") {
                             SVGCode(svg: qr)
+                        } else if plan?.blocksQR == true {
+                            Image(systemName: "qrcode")
+                                .appFont(size: 64, weight: .regular)
+                                .foregroundStyle(Theme.hairline)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                .accessibilityHidden(true)
                         } else {
                             ProgressView().tint(Theme.navy)
                         }
@@ -142,19 +162,27 @@ struct QRView: View {
             }
         }
         .task { await prepare() }
-        .onChange(of: passID) { _, id in
-            guard let id else { return }
+        .onChange(of: pass?.id) { _, _ in
+            qr = ""
+            error = ""
+            guard let id = usableID else { return }
             Task { await load(id) }
         }
         .task(id: expires) { await waitForExpiry() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.userDidTakeScreenshotNotification)) { _ in
-            guard let passID else { return }
+            guard let id = usableID else { return }
             qr = ""
-            Task { await load(passID) }
+            Task { await load(id) }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIScreen.capturedDidChangeNotification)) { _ in
             captured = UIScreen.main.isCaptured
         }
+    }
+
+    /// The pass id to request a code for. Expired or used-up passes get no code, the same as on Home.
+    private var usableID: Int? {
+        guard let pass, plan?.blocksQR == false else { return nil }
+        return pass.id
     }
 
     private func remaining(at date: Date) -> Int? {
@@ -165,17 +193,20 @@ struct QRView: View {
     private func prepare() async {
         error = await app.loadPasses() ?? ""
         if app.cars.isEmpty { _ = await app.loadCars() }
-        let id = app.passes.first?.id
-        if passID == id, let id { await load(id) }
-        passID = id
+        let preferred = app.selectedCar?.plate
+        let next = plates.contains(preferred ?? "") ? preferred : plates.first
+        if plate == next, let id = usableID {
+            await load(id)
+        }
+        plate = next
     }
 
     private func waitForExpiry() async {
-        let wait = expires.timeIntervalSinceNow
-        guard wait > 0, wait < 400, let passID else { return }
+        guard expires != .distantFuture, let id = usableID else { return }
+        let wait = max(1, expires.timeIntervalSinceNow)
         try? await Task.sleep(for: .seconds(wait))
         guard !Task.isCancelled else { return }
-        await load(passID)
+        await load(id)
     }
 
     private func load(_ id: Int) async {

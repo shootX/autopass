@@ -15,11 +15,13 @@ final class AppModel {
     var user: Account?
     var tab = 0
     var draftBranchID: Int?
+    var selectedCarID: Int?
     var branches: [Branch] = []
     var cars: [Car] = []
     var visits: [Visit] = []
     var passes: [WashPass] = []
     var offers: [CatalogOffer] = []
+    var offersCarID: Int?
     var vouchers: [ShopProduct] = []
     var tickets: [ShopProduct] = []
     var ownedVouchers: [OwnedVoucher] = []
@@ -81,15 +83,18 @@ final class AppModel {
         }
         phase = .restoring
         do {
-            _ = try await APIClient.shared.send("me")
+            let json = try await APIClient.shared.send("me")
+            user = Account(json["user"])
         } catch APIError.unauthorized {
+            await forceSignOut()
+            return
+        } catch APIError.resetRequired {
             await forceSignOut()
             return
         } catch {
             phase = .offline
             return
         }
-        await reloadMe()
         phase = user == nil ? .signedOut : .ready
     }
 
@@ -114,11 +119,7 @@ final class AppModel {
     }
 
     func logout() async {
-        await APIClient.shared.endSession()
-        clearLists()
-        user = nil
-        tab = 0
-        phase = .signedOut
+        await forceSignOut()
     }
 
     func forceSignOut() async {
@@ -163,5 +164,6 @@ final class AppModel {
         ownedTickets = []
         agenda = []
         draftBranchID = nil
+        selectedCarID = nil
     }
 }
