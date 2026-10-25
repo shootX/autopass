@@ -17,11 +17,22 @@ actor APIClient {
 
     private init() {
         let config = URLSessionConfiguration.default
-        config.httpCookieAcceptPolicy = .always
-        config.httpShouldSetCookies = true
+        // The refresh cookie lives only in the Keychain. No cookie jar, so it is never written to disk in plain form.
+        config.httpCookieStorage = nil
+        config.httpCookieAcceptPolicy = .never
+        config.httpShouldSetCookies = false
         config.timeoutIntervalForRequest = 30
         config.requestCachePolicy = .reloadIgnoringLocalCacheData
         session = URLSession(configuration: config)
+        Self.dropLegacyCookies()
+    }
+
+    /// Older builds also kept `ap_refresh` in the shared cookie jar. The Keychain copy is the one in use.
+    private static func dropLegacyCookies() {
+        let storage = HTTPCookieStorage.shared
+        for cookie in storage.cookies ?? [] where cookie.name == "ap_refresh" {
+            storage.deleteCookie(cookie)
+        }
     }
 
     func adopt(_ token: String) {
@@ -79,10 +90,7 @@ actor APIClient {
         }
         accessToken = nil
         KeychainStore.clear()
-        let storage = HTTPCookieStorage.shared
-        for cookie in storage.cookies ?? [] where cookie.name == "ap_refresh" {
-            storage.deleteCookie(cookie)
-        }
+        Self.dropLegacyCookies()
     }
 
     private func refresh() async throws {
@@ -157,10 +165,6 @@ actor APIClient {
     }
 
     private func capture(_ response: HTTPURLResponse) {
-        let url = URL(string: "https://wash.socialsave.cc/api/refresh")!
-        if let cookie = HTTPCookieStorage.shared.cookies(for: url)?.first(where: { $0.name == "ap_refresh" }) {
-            if cookie.value.isEmpty { KeychainStore.clear() } else { KeychainStore.save(cookie.value) }
-        }
         for (key, value) in response.allHeaderFields where String(describing: key).lowercased() == "set-cookie" {
             storeRefresh(String(describing: value))
         }

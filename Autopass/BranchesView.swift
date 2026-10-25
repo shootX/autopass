@@ -7,6 +7,7 @@ struct BranchesView: View {
     @State private var query = ""
     @State private var error = ""
     @State private var showList = false
+    @State private var picked: Int?
     @State private var camera: MapCameraPosition = .region(MKCoordinateRegion(
         center: CLLocationCoordinate2D(latitude: 41.7151, longitude: 44.8271),
         span: MKCoordinateSpan(latitudeDelta: 0.45, longitudeDelta: 0.45)
@@ -33,15 +34,21 @@ struct BranchesView: View {
             .toolbar(.hidden, for: .navigationBar)
             .task { error = await app.loadBranches() ?? "" }
             .onChange(of: app.branches.count) { _, _ in focus() }
+            .navigationDestination(item: $picked) { id in
+                if let branch = app.branches.first(where: { $0.id == id }) {
+                    BranchDetail(branch: branch)
+                }
+            }
         }
     }
 
     private var map: some View {
         ZStack(alignment: .top) {
-            Map(position: $camera) {
-                ForEach(app.branches.filter(\.hasPoint)) { branch in
+            Map(position: $camera, selection: $picked) {
+                ForEach(shown.filter(\.hasPoint)) { branch in
                     Marker(branch.name, coordinate: branch.coordinate)
                         .tint(Theme.navy)
+                        .tag(branch.id)
                 }
             }
             .ignoresSafeArea(edges: .top)
@@ -98,7 +105,7 @@ struct BranchesView: View {
                             }
                             if !branch.hours.isEmpty {
                                 Text(branch.hours)
-                                    .appFont(size: 12, weight: .heavy)
+                                    .appFont(size: 13, weight: .heavy)
                                     .foregroundStyle(Theme.ink)
                                     .padding(.horizontal, 10)
                                     .frame(height: 26)
@@ -215,11 +222,12 @@ struct BranchDetail: View {
     private func openMaps() {
         let lat = branch.coordinate.latitude
         let lng = branch.coordinate.longitude
+        // Offer every installed map app; Apple Maps is always there, so checking it first hid Google Maps and Waze.
+        var options = otherMaps(lat: lat, lng: lng)
         if let apple = URL(string: "maps://?daddr=\(lat),\(lng)"), UIApplication.shared.canOpenURL(apple) {
-            UIApplication.shared.open(apple)
-            return
+            options.removeAll { $0.id == "web" }
+            options.insert(MapLink(id: "apple", title: "Apple Maps", url: apple), at: 0)
         }
-        let options = otherMaps(lat: lat, lng: lng)
         if options.count == 1, let only = options.first {
             UIApplication.shared.open(only.url)
             return

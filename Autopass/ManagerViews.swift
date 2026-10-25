@@ -36,6 +36,7 @@ struct ScannerScreen: View {
     @State private var error = ""
     @State private var notice = ""
     @State private var busy = false
+    @State private var approved = false
     @State private var generation = 0
 
     var body: some View {
@@ -55,13 +56,25 @@ struct ScannerScreen: View {
                 VStack {
                     Spacer()
                     if !error.isEmpty {
-                        Text(error)
-                            .appFont(size: 14, weight: .semibold)
-                            .foregroundStyle(.white)
-                            .padding(12)
-                            .background(Theme.danger)
-                            .clipShape(RoundedRectangle(cornerRadius: 12))
-                            .padding(.bottom, Theme.Space.tabClearance)
+                        VStack(spacing: Theme.Space.s12) {
+                            Text(error)
+                                .appFont(size: 15, weight: .semibold)
+                                .foregroundStyle(.white)
+                                .multilineTextAlignment(.center)
+                            // The camera stays stopped after a failed code, so the same QR is not re-read in a loop.
+                            Button(app.text(.rescan)) { reset() }
+                                .buttonStyle(.plain)
+                                .appFont(.body, weight: .bold)
+                                .foregroundStyle(Theme.danger)
+                                .padding(.horizontal, Theme.Space.s16)
+                                .frame(minHeight: 44)
+                                .background(Color.white, in: Capsule())
+                        }
+                        .padding(Theme.Space.s16)
+                        .background(Theme.danger)
+                        .clipShape(RoundedRectangle(cornerRadius: 16))
+                        .padding(.horizontal, Theme.Space.screen)
+                        .padding(.bottom, Theme.Space.tabClearance)
                     }
                 }
             }
@@ -74,10 +87,12 @@ struct ScannerScreen: View {
                 .appFont(size: 28, weight: .heavy)
                 .foregroundStyle(Theme.ink)
             Text(hit.plate).appFont(size: 20, weight: .bold)
-            Text("\(app.text(.remaining)) \(max(0, hit.total - hit.used))/\(hit.total)")
+            Text("\(app.text(.remaining)) \(max(0, hit.total - hit.used - (approved ? 1 : 0)))/\(hit.total)")
             if !notice.isEmpty { Note(text: notice) }
             if !error.isEmpty { Note(text: error, bad: true) }
-            PrimaryButton(title: app.text(.approve), loading: busy) { Task { await approve(hit) } }
+            if !approved {
+                PrimaryButton(title: app.text(.approve), loading: busy) { Task { await approve(hit) } }
+            }
             Button(app.text(.rescan)) { reset() }
                 .buttonStyle(.plain)
                 .foregroundStyle(Theme.navy)
@@ -96,16 +111,17 @@ struct ScannerScreen: View {
             error = ""
         } catch {
             self.error = app.describe(error)
-            generation += 1
         }
     }
 
     private func approve(_ hit: ScanHit) async {
+        guard !busy, !approved else { return }
         busy = true
         defer { busy = false }
         do {
             try await app.approve(hit)
-            notice = app.text(.approve)
+            approved = true
+            notice = app.text(.approved)
             error = ""
         } catch {
             self.error = app.describe(error)
@@ -114,6 +130,7 @@ struct ScannerScreen: View {
 
     private func reset() {
         hit = nil
+        approved = false
         notice = ""
         error = ""
         generation += 1

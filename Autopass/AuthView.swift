@@ -119,7 +119,7 @@ struct AuthView: View {
                 .frame(width: 16, height: 16)
                 .accessibilityHidden(true)
             Text(title)
-                .appFont(size: 12, weight: .regular)
+                .appFont(size: 13, weight: .regular)
         }
         .foregroundStyle(Theme.mint)
         .accessibilityElement(children: .combine)
@@ -386,6 +386,7 @@ struct AuthView: View {
         if case APIError.network = thrown { return app.text(.network) }
         if case APIError.resetRequired = thrown { return app.text(.resetRequired) }
         guard step == .login else { return app.describe(thrown) }
+        if case APIError.conflict = thrown { return app.describe(thrown) }
         let raw = app.describe(thrown).lowercased()
         if raw.contains("6"), raw.contains("парол") || raw.contains("password") || raw.contains("პაროლ") {
             return app.text(.shortPassword)
@@ -419,7 +420,10 @@ struct AuthView: View {
     }
 
     private func groupedPhone(_ raw: String) -> String {
-        let digits = raw.filter(\.isNumber).prefix(9)
+        // Autofill and paste bring "+995 5xx…"; keep only the 9 local digits.
+        var all = raw.filter(\.isNumber)
+        if all.count > 9, all.hasPrefix("995") { all.removeFirst(3) }
+        let digits = all.prefix(9)
         var parts: [String] = []
         var index = digits.startIndex
         for size in [3, 2, 2, 2] {

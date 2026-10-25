@@ -3,18 +3,13 @@ import SwiftUI
 struct HomeView: View {
     @Environment(AppModel.self) private var app
     @State private var error = ""
-    @State private var carIndex = 0
     @State private var loaded = false
 
-    private var car: Car? {
-        guard app.cars.indices.contains(carIndex) else { return app.cars.first }
-        return app.cars[carIndex]
-    }
+    private var car: Car? { app.selectedCar }
 
     private var plan: PackagePlan? {
         guard let plate = car?.plate, !plate.isEmpty else { return nil }
-        guard let pass = app.passes.first(where: { $0.plate == plate }) else { return nil }
-        return PackagePlan(pass: pass)
+        return app.bestPass(plate: plate).map(PackagePlan.init)
     }
 
     var body: some View {
@@ -29,11 +24,7 @@ struct HomeView: View {
                 selectedCarID: car?.id,
                 branchName: app.branches.first?.name,
                 branchAddress: app.branches.first?.address,
-                onSelectCar: { id in
-                    if let index = app.cars.firstIndex(where: { $0.id == id }) {
-                        carIndex = index
-                    }
-                },
+                onSelectCar: { id in app.selectedCarID = id },
                 onQR: { app.tab = 2 },
                 onBranches: { app.tab = 1 },
                 isLoaded: loaded
@@ -233,7 +224,7 @@ struct HomeScreen: View {
             PlanNotice(
                 tone: .warning,
                 title: "ყველა რეცხვა გამოიყენე",
-                message: "\(plan.total)-დან \(plan.total) რეცხვა ამოიწურა. ახალი პაკეტი არ დაგელოდება \(spokenDate(plan.end))-მდე."
+                message: "\(plan.total)-დან \(plan.total) რეცხვა გამოყენებულია. პაკეტი \(spokenDate(plan.end))-მდე მოქმედებს, მაგრამ QR კოდი აღარ იმუშავებს. რეცხვისთვის შეარჩიე ახალი პაკეტი."
             )
         }
     }

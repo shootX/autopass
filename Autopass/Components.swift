@@ -685,7 +685,8 @@ final class CheckoutController: UIViewController, WKNavigationDelegate, WKUIDele
 
         let close = UIButton(type: .system)
         close.setImage(UIImage(systemName: "xmark"), for: .normal)
-        close.tintColor = UIColor(red: 19 / 255, green: 58 / 255, blue: 107 / 255, alpha: 1)
+        close.tintColor = UIColor(Theme.navy)
+        close.accessibilityLabel = Copy.text(UserDefaults.standard.string(forKey: "autopass.lang") ?? "ka", .cancel)
         close.translatesAutoresizingMaskIntoConstraints = false
         close.addAction(UIAction { [weak self] _ in self?.finish() }, for: .touchUpInside)
         view.addSubview(close)
@@ -723,7 +724,11 @@ final class CheckoutController: UIViewController, WKNavigationDelegate, WKUIDele
             decisionHandler(.allow)
             return
         }
+        // Bank apps, 3-D Secure and tel: links use their own schemes; hand them to iOS instead of dropping them.
         decisionHandler(.cancel)
+        if !scheme.isEmpty, scheme != "javascript", scheme != "file", scheme != "data" {
+            UIApplication.shared.open(url)
+        }
     }
 
     func webView(

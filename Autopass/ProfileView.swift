@@ -167,7 +167,7 @@ struct ProfileView: View {
             defer { busy = false }
             do {
                 try await app.saveProfile(name: name.trimmingCharacters(in: .whitespaces), surname: surname.trimmingCharacters(in: .whitespaces), sex: sex)
-                notice = app.text(.save)
+                notice = app.text(.saved)
                 error = ""
             } catch {
                 self.error = app.describe(error)

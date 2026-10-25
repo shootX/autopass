@@ -15,6 +15,8 @@ struct PackagesView: View {
     @State private var qrCaptured = UIScreen.main.isCaptured
     @State private var showQR = false
     @State private var checkout: CheckoutPage?
+    @State private var removing: Int?
+    @State private var notice = ""
 
     private var offer: CatalogOffer? { app.offers.first { $0.id == offerID } }
 
@@ -24,6 +26,7 @@ struct PackagesView: View {
                     .appFont(size: 30, weight: .heavy)
                     .foregroundStyle(Theme.ink)
                 if !error.isEmpty { Note(text: error, bad: true) }
+                if !notice.isEmpty { Note(text: notice) }
                 if app.passes.isEmpty { Note(text: app.text(.empty)) }
                 ForEach(app.passes) { pass in
                     Card {
@@ -38,9 +41,11 @@ struct PackagesView: View {
                                 .appFont(size: 15, weight: .bold)
                                 .foregroundStyle(Theme.navy)
                             Spacer()
-                            Button(app.text(.remove)) { Task { await remove(pass.id) } }
+                            Button(app.text(.remove)) { removing = pass.id }
                                 .buttonStyle(.plain)
+                                .appFont(size: 15)
                                 .foregroundStyle(Theme.danger)
+                                .frame(minHeight: 44)
                         }
                     }
                 }
@@ -50,7 +55,7 @@ struct PackagesView: View {
                 } else {
                     chips(app.cars.map { ($0.id, $0.plate) }, selected: carID) { carID = $0 }
                     chips(app.offers.map { ($0.id, "\($0.washes) \(app.text(.washes))") }, selected: offerID) { offerID = $0 }
-                    chips((offer?.prices ?? []).map { ($0.id, "\($0.month) \(app.text(.month)) · \(Int($0.price))") }, selected: priceID) { priceID = $0 }
+                    chips((offer?.prices ?? []).map { ($0.id, "\($0.month) \(app.text(.month)) · \(lariLabel($0.price))") }, selected: priceID) { priceID = $0 }
                     Toggle(app.text(.renewal), isOn: $renewal).tint(Theme.navy)
                     PrimaryButton(title: app.text(.buy), loading: busy, action: buy)
                 }
@@ -60,14 +65,34 @@ struct PackagesView: View {
             .task { await prepare() }
             .onChange(of: carID) { _, id in
                 guard let id else { return }
-                Task { error = await app.loadOffers(carID: id) ?? "" ; offerID = app.offers.first?.id }
+                Task {
+                    let failure = await app.loadOffers(carID: id) ?? ""
+                    // A newer car pick wins; drop this answer if the user moved on.
+                    guard carID == id else { return }
+                    error = failure
+                    offerID = app.offers.first?.id
+                }
             }
             .onChange(of: offerID) { _, _ in priceID = offer?.prices.first?.id }
             .sheet(isPresented: $showQR) { qrSheet }
+            .confirmationDialog(
+                app.text(.removePassConfirm),
+                isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+                titleVisibility: .visible
+            ) {
+                Button(app.text(.remove), role: .destructive) {
+                    if let id = removing { Task { await remove(id) } }
+                    removing = nil
+                }
+                Button(app.text(.cancel), role: .cancel) { removing = nil }
+            }
             .fullScreenCover(item: $checkout) { page in
                 InAppCheckout(url: page.url) {
                     checkout = nil
-                    Task { _ = await app.loadPasses() }
+                    Task {
+                        error = await app.loadPasses() ?? ""
+                        notice = error.isEmpty ? app.text(.paymentClosed) : ""
+                    }
                 }
                 .ignoresSafeArea()
             }
