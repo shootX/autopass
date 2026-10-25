@@ -4,34 +4,113 @@ import UIKit
 
 struct ManagerAgendaView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.appLanguage) private var lang
     @State private var error = ""
+    @State private var day: String?
+
+    private var w: Words { Words(lang: lang) }
+    private var days: [String] { Array(Set(app.agenda.map(\.date))).sorted() }
+    private var shownDay: String? { day.flatMap { days.contains($0) ? $0 : nil } ?? days.first }
+    private var visits: [Visit] {
+        app.agenda.filter { $0.date == shownDay }.sorted { $0.time < $1.time }
+    }
 
     var body: some View {
         NavigationStack {
             Screen {
+                Text(app.text(.agenda))
+                    .textLargeTitle()
+                    .foregroundStyle(Theme.ink)
+                    .padding(.top, Theme.Space.s16)
                 if !error.isEmpty { Note(text: error, bad: true) }
-                if app.agenda.isEmpty, error.isEmpty { Note(text: app.text(.empty)) }
-                ForEach(app.agenda) { visit in
-                    Card {
-                        Text("\(dayLabel(visit.date))  \(visit.time)")
-                            .appFont(size: 17, weight: .bold)
-                        if !visit.person.isEmpty { Text(visit.person) }
-                        if !visit.plate.isEmpty { Text(visit.plate).foregroundStyle(Theme.muted) }
-                        if !visit.service.isEmpty { Text(visit.service).foregroundStyle(Theme.muted) }
-                        Text(app.statusText(visit.status)).foregroundStyle(Theme.navy)
+                if app.agenda.isEmpty, error.isEmpty {
+                    EmptyState(icon: "calendar", title: app.text(.empty))
+                        .padding(.top, Theme.Space.s28)
+                } else {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: Theme.Space.s8) {
+                            ForEach(days, id: \.self) { item in
+                                Chip(title: "\(dayTitle(item)) · \(app.agenda.filter { $0.date == item }.count)", selected: item == shownDay) {
+                                    day = item
+                                }
+                            }
+                        }
+                        .padding(.vertical, Theme.Space.s4)
+                    }
+                    ListGroup {
+                        ForEach(Array(visits.enumerated()), id: \.element.id) { index, visit in
+                            row(visit, divider: index < visits.count - 1)
+                        }
                     }
                 }
             }
-            .navigationTitle(app.text(.agenda))
-            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(.hidden, for: .navigationBar)
             .refreshable { error = await app.loadAgenda() ?? "" }
             .task { error = await app.loadAgenda() ?? "" }
         }
+    }
+
+    private func row(_ visit: Visit, divider: Bool) -> some View {
+        HStack(alignment: .center, spacing: Theme.Space.s12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text([visit.time, displayPlate(visit.plate)].filter { !$0.isEmpty }.joined(separator: " · "))
+                    .textBodyStrong()
+                    .foregroundStyle(Theme.ink)
+                let detail = [visit.person, visit.service].filter { !$0.isEmpty }.joined(separator: " · ")
+                if !detail.isEmpty {
+                    Text(detail)
+                        .textSecondary()
+                        .foregroundStyle(Theme.ink2)
+                }
+            }
+            Spacer(minLength: Theme.Space.s8)
+            Tag(text: app.statusText(visit.status), kind: statusKind(visit.status))
+        }
+        .padding(.horizontal, Theme.Space.s16)
+        .padding(.vertical, Theme.Space.s12)
+        .frame(minHeight: Theme.Space.row)
+        .overlay(alignment: .bottom) {
+            if divider {
+                Rectangle()
+                    .fill(Theme.hairline)
+                    .frame(height: 1)
+                    .padding(.horizontal, Theme.Space.s16)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func statusKind(_ code: Int) -> Tag.Kind {
+        switch code {
+        case 1: return .ok
+        case 2, 4: return .bad
+        case 3: return .neutral
+        case 5: return .accent
+        default: return .warn
+        }
+    }
+
+    private func dayTitle(_ raw: String) -> String {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        if raw == isoDay(today) { return w.today }
+        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: today), raw == isoDay(tomorrow) { return w.tomorrow }
+        return spokenDate(raw, lang: lang)
+    }
+
+    private func isoDay(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = .current
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: date)
     }
 }
 
 struct ScannerScreen: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.appLanguage) private var lang
     @State private var hit: ScanHit?
     @State private var error = ""
     @State private var notice = ""
@@ -39,12 +118,17 @@ struct ScannerScreen: View {
     @State private var approved = false
     @State private var generation = 0
 
+    private var w: Words { Words(lang: lang) }
+
     var body: some View {
         ZStack {
-            Theme.ink.ignoresSafeArea()
             if let hit {
                 result(hit)
+            } else if !error.isEmpty {
+                // The camera stays stopped after a failed code, so the same QR is not re-read in a loop.
+                failure
             } else {
+                Theme.ink.ignoresSafeArea()
                 ScannerPreview(denied: app.text(.cameraDenied), settings: app.text(.settings)) { code in
                     Task { await lookup(code) }
                 }
@@ -53,53 +137,80 @@ struct ScannerScreen: View {
                 RoundedRectangle(cornerRadius: 24)
                     .stroke(Theme.mint, lineWidth: 3)
                     .frame(width: 230, height: 230)
-                VStack {
-                    Spacer()
-                    if !error.isEmpty {
-                        VStack(spacing: Theme.Space.s12) {
-                            Text(error)
-                                .appFont(size: 15, weight: .semibold)
-                                .foregroundStyle(.white)
-                                .multilineTextAlignment(.center)
-                            // The camera stays stopped after a failed code, so the same QR is not re-read in a loop.
-                            Button(app.text(.rescan)) { reset() }
-                                .buttonStyle(.plain)
-                                .appFont(.body, weight: .bold)
-                                .foregroundStyle(Theme.danger)
-                                .padding(.horizontal, Theme.Space.s16)
-                                .frame(minHeight: 44)
-                                .background(Color.white, in: Capsule())
-                        }
-                        .padding(Theme.Space.s16)
-                        .background(Theme.danger)
-                        .clipShape(RoundedRectangle(cornerRadius: 16))
-                        .padding(.horizontal, Theme.Space.screen)
-                        .padding(.bottom, Theme.Space.tabClearance)
-                    }
-                }
+                    .accessibilityHidden(true)
             }
         }
     }
 
-    private func result(_ hit: ScanHit) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(hit.person.isEmpty ? app.text(.scan) : hit.person)
-                .appFont(size: 28, weight: .heavy)
+    private var failure: some View {
+        VStack(spacing: Theme.Space.s12) {
+            Spacer()
+            Image(systemName: "xmark")
+                .appFont(size: 40, weight: .semibold)
+                .foregroundStyle(Theme.danger)
+                .frame(width: 96, height: 96)
+                .background(Theme.dangerTint, in: Circle())
+                .accessibilityHidden(true)
+            Text(w.qrFailed)
+                .textHero()
                 .foregroundStyle(Theme.ink)
-            Text(hit.plate).appFont(size: 20, weight: .bold)
-            Text("\(app.text(.remaining)) \(max(0, hit.total - hit.used - (approved ? 1 : 0)))/\(hit.total)")
-            if !notice.isEmpty { Note(text: notice) }
-            if !error.isEmpty { Note(text: error, bad: true) }
-            if !approved {
-                PrimaryButton(title: app.text(.approve), loading: busy) { Task { await approve(hit) } }
-            }
-            Button(app.text(.rescan)) { reset() }
-                .buttonStyle(.plain)
-                .foregroundStyle(Theme.navy)
+                .multilineTextAlignment(.center)
+                .padding(.top, Theme.Space.s8)
+            Text(error)
+                .appFont(.callout)
+                .foregroundStyle(Theme.ink2)
+                .multilineTextAlignment(.center)
+            PrimaryButton(title: app.text(.rescan), action: reset)
+                .padding(.top, Theme.Space.s22)
+            Spacer()
         }
-        .padding(22)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Theme.foam)
+        .padding(.horizontal, Theme.Space.screen)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Theme.background)
+    }
+
+    private func result(_ hit: ScanHit) -> some View {
+        let left = max(0, hit.total - hit.used - (approved ? 1 : 0))
+        return ScrollView {
+            VStack(spacing: Theme.Space.s16) {
+                if !hit.person.isEmpty {
+                    Text(hit.person)
+                        .textSecondary()
+                        .foregroundStyle(Theme.ink2)
+                }
+                if !hit.plate.isEmpty {
+                    PlateView(plate: displayPlate(hit.plate), large: true)
+                }
+                SegmentedRing(
+                    left: left,
+                    total: max(hit.total, 1),
+                    size: 180,
+                    lineWidth: 16,
+                    remainingColor: Theme.navy,
+                    usedColor: Theme.ringTrack,
+                    labelColor: Theme.ink,
+                    captionColor: Theme.muted
+                )
+                .padding(.vertical, Theme.Space.s8)
+                Text(approved ? w.washesLeftOf(left, hit.total) : "\(w.washesLeftOf(left, hit.total)) · \(w.afterApproval(max(0, left - 1)))")
+                    .textBodyStrong()
+                    .foregroundStyle(Theme.ink)
+                    .multilineTextAlignment(.center)
+                if !notice.isEmpty {
+                    Tag(text: notice, kind: .ok)
+                }
+                if !error.isEmpty { Note(text: error, bad: true) }
+                if !approved, left > 0 {
+                    PrimaryButton(title: app.text(.approve), icon: "checkmark", loading: busy) { Task { await approve(hit) } }
+                        .padding(.top, Theme.Space.s8)
+                }
+                TextButton(title: app.text(.rescan), action: reset)
+            }
+            .padding(.horizontal, Theme.Space.screen)
+            .padding(.top, Theme.Space.s28)
+            .frame(maxWidth: .infinity)
+        }
+        .background(Theme.background)
     }
 
     private func lookup(_ code: String) async {

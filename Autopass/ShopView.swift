@@ -1,12 +1,6 @@
 import SwiftUI
 import UIKit
 
-private enum ShopColor {
-    static let gold = Color(red: 247 / 255, green: 178 / 255, blue: 51 / 255)
-    static let link = Theme.navy
-    static let dot = Color(red: 197 / 255, green: 208 / 255, blue: 200 / 255)
-}
-
 private enum ShopLink: Hashable {
     case catalog(String)
     case offer(Int, String)
@@ -66,7 +60,7 @@ struct ShopView: View {
             CoinMark(size: 32)
             Text(app.text(.balance))
                 .appFont(size: 16)
-                .foregroundStyle(ShopColor.gold)
+                .foregroundStyle(Theme.onNavyMuted)
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
                 Text(shopAmount(app.user?.spendable ?? 0))
@@ -74,13 +68,14 @@ struct ShopView: View {
                     .foregroundStyle(.white)
                 Text(app.text(.coins))
                     .appFont(size: 13)
-                    .foregroundStyle(ShopColor.gold)
+                    .foregroundStyle(Theme.onNavyMuted)
             }
         }
         .padding(16)
-        .background(Theme.navy)
-        .clipShape(RoundedRectangle(cornerRadius: 16))
-        .shadow(color: Theme.navy.opacity(0.12), radius: 8, y: 2)
+        .background {
+            HeroBackground().clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card))
+        }
+        .floating()
     }
 
     private var categories: some View {
@@ -115,9 +110,10 @@ struct ShopView: View {
             .padding(.trailing, 12)
             .padding(.vertical, 16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.white)
-            .clipShape(RoundedRectangle(cornerRadius: 16))
-            .shadow(color: Theme.navy.opacity(0.08), radius: 8, y: 1)
+            .background(Theme.surface)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card))
+            .hairline(Theme.Radius.card)
+            .sh1()
         }
         .buttonStyle(.plain)
     }
@@ -210,7 +206,7 @@ struct ShopView: View {
                     Image(systemName: "chevron.right")
                         .appFont(size: 13, weight: .bold)
                 }
-                .foregroundStyle(ShopColor.link)
+                .foregroundStyle(Theme.navy)
             }
             .buttonStyle(.plain)
         }
@@ -357,7 +353,7 @@ private struct ShopDetailView: View {
                     CoinMark(size: 16)
                     Text(shopAmount(app.user?.spendable ?? 0))
                         .appFont(size: 14, weight: .semibold)
-                        .foregroundStyle(ShopColor.gold)
+                        .foregroundStyle(.white)
                 }
                 .padding(.leading, 4)
                 .padding(.trailing, 8)
@@ -393,9 +389,10 @@ private struct ShopDetailView: View {
             }
         }
         .padding(16)
-        .background(Color.white)
-        .clipShape(RoundedRectangle(cornerRadius: 16))
-        .shadow(color: .black.opacity(0.06), radius: 8, y: 2)
+        .background(Theme.surface)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card))
+        .hairline(Theme.Radius.card)
+        .sh1()
         .padding(.horizontal, 16)
     }
 
@@ -484,20 +481,11 @@ private struct ShopDetailView: View {
         if item.left < 1 {
             Note(text: app.text(.limitReached), bad: true).padding(.horizontal, 16)
         } else {
-            Button {
+            PrimaryButton(title: item.kind == "ticket" ? app.text(.join) : app.text(.buy)) {
                 qty = 1
                 error = ""
                 buying = true
-            } label: {
-                Text(item.kind == "ticket" ? app.text(.join) : app.text(.buy))
-                    .appFont(size: 16, weight: .semibold)
-                    .foregroundStyle(ShopColor.gold)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 48)
-                    .background(Theme.navy)
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
             }
-            .buttonStyle(.plain)
             .padding(.horizontal, 16)
         }
     }
@@ -542,21 +530,11 @@ private struct ShopDetailView: View {
             balanceLine(app.text(.newBalance), next, emphasize: true)
             if next < 0 { Note(text: app.text(.notEnough), bad: true) }
             if !error.isEmpty { Note(text: error, bad: true) }
-            Button {
+            PrimaryButton(title: app.text(.take), loading: busy) {
                 Task { await buy(item) }
-            } label: {
-                ZStack {
-                    if busy { ProgressView().tint(ShopColor.gold) }
-                    else { Text(app.text(.take)).appFont(size: 16, weight: .semibold) }
-                }
-                .foregroundStyle(ShopColor.gold)
-                .frame(maxWidth: .infinity)
-                .frame(height: 48)
-                .background(Theme.navy)
-                .clipShape(RoundedRectangle(cornerRadius: 16))
             }
-            .buttonStyle(.plain)
-            .disabled(busy || next < 0)
+            .disabled(next < 0)
+            .opacity(next < 0 ? 0.5 : 1)
         }
         .padding(20)
         .presentationDetents([.medium, .large])
@@ -662,7 +640,7 @@ private struct ShopOfferCard: View {
                             if ownedQty != nil {
                                 Image(systemName: "ticket.fill")
                                     .appFont(size: 12, weight: .bold)
-                                    .foregroundStyle(ShopColor.gold)
+                                    .foregroundStyle(Theme.champagne)
                             } else {
                                 CoinMark(size: 16)
                             }
@@ -677,9 +655,10 @@ private struct ShopOfferCard: View {
             .padding(.top, 10)
             .padding(.bottom, 12)
         }
-        .background(Color.white)
-        .clipShape(RoundedRectangle(cornerRadius: 16))
-        .shadow(color: .black.opacity(0.08), radius: 4, y: 2)
+        .background(Theme.surface)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card))
+        .hairline(Theme.Radius.card)
+        .sh1()
     }
 
     private var badge: String {
@@ -763,7 +742,7 @@ private struct ShopRail<Item: Identifiable, Card: View>: View where Item.ID: Has
                 HStack(spacing: 6) {
                     ForEach(pages.indices, id: \.self) { index in
                         Capsule()
-                            .fill(index == (page ?? 0) ? Theme.navy : ShopColor.dot)
+                            .fill(index == (page ?? 0) ? Theme.navy : Theme.ringTrack)
                             .frame(width: index == (page ?? 0) ? 16 : 6, height: 6)
                     }
                 }
@@ -818,9 +797,10 @@ private struct ShopMoreLabel: View {
         }
         .frame(maxWidth: .infinity)
         .frame(minHeight: 52)
-        .background(Color.white)
-        .clipShape(RoundedRectangle(cornerRadius: 16))
-        .shadow(color: .black.opacity(0.08), radius: 4, y: 2)
+        .background(Theme.surface)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card))
+        .hairline(Theme.Radius.card)
+        .sh1()
     }
 }
 

@@ -4,6 +4,7 @@ import UIKit
 
 struct BranchesView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.appLanguage) private var lang
     @State private var query = ""
     @State private var error = ""
     @State private var showList = false
@@ -12,6 +13,8 @@ struct BranchesView: View {
         center: CLLocationCoordinate2D(latitude: 41.7151, longitude: 44.8271),
         span: MKCoordinateSpan(latitudeDelta: 0.45, longitudeDelta: 0.45)
     ))
+
+    private var w: Words { Words(lang: lang) }
 
     private var shown: [Branch] {
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).localizedLowercase
@@ -23,14 +26,23 @@ struct BranchesView: View {
 
     var body: some View {
         NavigationStack {
-            Group {
-                if showList {
-                    list
-                } else {
-                    map
+            Screen {
+                Text(w.branchesTitle)
+                    .textLargeTitle()
+                    .foregroundStyle(Theme.ink)
+                    .padding(.top, Theme.Space.s16)
+                searchField
+                modeSwitch
+                if !error.isEmpty { Note(text: error, bad: true) }
+                if !showList { map }
+                if shown.isEmpty, error.isEmpty {
+                    Note(text: app.text(.empty))
+                }
+                ForEach(shown) { branch in
+                    Button { picked = branch.id } label: { BranchRow(branch: branch) }
+                        .buttonStyle(.plain)
                 }
             }
-            .background(Theme.foam)
             .toolbar(.hidden, for: .navigationBar)
             .task { error = await app.loadBranches() ?? "" }
             .onChange(of: app.branches.count) { _, _ in focus() }
@@ -42,90 +54,33 @@ struct BranchesView: View {
         }
     }
 
-    private var map: some View {
-        ZStack(alignment: .top) {
-            Map(position: $camera, selection: $picked) {
-                ForEach(shown.filter(\.hasPoint)) { branch in
-                    Marker(branch.name, coordinate: branch.coordinate)
-                        .tint(Theme.navy)
-                        .tag(branch.id)
-                }
-            }
-            .ignoresSafeArea(edges: .top)
-            VStack(spacing: 10) {
-                HStack(spacing: 8) {
-                    HStack(spacing: 10) {
-                        Image(systemName: "magnifyingglass")
-                            .foregroundStyle(Theme.muted)
-                        TextField(app.text(.search), text: $query)
-                    }
-                    .padding(.horizontal, 16)
-                    .frame(height: 52)
-                    .background(Color.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
-                    .shadow(color: Theme.ink.opacity(0.12), radius: 12, y: 6)
-                    modeSwitch
-                }
-                if !error.isEmpty { Note(text: error, bad: true) }
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 12)
+    private var searchField: some View {
+        HStack(spacing: Theme.Space.s10) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(Theme.ink2)
+                .accessibilityHidden(true)
+            TextField(app.text(.search), text: $query)
+                .appFont(.body)
+                .autocorrectionDisabled()
         }
+        .padding(.horizontal, Theme.Space.s16)
+        .frame(height: Theme.Space.button)
+        .background(Theme.fieldFill, in: RoundedRectangle(cornerRadius: Theme.Radius.field))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.field).strokeBorder(Theme.fieldStroke, lineWidth: 1))
     }
 
-    private var list: some View {
-        Screen {
-            Text(app.text(.branches))
-                .appFont(size: 30, weight: .heavy)
-                .foregroundStyle(Theme.ink)
-            HStack(spacing: 10) {
-                Image(systemName: "magnifyingglass").foregroundStyle(Theme.muted)
-                TextField(app.text(.search), text: $query)
-            }
-            .padding(.horizontal, 16)
-            .frame(height: 52)
-            .background(Theme.field)
-            .clipShape(RoundedRectangle(cornerRadius: 16))
-            modeSwitch
-            if !error.isEmpty { Note(text: error, bad: true) }
-            if shown.isEmpty, error.isEmpty { Note(text: app.text(.empty)) }
-            ForEach(shown) { branch in
-                NavigationLink {
-                    BranchDetail(branch: branch)
-                } label: {
-                    HStack(spacing: 12) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(branch.name)
-                                .appFont(size: 16, weight: .heavy)
-                                .foregroundStyle(Theme.ink)
-                            if !branch.address.isEmpty {
-                                Text(branch.address)
-                                    .appFont(size: 13, weight: .semibold)
-                                    .foregroundStyle(Theme.muted)
-                            }
-                            if !branch.hours.isEmpty {
-                                Text(branch.hours)
-                                    .appFont(size: 13, weight: .heavy)
-                                    .foregroundStyle(Theme.ink)
-                                    .padding(.horizontal, 10)
-                                    .frame(height: 26)
-                                    .background(branch.hours == "24/7" ? Theme.sageTint : Theme.field)
-                                    .clipShape(Capsule())
-                            }
-                        }
-                        Spacer(minLength: 0)
-                        Image(systemName: "chevron.right")
-                            .foregroundStyle(Theme.muted)
-                    }
-                    .padding(12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 22))
-                    .overlay(RoundedRectangle(cornerRadius: 22).stroke(Theme.line, lineWidth: 1))
-                }
-                .buttonStyle(.plain)
+    private var map: some View {
+        Map(position: $camera, selection: $picked) {
+            ForEach(shown.filter(\.hasPoint)) { branch in
+                Marker(branch.name, systemImage: "drop.fill", coordinate: branch.coordinate)
+                    .tint(Theme.navy)
+                    .tag(branch.id)
             }
         }
+        .frame(height: 300)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card).strokeBorder(Theme.hairline, lineWidth: 1))
+        .sh1()
     }
 
     private var modeSwitch: some View {
@@ -133,24 +88,26 @@ struct BranchesView: View {
             modeButton(app.text(.branches), on: !showList) { showList = false }
             modeButton(app.text(.list), on: showList) { showList = true }
         }
-        .padding(4)
-        .frame(maxWidth: showList ? .infinity : 168)
-        .frame(height: 44)
-        .background(showList ? Theme.field : Color.white)
-        .clipShape(RoundedRectangle(cornerRadius: 14))
-        .shadow(color: showList ? .clear : Theme.ink.opacity(0.12), radius: 10, y: 4)
+        .padding(Theme.Space.s4)
+        .frame(height: 48)
+        .background(Theme.neutralFill, in: Capsule())
     }
 
     private func modeButton(_ title: String, on: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .appFont(size: 14, weight: .bold)
-                .foregroundStyle(on ? Color.white : Theme.muted)
+                .appFont(.subheadline, weight: .semibold)
+                .foregroundStyle(on ? Theme.ink : Theme.ink2)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(on ? Theme.ink : Color.clear)
-                .clipShape(RoundedRectangle(cornerRadius: 11))
+                .background {
+                    if on {
+                        Capsule().fill(Theme.surface).shadow(color: Theme.ink.opacity(0.08), radius: 4, y: 2)
+                    }
+                }
+                .contentShape(Capsule())
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 
     private func focus() {
@@ -162,6 +119,60 @@ struct BranchesView: View {
     }
 }
 
+private struct BranchRow: View {
+    let branch: Branch
+    @Environment(\.appLanguage) private var lang
+
+    var body: some View {
+        HStack(spacing: Theme.Space.s14) {
+            Image(systemName: "drop.fill")
+                .appFont(size: 26, weight: .regular)
+                .foregroundStyle(Theme.navy)
+                .frame(width: 64, height: 64)
+                .background(Theme.sageTint, in: RoundedRectangle(cornerRadius: Theme.Radius.field))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(branch.name)
+                    .textBodyStrong()
+                    .foregroundStyle(Theme.ink)
+                if !branch.address.isEmpty {
+                    Text(branch.address)
+                        .textSecondary()
+                        .foregroundStyle(Theme.muted)
+                }
+                if let open = branch.isOpen() {
+                    let state = open ? Words(lang: lang).openNow : Words(lang: lang).closedNow
+                    Text("\(state) · \(branch.hours)")
+                        .appFont(.subheadline, weight: .semibold)
+                        .foregroundStyle(open ? Theme.success : Theme.danger)
+                }
+            }
+            Spacer(minLength: Theme.Space.s8)
+            ChevronMark()
+        }
+        .padding(Theme.Space.s14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+        .accessibilityElement(children: .combine)
+    }
+}
+
+extension Branch {
+    /// Open right now by the branch's hours. Nil when the hours are unknown.
+    /// Handles hours that run past midnight, such as 20:00–02:00.
+    func isOpen(at date: Date = Date()) -> Bool? {
+        if hours == "24/7" { return true }
+        func minutes(_ raw: String) -> Int? {
+            let parts = clockLabel(raw).split(separator: ":").compactMap { Int($0) }
+            return parts.count == 2 ? parts[0] * 60 + parts[1] : nil
+        }
+        guard let start = minutes(workStart), let end = minutes(workEnd) else { return nil }
+        let now = Calendar.current.component(.hour, from: date) * 60 + Calendar.current.component(.minute, from: date)
+        if start <= end { return now >= start && now < end }
+        return now >= start || now < end
+    }
+}
+
 private struct MapLink: Identifiable {
     let id: String
     let title: String
@@ -170,39 +181,78 @@ private struct MapLink: Identifiable {
 
 struct BranchDetail: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.appLanguage) private var lang
     let branch: Branch
     @State private var mapChoices = false
     @State private var mapOptions: [MapLink] = []
 
+    private var w: Words { Words(lang: lang) }
+
     var body: some View {
         Screen {
-            Text(branch.name).appFont(size: 28, weight: .heavy).foregroundStyle(Theme.ink)
-            if !branch.address.isEmpty { Text(branch.address).foregroundStyle(Theme.muted) }
+            VStack(alignment: .leading, spacing: Theme.Space.s4) {
+                Text(branch.name)
+                    .textLargeTitle()
+                    .foregroundStyle(Theme.ink)
+                if !branch.address.isEmpty {
+                    Text(branch.address)
+                        .textSecondary()
+                        .foregroundStyle(Theme.ink2)
+                }
+            }
             if !branch.hours.isEmpty {
-                Text(branch.hours)
-                    .appFont(size: 13, weight: .heavy)
-                    .foregroundStyle(Theme.ink)
-                    .padding(.horizontal, 10)
-                    .frame(height: 26)
-                    .background(branch.hours == "24/7" ? Theme.sageTint : Theme.field)
-                    .clipShape(Capsule())
+                HStack(alignment: .center, spacing: Theme.Space.s12) {
+                    VStack(alignment: .leading, spacing: Theme.Space.s4) {
+                        Text(w.openingHours)
+                            .textSecondary()
+                            .foregroundStyle(Theme.ink2)
+                        Text(branch.hours)
+                            .textDisplay()
+                            .foregroundStyle(Theme.ink)
+                    }
+                    Spacer(minLength: Theme.Space.s8)
+                    if let open = branch.isOpen() {
+                        Tag(text: open ? w.openNow : w.closedNow, kind: open ? .ok : .bad)
+                    }
+                }
+                .padding(Theme.Space.s18)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .card()
             }
+            HStack(spacing: Theme.Space.s12) {
+                if branch.hasPoint {
+                    PrimaryButton(title: app.text(.openMaps), icon: "location.north", action: openMaps)
+                }
+                if let url = callURL {
+                    GhostButton(title: app.text(.call)) { UIApplication.shared.open(url) }
+                }
+            }
+            .padding(.top, Theme.Space.s4)
             if !branch.services.isEmpty {
-                Text(branch.services.map(\.name).joined(separator: ", "))
+                SectionHeader(title: w.services)
+                    .padding(.top, Theme.Space.s16)
+                WrapLayout {
+                    ForEach(branch.services) { service in
+                        Text(service.name)
+                            .appFont(.subheadline, weight: .semibold)
+                            .foregroundStyle(Theme.ink)
+                            .padding(.horizontal, Theme.Space.s16)
+                            .frame(height: Theme.Space.chip)
+                            .background(Theme.surface, in: Capsule())
+                            .overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 1))
+                            .sh1()
+                    }
+                }
+            }
+            if !branch.phone.isEmpty {
+                SectionHeader(title: app.text(.phone))
+                    .padding(.top, Theme.Space.s16)
+                Text(branch.phone)
+                    .textBodyStrong()
                     .foregroundStyle(Theme.ink)
-            }
-            if branch.hasPoint {
-                Button(app.text(.openMaps)) { openMaps() }
-                    .buttonStyle(.plain)
-                    .appFont(size: 16, weight: .bold)
-                    .foregroundStyle(Theme.navy)
-            }
-            if let url = callURL {
-                Link(app.text(.call), destination: url)
-                    .appFont(size: 16, weight: .bold)
+                    .textSelection(.enabled)
             }
         }
-        .navigationTitle(branch.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .confirmationDialog(app.text(.chooseMap), isPresented: $mapChoices, titleVisibility: .visible) {

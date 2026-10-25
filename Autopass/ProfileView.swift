@@ -1,100 +1,79 @@
 import SwiftUI
 
+private enum ProfileRoute: Hashable {
+    case cars, packages, points, edit
+}
+
 struct ProfileView: View {
     @Environment(AppModel.self) private var app
-    @State private var name = ""
-    @State private var surname = ""
-    @State private var sex = ""
+    @Environment(\.appLanguage) private var lang
+    @Environment(\.openURL) private var openURL
+    @State private var route: ProfileRoute?
     @State private var error = ""
-    @State private var notice = ""
-    @State private var busy = false
     @State private var confirmLogout = false
     @State private var confirmDelete = false
+    @State private var choosingLanguage = false
+
+    private var w: Words { Words(lang: lang) }
+    private var isManager: Bool { app.user?.isManager == true }
 
     var body: some View {
         NavigationStack {
             Screen {
-                HStack(spacing: 14) {
-                    Text(personInitials(app.user?.name ?? "", app.user?.surname ?? "", app.user?.phone ?? ""))
-                        .appFont(size: 19, weight: .heavy)
-                        .foregroundStyle(Theme.navy)
-                        .frame(width: 58, height: 58)
-                        .background(Theme.sageTint)
-                        .clipShape(Circle())
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(app.user?.displayName ?? "")
-                            .appFont(size: 20, weight: .heavy)
-                            .foregroundStyle(Theme.ink)
-                        if let phone = app.user?.phone, !phone.isEmpty {
-                            Text(phone)
-                                .appFont(size: 13, weight: .semibold)
-                                .foregroundStyle(Theme.muted)
+                header
+                if !error.isEmpty { Note(text: error, bad: true) }
+                if !isManager {
+                    ListGroup {
+                        ListRow(icon: "car", title: app.text(.cars), subtitle: w.carCount(app.cars.count), showsDivider: true) {
+                            route = .cars
+                        }
+                        ListRow(icon: "drop", title: app.text(.packages), subtitle: packageLine, showsDivider: true) {
+                            route = .packages
+                        }
+                        ListRow(icon: "star", title: app.text(.myPoints), subtitle: pointsLine) {
+                            route = .points
                         }
                     }
                 }
-                NavigationLink { PointsView() } label: {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(app.text(.points))
-                            .appFont(size: 13, weight: .semibold)
-                            .foregroundStyle(Theme.panelMuted)
-                        Text("\(app.user?.spendable ?? 0)")
-                            .appFont(size: 34, weight: .heavy)
-                            .foregroundStyle(.white)
+                SectionHeader(title: app.text(.settings))
+                    .padding(.top, Theme.Space.s16)
+                ListGroup {
+                    ListRow(icon: "person", title: w.personalData, subtitle: personLine, showsDivider: true) {
+                        route = .edit
                     }
-                    .padding(18)
-                    .frame(maxWidth: .infinity, minHeight: 120, alignment: .topLeading)
-                    .background(Theme.ink)
-                    .clipShape(RoundedRectangle(cornerRadius: 24))
-                    .overlay(alignment: .topTrailing) {
-                        Image(systemName: "star.fill")
-                            .appFont(size: 16, weight: .bold)
-                            .foregroundStyle(Theme.ink)
-                            .frame(width: 40, height: 40)
-                            .background(Theme.sageTint)
-                            .clipShape(RoundedRectangle(cornerRadius: 12))
-                            .padding(16)
+                    ListRow(icon: "globe", title: app.text(.language), trailing: Words.languageName(app.lang), showsDivider: true) {
+                        choosingLanguage = true
+                    }
+                    ListRow(icon: "lock", title: app.text(.privacy)) {
+                        if let url = URL(string: "https://wash.socialsave.cc/privacy") { openURL(url) }
                     }
                 }
-                .buttonStyle(.plain)
-                if !notice.isEmpty { Note(text: notice) }
-                if !error.isEmpty { Note(text: error, bad: true) }
-                if app.user?.isManager != true {
-                    VStack(spacing: 8) {
-                        NavigationLink { PointsView() } label: { menuRow(app.text(.myPoints), "star.fill", value: "\(app.user?.spendable ?? 0)") }
-                        NavigationLink { CarsView() } label: { menuRow(app.text(.cars), "car.fill", value: "\(app.cars.count)") }
-                        Button { app.tab = 3 } label: { menuRow(app.text(.shop), "bag.fill", value: "") }
-                            .buttonStyle(.plain)
-                        NavigationLink { PackagesView() } label: { menuRow(app.text(.packages), "ticket.fill", value: "\(app.passes.count)") }
+                ListGroup {
+                    ListRow(icon: "rectangle.portrait.and.arrow.right", title: app.text(.logout), showsChevron: false, showsDivider: true) {
+                        confirmLogout = true
+                    }
+                    ListRow(icon: "trash", title: app.text(.deleteAccount), subtitle: w.numberReleased, showsChevron: false, destructive: true) {
+                        confirmDelete = true
                     }
                 }
-                Text(app.text(.language)).appFont(size: 13, weight: .semibold).foregroundStyle(Theme.muted)
-                HStack(spacing: 8) {
-                    lang("ka", "ქართული")
-                    lang("en", "English")
-                    lang("ru", "Русский")
-                }
-                Entry(title: app.text(.name), text: $name)
-                Entry(title: app.text(.surname), text: $surname)
-                Text(app.text(.sex)).appFont(size: 13, weight: .semibold).foregroundStyle(Theme.muted)
-                HStack(spacing: 8) {
-                    sexButton(.male, "male")
-                    sexButton(.female, "female")
-                }
-                PrimaryButton(title: app.text(.save), loading: busy, action: save)
-                if let url = URL(string: "https://wash.socialsave.cc/privacy") {
-                    Link(app.text(.privacy), destination: url)
-                        .appFont(size: 16, weight: .bold)
-                }
-                Button(app.text(.logout)) { confirmLogout = true }
-                    .buttonStyle(.plain)
-                    .appFont(size: 16, weight: .bold)
-                    .foregroundStyle(Theme.navy)
-                Button(app.text(.deleteAccount)) { confirmDelete = true }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(Theme.danger)
+                .padding(.top, Theme.Space.s8)
             }
             .toolbar(.hidden, for: .navigationBar)
-            .onAppear(perform: fill)
+            .task { await load() }
+            .navigationDestination(item: $route) { route in
+                switch route {
+                case .cars: CarsView()
+                case .packages: PackagesView()
+                case .points: PointsView()
+                case .edit: ProfileEditView()
+                }
+            }
+            .confirmationDialog(app.text(.language), isPresented: $choosingLanguage, titleVisibility: .visible) {
+                ForEach(["ka", "en", "ru"], id: \.self) { code in
+                    Button(Words.languageName(code)) { app.setLang(code) }
+                }
+                Button(app.text(.cancel), role: .cancel) {}
+            }
             .confirmationDialog(app.text(.signOutTitle), isPresented: $confirmLogout, titleVisibility: .visible) {
                 Button(app.text(.logout), role: .destructive) { Task { await app.logout() } }
                 Button(app.text(.cancel), role: .cancel) {}
@@ -106,53 +85,95 @@ struct ProfileView: View {
         }
     }
 
-    private func menuRow(_ title: String, _ icon: String, value: String) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon)
-                .appFont(size: 16, weight: .bold)
-                .foregroundStyle(Theme.ink)
-                .frame(width: 42, height: 42)
-                .background(Color.white)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-            Text(title)
-                .appFont(size: 15, weight: .bold)
-                .foregroundStyle(Theme.ink)
-            Spacer()
-            if !value.isEmpty {
-                Text(value)
-                    .appFont(size: 13, weight: .semibold)
-                    .foregroundStyle(Theme.muted)
+    private var header: some View {
+        HStack(spacing: Theme.Space.s16) {
+            Text(personInitials(app.user?.name ?? "", app.user?.surname ?? "", app.user?.phone ?? ""))
+                .appFont(.title2, weight: .bold)
+                .foregroundStyle(.white)
+                .frame(width: 64, height: 64)
+                .background(Theme.navy, in: Circle())
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(app.user?.displayName ?? "")
+                    .appFont(.title2, weight: .bold)
+                    .foregroundStyle(Theme.ink)
+                if let phone = app.user?.phone, !phone.isEmpty {
+                    Text(spokenPhone(phone))
+                        .textSecondary()
+                        .foregroundStyle(Theme.ink2)
+                }
             }
-            Image(systemName: "chevron.right")
-                .foregroundStyle(Theme.muted)
         }
-        .padding(.leading, 8)
-        .padding(.trailing, 14)
-        .frame(height: 58)
-        .background(Theme.field)
-        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .padding(.top, Theme.Space.s16)
+        .padding(.bottom, Theme.Space.s8)
+        .accessibilityElement(children: .combine)
     }
 
-    private func sexButton(_ key: CopyKey, _ value: String) -> some View {
-        Button(app.text(key)) { sex = value }
-            .buttonStyle(.plain)
-            .appFont(size: 14, weight: .bold)
-            .padding(.horizontal, 14)
-            .frame(height: 40)
-            .foregroundStyle(Theme.ink)
-            .background(sex == value ? Theme.sageTint : Theme.field)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
+    private var packageLine: String {
+        guard let car = app.selectedCar, let pass = app.bestPass(plate: car.plate) else { return w.noPackage }
+        let plate = displayPlate(pass.plate)
+        let state = PackagePlan.ended(pass.end) ? app.text(.expired) : w.washesLeftOf(pass.left, pass.total)
+        return plate.isEmpty ? state : "\(plate) · \(state)"
     }
 
-    private func lang(_ code: String, _ title: String) -> some View {
-        Button(title) { app.setLang(code) }
-            .buttonStyle(.plain)
-            .appFont(size: 14, weight: .bold)
-            .padding(.horizontal, 12)
-            .frame(height: 40)
-            .foregroundStyle(Theme.ink)
-            .background(app.lang == code ? Theme.sageTint : Theme.field)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
+    private var pointsLine: String {
+        "\((app.user?.spendable ?? 0).formatted()) · \(app.text(.referrals))"
+    }
+
+    private var personLine: String {
+        let name = [app.user?.name ?? "", app.user?.surname ?? ""].filter { !$0.isEmpty }.joined(separator: " ")
+        let sex: String
+        switch app.user?.sex {
+        case "male": sex = app.text(.male)
+        case "female": sex = app.text(.female)
+        default: sex = ""
+        }
+        return [name, sex].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    private func load() async {
+        guard !isManager else { return }
+        if app.cars.isEmpty { _ = await app.loadCars() }
+        if app.passes.isEmpty { _ = await app.loadPasses() }
+    }
+
+    private func erase() async {
+        do { try await app.deleteAccount() } catch { self.error = app.describe(error) }
+    }
+}
+
+struct ProfileEditView: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.appLanguage) private var lang
+    @State private var name = ""
+    @State private var surname = ""
+    @State private var sex = ""
+    @State private var error = ""
+    @State private var notice = ""
+    @State private var busy = false
+
+    var body: some View {
+        Screen {
+            Entry(title: app.text(.name), text: $name)
+            Entry(title: app.text(.surname), text: $surname)
+            VStack(alignment: .leading, spacing: Theme.Space.s6) {
+                Text(app.text(.sex))
+                    .textBadge()
+                    .foregroundStyle(Theme.muted)
+                HStack(spacing: Theme.Space.s8) {
+                    Chip(title: app.text(.male), selected: sex == "male") { sex = "male" }
+                    Chip(title: app.text(.female), selected: sex == "female") { sex = "female" }
+                }
+            }
+            if !notice.isEmpty { Note(text: notice) }
+            if !error.isEmpty { Note(text: error, bad: true) }
+            PrimaryButton(title: app.text(.save), loading: busy, action: save)
+                .padding(.top, Theme.Space.s8)
+        }
+        .navigationTitle(Words(lang: lang).personalData)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
+        .onAppear(perform: fill)
     }
 
     private func fill() {
@@ -170,12 +191,9 @@ struct ProfileView: View {
                 notice = app.text(.saved)
                 error = ""
             } catch {
+                notice = ""
                 self.error = app.describe(error)
             }
         }
-    }
-
-    private func erase() async {
-        do { try await app.deleteAccount() } catch { self.error = app.describe(error) }
     }
 }

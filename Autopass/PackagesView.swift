@@ -19,88 +19,122 @@ struct PackagesView: View {
     @State private var notice = ""
 
     private var offer: CatalogOffer? { app.offers.first { $0.id == offerID } }
+    private var price: PriceOption? { offer?.prices.first { $0.id == priceID } }
+    private var w: Words { Words(lang: app.lang) }
 
     var body: some View {
         Screen {
-                Text(app.text(.packages))
-                    .appFont(size: 30, weight: .heavy)
+            VStack(alignment: .leading, spacing: Theme.Space.s4) {
+                Text(app.text(.pickPackage))
+                    .textLargeTitle()
                     .foregroundStyle(Theme.ink)
-                if !error.isEmpty { Note(text: error, bad: true) }
-                if !notice.isEmpty { Note(text: notice) }
-                if app.passes.isEmpty { Note(text: app.text(.empty)) }
+                Text(w.countAndPeriod)
+                    .textSecondary()
+                    .foregroundStyle(Theme.ink2)
+            }
+            if !error.isEmpty { Note(text: error, bad: true) }
+            if !notice.isEmpty { Note(text: notice) }
+            if !app.passes.isEmpty {
+                section(w.myPackages)
                 ForEach(app.passes) { pass in
-                    Card {
-                        Text(pass.plate.isEmpty ? app.text(.packages) : pass.plate)
-                            .appFont(size: 17, weight: .bold)
-                        Text(Words(lang: app.lang).washesLeftOf(pass.left, pass.total))
-                        Text("\(dayLabel(pass.start)) – \(dayLabel(pass.end))")
-                            .foregroundStyle(Theme.muted)
-                        HStack {
-                            Button(app.text(.showQR)) { Task { await openQR(pass.id) } }
-                                .buttonStyle(.plain)
-                                .appFont(size: 15, weight: .bold)
-                                .foregroundStyle(Theme.navy)
-                            Spacer()
-                            Button(app.text(.remove)) { removing = pass.id }
-                                .buttonStyle(.plain)
-                                .appFont(size: 15)
-                                .foregroundStyle(Theme.danger)
-                                .frame(minHeight: 44)
+                    passCard(pass)
+                }
+            }
+            if app.cars.isEmpty {
+                EmptyState(icon: "car", title: app.text(.noCars))
+                    .padding(.top, Theme.Space.s16)
+            } else {
+                section(app.text(.car))
+                WrapLayout {
+                    ForEach(app.cars) { car in
+                        Chip(title: displayPlate(car.plate), selected: car.id == carID) { carID = car.id }
+                    }
+                }
+                if !app.offers.isEmpty {
+                    section(w.washTitle)
+                    ForEach(app.offers) { item in
+                        optionCard(item)
+                    }
+                }
+                if let offer, !offer.prices.isEmpty {
+                    section(w.period)
+                    WrapLayout {
+                        ForEach(offer.prices) { item in
+                            Chip(title: "\(w.months(item.month)) · \(lariLabel(item.price))", selected: item.id == priceID) { priceID = item.id }
                         }
                     }
                 }
-                Text(app.text(.buy)).appFont(size: 18, weight: .heavy)
-                if app.cars.isEmpty {
-                    Note(text: app.text(.noCars))
-                } else {
-                    chips(app.cars.map { ($0.id, $0.plate) }, selected: carID) { carID = $0 }
-                    chips(app.offers.map { ($0.id, "\($0.washes) \(app.text(.washes))") }, selected: offerID) { offerID = $0 }
-                    chips((offer?.prices ?? []).map { ($0.id, "\($0.month) \(app.text(.month)) · \(lariLabel($0.price))") }, selected: priceID) { priceID = $0 }
-                    Toggle(app.text(.renewal), isOn: $renewal).tint(Theme.navy)
-                    PrimaryButton(title: app.text(.buy), loading: busy, action: buy)
-                }
-            }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar(.visible, for: .navigationBar)
-            .task { await prepare() }
-            .onChange(of: carID) { _, id in
-                guard let id else { return }
-                Task {
-                    let failure = await app.loadOffers(carID: id) ?? ""
-                    // A newer car pick wins; drop this answer if the user moved on.
-                    guard carID == id else { return }
-                    error = failure
-                    offerID = app.offers.first?.id
-                }
-            }
-            .onChange(of: offerID) { _, _ in priceID = offer?.prices.first?.id }
-            .sheet(isPresented: $showQR) { qrSheet }
-            .confirmationDialog(
-                app.text(.removePassConfirm),
-                isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
-                titleVisibility: .visible
-            ) {
-                Button(app.text(.remove), role: .destructive) {
-                    if let id = removing { Task { await remove(id) } }
-                    removing = nil
-                }
-                Button(app.text(.cancel), role: .cancel) { removing = nil }
-            }
-            .fullScreenCover(item: $checkout) { page in
-                InAppCheckout(url: page.url) {
-                    checkout = nil
-                    Task {
-                        error = await app.loadPasses() ?? ""
-                        notice = error.isEmpty ? app.text(.paymentClosed) : ""
+                Toggle(isOn: $renewal) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(app.text(.renewal))
+                            .textBodyStrong()
+                            .foregroundStyle(Theme.ink)
+                        Text(w.renewalHint)
+                            .textSecondary()
+                            .foregroundStyle(Theme.muted)
                     }
                 }
-                .ignoresSafeArea()
+                .tint(Theme.navy)
+                .padding(Theme.Space.s16)
+                .card(Theme.Radius.list)
+                .padding(.top, Theme.Space.s8)
             }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if !app.cars.isEmpty {
+                PrimaryButton(title: price.map { w.pay(lariLabel($0.price)) } ?? app.text(.buy), loading: busy, action: buy)
+                    .padding(.horizontal, Theme.Space.screen)
+                    .padding(.top, Theme.Space.s22)
+                    .padding(.bottom, Theme.Space.s8)
+                    .background(
+                        LinearGradient(colors: [Theme.background.opacity(0), Theme.background], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.35))
+                    )
+            }
+        }
+        .navigationTitle(app.text(.packages))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
+        .task { await prepare() }
+        .onChange(of: carID) { _, id in
+            guard let id else { return }
+            Task {
+                let failure = await app.loadOffers(carID: id) ?? ""
+                // A newer car pick wins; drop this answer if the user moved on.
+                guard carID == id else { return }
+                error = failure
+                offerID = app.offers.first?.id
+            }
+        }
+        .onChange(of: offerID) { _, _ in priceID = offer?.prices.first?.id }
+        .sheet(isPresented: $showQR) { qrSheet }
+        .confirmationDialog(
+            app.text(.removePassConfirm),
+            isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+            titleVisibility: .visible
+        ) {
+            Button(app.text(.remove), role: .destructive) {
+                if let id = removing { Task { await remove(id) } }
+                removing = nil
+            }
+            Button(app.text(.cancel), role: .cancel) { removing = nil }
+        }
+        .fullScreenCover(item: $checkout) { page in
+            InAppCheckout(url: page.url) {
+                checkout = nil
+                Task {
+                    error = await app.loadPasses() ?? ""
+                    notice = error.isEmpty ? app.text(.paymentClosed) : ""
+                }
+            }
+            .ignoresSafeArea()
+        }
     }
 
     private var qrSheet: some View {
         VStack(spacing: 16) {
-            Text(app.text(.showQR)).appFont(size: 20, weight: .bold)
+            Text(app.text(.showQR))
+                .textHero()
+                .foregroundStyle(Theme.ink)
             ShieldBox {
                 Group {
                     if qrCaptured {
@@ -120,11 +154,12 @@ struct PackagesView: View {
                 TimelineView(.periodic(from: .now, by: 1)) { tick in
                     let left = max(0, Int(qrExpires.timeIntervalSince(tick.date)))
                     Text(String(format: "%d:%02d", left / 60, left % 60))
-                        .appFont(size: 13, weight: .semibold)
+                        .textBadge()
+                        .monospacedDigit()
                         .foregroundStyle(Theme.muted)
                 }
             }
-            Button(app.text(.cancel)) { showQR = false }.foregroundStyle(Theme.navy)
+            TextButton(title: app.text(.cancel)) { showQR = false }
         }
         .padding(24)
         .presentationDetents([.medium])
@@ -187,21 +222,101 @@ struct PackagesView: View {
         do { try await app.removePass(id) } catch { self.error = app.describe(error) }
     }
 
-    private func chips(_ rows: [(Int, String)], selected: Int?, pick: @escaping (Int) -> Void) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(rows, id: \.0) { row in
-                    Button(row.1) { pick(row.0) }
-                        .buttonStyle(.plain)
-                        .appFont(size: 14, weight: .bold)
-                        .padding(.horizontal, 12)
-                        .frame(height: 40)
+    private func section(_ title: String) -> some View {
+        SectionHeader(title: title)
+            .padding(.top, Theme.Space.s16)
+    }
+
+    private func passCard(_ pass: WashPass) -> some View {
+        let ended = PackagePlan.ended(pass.end)
+        return VStack(alignment: .leading, spacing: Theme.Space.s12) {
+            HStack(alignment: .center, spacing: Theme.Space.s12) {
+                SegmentedRing(
+                    left: ended ? 0 : pass.left,
+                    total: max(pass.total, 1),
+                    size: 44,
+                    lineWidth: 5,
+                    gap: 3,
+                    remainingColor: Theme.navy,
+                    usedColor: Theme.ringTrack,
+                    showsLabel: false
+                )
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(w.washesLeftOf(ended ? 0 : pass.left, pass.total))
+                        .textBodyStrong()
                         .foregroundStyle(Theme.ink)
-                        .background(row.0 == selected ? Theme.sageTint : Theme.field)
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                    Text("\(spokenDate(pass.start, lang: app.lang)) – \(spokenDate(pass.end, lang: app.lang))")
+                        .textSecondary()
+                        .foregroundStyle(Theme.muted)
                 }
+                Spacer(minLength: Theme.Space.s8)
+                if !pass.plate.isEmpty { PlateView(plate: displayPlate(pass.plate)) }
+            }
+            if ended {
+                Tag(text: app.text(.expired), kind: .bad)
+            } else if pass.left == 0 {
+                Tag(text: w.usedUpTag, kind: .bad)
+            } else if pass.renewal {
+                Tag(text: app.text(.renewal), kind: .accent)
+            }
+            HStack {
+                if !ended, pass.left > 0 {
+                    TextButton(title: w.showQR) { Task { await openQR(pass.id) } }
+                }
+                Spacer()
+                TextButton(title: app.text(.remove), destructive: true) { removing = pass.id }
             }
         }
+        .padding(Theme.Space.s16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card(Theme.Radius.option)
+    }
+
+    private func optionCard(_ item: CatalogOffer) -> some View {
+        let selected = item.id == offerID
+        let from = item.prices.map(\.price).min()
+        return Button { offerID = item.id } label: {
+            HStack(spacing: Theme.Space.s14) {
+                SegmentedRing(
+                    left: item.washes,
+                    total: max(item.washes, 1),
+                    size: 44,
+                    lineWidth: 5,
+                    gap: 3,
+                    remainingColor: Theme.navy,
+                    showsLabel: false
+                )
+                .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(w.washes(item.washes))
+                        .textHero()
+                        .foregroundStyle(Theme.ink)
+                    if !item.carType.isEmpty {
+                        Text(item.carType)
+                            .textSecondary()
+                            .foregroundStyle(Theme.muted)
+                    }
+                }
+                Spacer(minLength: Theme.Space.s8)
+                if let from {
+                    Text(lariLabel(from))
+                        .textHero()
+                        .foregroundStyle(Theme.ink)
+                }
+            }
+            .padding(Theme.Space.s16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .card(Theme.Radius.option)
+            .overlay {
+                if selected {
+                    RoundedRectangle(cornerRadius: Theme.Radius.option)
+                        .strokeBorder(Theme.navy, lineWidth: 2)
+                }
+            }
+            .contentShape(RoundedRectangle(cornerRadius: Theme.Radius.option))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 

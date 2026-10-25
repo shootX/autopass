@@ -121,7 +121,7 @@ struct HomeScreen: View {
             }
         }
         .navigationDestination(isPresented: $addCar) {
-            CarsView()
+            CarAddView()
         }
     }
 
