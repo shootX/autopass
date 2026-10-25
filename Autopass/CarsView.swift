@@ -104,8 +104,8 @@ struct CarsView: View {
     private func carLine(_ car: Car) -> String {
         let active = app.bestPass(plate: car.plate).map { !PackagePlan.ended($0.end) && $0.left > 0 } ?? false
         let state = active ? app.text(.activePackage) : w.noCarPackage
-        guard let year = car.year else { return state }
-        return "\(year) · \(state)"
+        let about = [car.year.map(String.init) ?? "", car.generation].filter { !$0.isEmpty }
+        return (about + [state]).joined(separator: " · ")
     }
 
     private func remove(_ id: Int) async {
@@ -120,6 +120,8 @@ struct CarAddView: View {
     @State private var brand: CatalogRow?
     @State private var model: CatalogRow?
     @State private var year: CatalogRow?
+    @State private var generation: CatalogRow?
+    @State private var modification: CatalogRow?
     @State private var step: PickStep?
     @State private var rows: [CatalogRow] = []
     @State private var rowsError = ""
@@ -143,6 +145,19 @@ struct CarAddView: View {
             pick(.brand, value: brand?.name)
             pick(.model, value: model?.name)
             pick(.year, value: year?.name)
+            // Only the geoapi.ge catalog has generations; the local fallback stops at the year.
+            if model?.source == "carapi" {
+                pick(.generation, value: generation?.name)
+                pick(.modification, value: modification?.name)
+            }
+            if let photo = generation?.image {
+                AsyncImage(url: photo) { phase in
+                    phase.image?.resizable().scaledToFit()
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 140)
+                .accessibilityHidden(true)
+            }
             if !error.isEmpty { Note(text: error, bad: true) }
             PrimaryButton(title: app.text(.save), loading: busy, action: save)
                 .padding(.top, Theme.Space.s8)
@@ -155,7 +170,7 @@ struct CarAddView: View {
         }
         .sheet(item: $step) { current in
             CatalogSheet(
-                title: app.text(current.key),
+                title: title(current),
                 rows: rows,
                 loading: rowsLoading,
                 error: rowsError,
@@ -168,9 +183,22 @@ struct CarAddView: View {
         }
     }
 
+    private func title(_ step: PickStep) -> String {
+        let w = Words(lang: app.lang)
+        switch step {
+        case .brand: return app.text(.brand)
+        case .model: return app.text(.model)
+        case .year: return app.text(.year)
+        case .generation: return w.generation
+        case .modification: return w.modification
+        }
+    }
+
     private func pick(_ step: PickStep, value: String?) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.s6) {
-            Text(app.text(step.key)).textBadge().foregroundStyle(Theme.muted)
+        let optional = step == .generation || step == .modification
+        return VStack(alignment: .leading, spacing: Theme.Space.s6) {
+            Text(optional ? "\(title(step)) · \(Words(lang: app.lang).optional)" : title(step))
+                .textBadge().foregroundStyle(Theme.muted)
             Button {
                 open(step)
             } label: {
@@ -194,6 +222,8 @@ struct CarAddView: View {
         case .brand: return true
         case .model: return brand != nil
         case .year: return model != nil
+        case .generation: return model?.source == "carapi"
+        case .modification: return generation != nil
         }
     }
 
@@ -228,6 +258,12 @@ struct CarAddView: View {
         case .year:
             guard let brand, let model else { return [] }
             return try await CarCatalog.years(brand: brand, model: model)
+        case .generation:
+            guard let brand, let model else { return [] }
+            return try await CarCatalog.generations(brand: brand, model: model, year: year?.id)
+        case .modification:
+            guard let model, let generation else { return [] }
+            return try await CarCatalog.modifications(model: model, generation: generation, year: year?.id)
         }
     }
 
@@ -237,11 +273,22 @@ struct CarAddView: View {
             brand = row
             model = nil
             year = nil
+            generation = nil
+            modification = nil
         case .model:
             model = row
             year = nil
+            generation = nil
+            modification = nil
         case .year:
             year = row
+            generation = nil
+            modification = nil
+        case .generation:
+            generation = row
+            modification = nil
+        case .modification:
+            modification = row
         }
         self.step = nil
     }
@@ -257,7 +304,8 @@ struct CarAddView: View {
         Task {
             defer { busy = false }
             do {
-                try await app.addCar(plate: normalized, brand: brand, model: model, year: year?.id)
+                try await app.addCar(plate: normalized, brand: brand, model: model, year: year?.id,
+                                     generation: generation?.id, modification: modification?.id)
                 dismiss()
             } catch {
                 self.error = app.describe(error)
@@ -267,17 +315,9 @@ struct CarAddView: View {
 }
 
 private enum PickStep: String, Identifiable {
-    case brand, model, year
+    case brand, model, year, generation, modification
 
     var id: String { rawValue }
-
-    var key: CopyKey {
-        switch self {
-        case .brand: return .brand
-        case .model: return .model
-        case .year: return .year
-        }
-    }
 }
 
 /// The big Georgian plate the user types the number into.
@@ -350,11 +390,28 @@ private struct CatalogSheet: View {
                     Button {
                         pick(row)
                     } label: {
-                        Text(row.name)
-                            .appFont(.body, weight: .semibold)
-                            .foregroundStyle(Theme.ink)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.vertical, Theme.Space.s8)
+                        HStack(spacing: Theme.Space.s12) {
+                            if let image = row.image {
+                                AsyncImage(url: image) { phase in
+                                    phase.image?.resizable().scaledToFit()
+                                }
+                                .frame(width: 56, height: 40)
+                                .accessibilityHidden(true)
+                            }
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(row.name)
+                                    .appFont(.body, weight: .semibold)
+                                    .foregroundStyle(Theme.ink)
+                                if !row.detail.isEmpty {
+                                    Text(row.detail)
+                                        .textSecondary()
+                                        .foregroundStyle(Theme.muted)
+                                }
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, Theme.Space.s8)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 }
