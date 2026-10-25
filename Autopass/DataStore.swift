@@ -139,11 +139,13 @@ extension AppModel {
         return (text, expires)
     }
 
-    func addCar(plate: String, brand: String, model: String, year: Int?) async throws {
+    /// The backend maps the catalog pick (`source` + ids) to its own model row (`CarCatalog::resolveModelId`).
+    func addCar(plate: String, brand: CatalogRow, model: CatalogRow, year: Int?) async throws {
         var body: [String: Any] = [
             "plate": plate,
-            "brand_name": brand,
-            "model_name": model,
+            "source": model.source,
+            "brand_id": brand.id,
+            "model_id": model.id,
         ]
         if let year { body["year"] = year }
         _ = try await APIClient.shared.send("mycars/add", method: "POST", body: body)

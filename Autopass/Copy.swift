@@ -3,7 +3,7 @@ import Foundation
 enum CopyKey {
     case login, register, password, phone, smsCode, next, save, cancel, forgot
     case home, branches, branch, book, packages, profile, logout, deleteAccount
-    case cars, addCar, plate, brand, model, year, generation, modification, body, points, shop, buy, showQR
+    case cars, addCar, plate, brand, model, year, points, shop, buy, showQR
     case scan, approve, name, surname, settings, language, privacy, retry
     case empty, network, sessionExpired, conflict, resetRequired, smsHint, testSms
     case passwordChanged, deleteConfirm, noCars, remaining, renewal, openMaps, call
@@ -50,9 +50,6 @@ enum Copy {
         case .brand: return pick(lang, "მარკა", "Brand", "Марка")
         case .model: return pick(lang, "მოდელი", "Model", "Модель")
         case .year: return pick(lang, "წელი", "Year", "Год")
-        case .generation: return pick(lang, "თაობა", "Generation", "Поколение")
-        case .modification: return pick(lang, "მოდიფიკაცია", "Modification", "Модификация")
-        case .body: return pick(lang, "ძარის ტიპი", "Body", "Кузов")
         case .points: return pick(lang, "ქულა", "Points", "Баллы")
         case .shop: return pick(lang, "მაღაზია", "Shop", "Магазин")
         case .buy: return pick(lang, "ყიდვა", "Buy", "Купить")
@@ -267,6 +264,19 @@ struct Words {
     var noPackage: String { pick("აქტიური პაკეტი არ გაქვთ", "No active package", "Нет активного пакета") }
     var personalData: String { pick("სახელი, გვარი, სქესი", "Name, surname, sex", "Имя, фамилия, пол") }
     var numberReleased: String { pick("ნომერი გათავისუფლდება", "Your number will be released", "Номер освободится") }
+    var repeatPassword: String { pick("გაიმეორე პაროლი", "Repeat password", "Повторите пароль") }
+    var passwordsDiffer: String { pick("პაროლები არ ემთხვევა", "Passwords don't match", "Пароли не совпадают") }
+    var resend: String { pick("კოდის ხელახლა გაგზავნა", "Send the code again", "Отправить код снова") }
+    func resendIn(_ seconds: Int) -> String {
+        pick("ხელახლა გაგზავნა \(seconds) წმ-ში", "Send again in \(seconds) s", "Отправить снова через \(seconds) с")
+    }
+    var changeNumber: String { pick("ნომრის შეცვლა", "Change number", "Изменить номер") }
+    /// Markdown with a link to the privacy policy.
+    func consent(_ url: String) -> String {
+        pick("ვეთანხმები [კონფიდენციალურობის პოლიტიკას](\(url))", "I agree to the [privacy policy](\(url))", "Я согласен с [политикой конфиденциальности](\(url))")
+    }
+    var consentSpoken: String { pick("ვეთანხმები კონფიდენციალურობის პოლიტიკას", "I agree to the privacy policy", "Я согласен с политикой конфиденциальности") }
+    var consentNeeded: String { pick("გასაგრძელებლად დაეთანხმე კონფიდენციალურობის პოლიტიკას", "To continue, agree to the privacy policy", "Чтобы продолжить, примите политику конфиденциальности") }
     var today: String { pick("დღეს", "Today", "Сегодня") }
     var tomorrow: String { pick("ხვალ", "Tomorrow", "Завтра") }
     var qrFailed: String { pick("QR კოდი არ მუშაობს", "This QR code didn't work", "QR-код не сработал") }

@@ -45,7 +45,7 @@ struct ProfileView: View {
                         choosingLanguage = true
                     }
                     ListRow(icon: "lock", title: app.text(.privacy)) {
-                        if let url = URL(string: "https://wash.socialsave.cc/privacy") { openURL(url) }
+                        openURL(Server.privacy)
                     }
                 }
                 ListGroup {

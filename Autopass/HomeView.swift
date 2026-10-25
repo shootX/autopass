@@ -19,11 +19,12 @@ struct HomeView: View {
                 points: app.user?.spendable ?? 0,
                 carName: carName,
                 plate: car?.plate ?? "",
+                carImage: car?.image,
                 plan: plan,
                 cars: app.cars.map { ($0.id, $0.model.isEmpty ? displayPlate($0.plate) : $0.model) },
                 selectedCarID: car?.id,
-                branchName: app.branches.first?.name,
-                branchAddress: app.branches.first?.address,
+                branchName: branch?.name,
+                branchAddress: branch?.address,
                 onSelectCar: { id in app.selectedCarID = id },
                 onQR: { app.tab = 2 },
                 onBranches: { app.tab = 1 },
@@ -35,14 +36,28 @@ struct HomeView: View {
                 error = await app.loadHome() ?? ""
                 loaded = true
             }
-            .overlay(alignment: .top) {
+            .safeAreaInset(edge: .top, spacing: 0) {
+                // Above the content, not over it, with a way to try again.
                 if !error.isEmpty {
-                    Note(text: error, bad: true)
-                        .padding(.horizontal, Theme.Space.screen)
-                        .padding(.top, Theme.Space.s8)
+                    HStack(spacing: Theme.Space.s8) {
+                        Text(error)
+                            .appFont(.subheadline, weight: .semibold)
+                            .foregroundStyle(Theme.danger)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        TextButton(title: Words(lang: app.lang).retry) {
+                            Task { error = await app.loadHome() ?? "" }
+                        }
+                    }
+                    .padding(.horizontal, Theme.Space.s16)
+                    .background(Theme.dangerTint)
                 }
             }
         }
+    }
+
+    /// A branch that is open now, else the first one. Not the nearest: the app does not ask for location.
+    private var branch: Branch? {
+        app.branches.first { $0.isOpen() == true } ?? app.branches.first
     }
 
     private var greetingLine: String {
@@ -63,6 +78,7 @@ struct HomeScreen: View {
     var points: Int
     var carName: String
     var plate: String
+    var carImage: URL? = nil
     var plan: PackagePlan?
     var cars: [(id: Int, title: String)] = []
     var selectedCarID: Int?
@@ -123,10 +139,6 @@ struct HomeScreen: View {
         .navigationDestination(isPresented: $addCar) {
             CarAddView()
         }
-    }
-
-    private var unavailable: String {
-        w.pick("დროებით მიუწვდომელია", "Not available yet", "Временно недоступно")
     }
 
     private func ctaTitle(_ plan: PackagePlan) -> String {
@@ -201,9 +213,14 @@ struct HomeScreen: View {
                 .frame(width: 200, height: 22)
                 .blur(radius: 12)
                 .padding(.bottom, Theme.Space.s8)
-            AsyncImage(url: Theme.sedan) { phase in
+            AsyncImage(url: carImage ?? Theme.sedan) { phase in
                 if let image = phase.image {
                     image.resizable().scaledToFit()
+                } else if phase.error != nil {
+                    // Offline or a broken link: a drawn car instead of an empty gap.
+                    Image(systemName: "car.side")
+                        .appFont(size: 72, weight: .ultraLight)
+                        .foregroundStyle(Theme.ringTrack)
                 }
             }
             .frame(maxWidth: .infinity)
@@ -256,7 +273,7 @@ struct HomeScreen: View {
                 .appFont(.body, weight: .bold)
                 .foregroundStyle(Theme.surface)
                 .frame(maxWidth: .infinity)
-                .frame(height: Theme.Space.button)
+                .frame(minHeight: Theme.Space.button)
                 .background(Theme.navy, in: Capsule())
         }
         .buttonStyle(.plain)
@@ -279,30 +296,20 @@ struct HomeScreen: View {
                 tile(icon: "drop", title: w.pick("პაკეტები", "Packages", "Пакеты"))
             }
             .buttonStyle(.plain)
-            tile(icon: "calendar", title: w.key(.agenda), caption: unavailable, muted: true)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(w.key(.agenda)), \(unavailable)")
         }
     }
 
-    private func tile(icon: String, title: String, caption: String? = nil, muted: Bool = false) -> some View {
+    private func tile(icon: String, title: String) -> some View {
         VStack(spacing: Theme.Space.s8) {
             Image(systemName: icon)
                 .appFont(size: 22, weight: .regular)
-                .foregroundStyle(muted ? Theme.muted : Theme.navy)
+                .foregroundStyle(Theme.navy)
                 .frame(height: 24)
                 .accessibilityHidden(true)
             Text(title)
                 .textBadge()
-                .foregroundStyle(muted ? Theme.muted : Theme.ink)
-                .lineLimit(1)
-            if let caption {
-                Text(caption)
-                    .textBadge()
-                    .foregroundStyle(Theme.muted)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-            }
+                .foregroundStyle(Theme.ink)
+                .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
         .frame(minHeight: 88)
@@ -312,23 +319,30 @@ struct HomeScreen: View {
     @ViewBuilder
     private var branchCard: some View {
         if let branchName, !branchName.isEmpty {
-            VStack(alignment: .leading, spacing: Theme.Space.s4) {
-                // TODO: say "უახლოესი" only after location sorting exists.
-                Text(w.key(.branch))
-                    .textBadge()
-                    .foregroundStyle(Theme.muted)
-                Text(branchName)
-                    .textBodyStrong()
-                    .foregroundStyle(Theme.ink)
-                if let branchAddress, !branchAddress.isEmpty {
-                    Text(branchAddress)
-                        .textSecondary()
-                        .foregroundStyle(Theme.muted)
+            Button(action: onBranches) {
+                HStack(spacing: Theme.Space.s12) {
+                    VStack(alignment: .leading, spacing: Theme.Space.s4) {
+                        // TODO: say "უახლოესი" only after location sorting exists.
+                        Text(w.key(.branch))
+                            .textBadge()
+                            .foregroundStyle(Theme.muted)
+                        Text(branchName)
+                            .textBodyStrong()
+                            .foregroundStyle(Theme.ink)
+                        if let branchAddress, !branchAddress.isEmpty {
+                            Text(branchAddress)
+                                .textSecondary()
+                                .foregroundStyle(Theme.muted)
+                        }
+                    }
+                    Spacer(minLength: Theme.Space.s8)
+                    ChevronMark()
                 }
+                .padding(Theme.Space.s16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .card()
             }
-            .padding(Theme.Space.s16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .card()
+            .buttonStyle(.plain)
         }
     }
 }

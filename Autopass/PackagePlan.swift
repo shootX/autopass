@@ -148,29 +148,53 @@ struct PackagePlan: Equatable {
     }
 
     static func ended(_ raw: String) -> Bool {
-        let day = String(raw.prefix(10))
+        guard let date = ServiceDay.date(raw) else { return false }
+        return date < ServiceDay.today
+    }
+}
+
+/// Package and booking dates are calendar days in Georgia ("2026-10-30"). They are read, compared and
+/// printed in Tbilisi time, so a phone set to another time zone shows the same day as the branch.
+enum ServiceDay {
+    static let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Tbilisi") ?? .current
+        return calendar
+    }()
+
+    private static let iso: DateFormatter = {
         let formatter = DateFormatter()
-        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.calendar = calendar
         formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = .current
+        formatter.timeZone = calendar.timeZone
         formatter.dateFormat = "yyyy-MM-dd"
-        guard let date = formatter.date(from: day) else { return false }
-        return date < Calendar.current.startOfDay(for: Date())
+        return formatter
+    }()
+
+    private static let spokenFormats: [String: DateFormatter] = Dictionary(uniqueKeysWithValues: [
+        ("ka", "ka_GE"), ("en", "en_GB"), ("ru", "ru_RU"),
+    ].map { lang, locale in
+        let formatter = DateFormatter()
+        formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
+        formatter.locale = Locale(identifier: locale)
+        formatter.setLocalizedDateFormatFromTemplate("dMMMM")
+        return (lang, formatter)
+    })
+
+    static var today: Date { calendar.startOfDay(for: Date()) }
+
+    static func date(_ raw: String) -> Date? { iso.date(from: String(raw.prefix(10))) }
+    static func string(_ date: Date) -> String { iso.string(from: date) }
+
+    static func spoken(_ date: Date, lang: String) -> String {
+        (spokenFormats[lang] ?? spokenFormats["ka"]!).string(from: date)
     }
 }
 
 func spokenDate(_ raw: String, lang: String = "ka") -> String {
-    let day = String(raw.prefix(10))
-    let parser = DateFormatter()
-    parser.calendar = Calendar(identifier: .gregorian)
-    parser.locale = Locale(identifier: "en_US_POSIX")
-    parser.timeZone = .current
-    parser.dateFormat = "yyyy-MM-dd"
-    guard let date = parser.date(from: day) else { return dayLabel(raw) }
-    let output = DateFormatter()
-    output.locale = Locale(identifier: lang == "en" ? "en_GB" : lang == "ru" ? "ru_RU" : "ka_GE")
-    output.setLocalizedDateFormatFromTemplate("dMMMM")
-    return output.string(from: date)
+    guard let date = ServiceDay.date(raw) else { return dayLabel(raw) }
+    return ServiceDay.spoken(date, lang: lang)
 }
 
 func displayPlate(_ raw: String) -> String {

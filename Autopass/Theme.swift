@@ -33,7 +33,7 @@ enum Theme {
     static let panelField = Color(red: 26 / 255, green: 37 / 255, blue: 31 / 255)
     static let panelLine = Color(red: 38 / 255, green: 51 / 255, blue: 43 / 255)
 
-    static let sedan = URL(string: "https://wash.socialsave.cc/v4/car-sedan.webp")!
+    static let sedan = Server.sedan
 
     /// Names still used by screens that phase 2/3 will restyle.
     static let foam = background

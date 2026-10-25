@@ -39,7 +39,7 @@ struct FieldStyle: ViewModifier {
             .appFont(.body, weight: .semibold)
             .padding(.horizontal, Theme.Space.s16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(height: Theme.Space.button)
+            .frame(minHeight: Theme.Space.button)
             .background(Theme.fieldFill)
             .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.field))
             .overlay(
@@ -78,7 +78,7 @@ struct PrimaryButton: View {
             }
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity)
-            .frame(height: Theme.Space.button)
+            .frame(minHeight: Theme.Space.button)
             .background(Theme.navy, in: Capsule())
         }
         .buttonStyle(.plain)
@@ -107,7 +107,7 @@ struct GhostButton: View {
                 .appFont(.body, weight: .semibold)
                 .foregroundStyle(Theme.ink)
                 .frame(maxWidth: .infinity)
-                .frame(height: Theme.Space.button)
+                .frame(minHeight: Theme.Space.button)
                 .overlay(Capsule().strokeBorder(Theme.ghostStroke, lineWidth: 1.5))
         }
         .buttonStyle(.plain)
@@ -521,10 +521,11 @@ struct FloatingTabBar: View {
                         Text(items[index].title)
                             .textBadge()
                             .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                     }
                     .foregroundStyle(active ? Color.white : Theme.muted)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 60)
+                    .padding(.vertical, Theme.Space.s6)
+                    .frame(maxWidth: .infinity, minHeight: 60)
                     .background(active ? Theme.navy : Color.clear, in: Capsule())
                 }
                 .buttonStyle(.plain)
@@ -550,15 +551,8 @@ func personInitials(_ name: String, _ surname: String, _ phone: String) -> Strin
 }
 
 func daysUntil(_ raw: String) -> Int? {
-    let day = String(raw.prefix(10))
-    let formatter = DateFormatter()
-    formatter.calendar = Calendar(identifier: .gregorian)
-    formatter.locale = Locale(identifier: "en_US_POSIX")
-    formatter.timeZone = .current
-    formatter.dateFormat = "yyyy-MM-dd"
-    guard let date = formatter.date(from: day) else { return nil }
-    let start = Calendar.current.startOfDay(for: Date())
-    let value = Calendar.current.dateComponents([.day], from: start, to: date).day
+    guard let date = ServiceDay.date(raw) else { return nil }
+    let value = ServiceDay.calendar.dateComponents([.day], from: ServiceDay.today, to: date).day
     return value.map { max(0, $0) }
 }
 
