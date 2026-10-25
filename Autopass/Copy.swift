@@ -197,11 +197,69 @@ enum Copy {
         }
     }
 
-    private static func pick(_ lang: String, _ ka: String, _ en: String, _ ru: String) -> String {
+    static func pick(_ lang: String, _ ka: String, _ en: String, _ ru: String) -> String {
         switch lang {
         case "en": return en
         case "ru": return ru
         default: return ka
         }
     }
+}
+
+/// Copy with numbers in it, or used by one screen only. Single shared words stay in `CopyKey`.
+/// Views read the language from `\.appLanguage` and build one of these: `Words(lang: lang)`.
+struct Words {
+    let lang: String
+
+    func pick(_ ka: String, _ en: String, _ ru: String) -> String {
+        Copy.pick(lang, ka, en, ru)
+    }
+
+    func key(_ key: CopyKey) -> String {
+        Copy.text(lang, key)
+    }
+
+    /// Russian plural form: 1 мойка, 2 мойки, 5 моек.
+    static func ru(_ n: Int, _ one: String, _ few: String, _ many: String) -> String {
+        let tens = n % 100
+        let ones = n % 10
+        if ones == 1, tens != 11 { return one }
+        if (2...4).contains(ones), !(12...14).contains(tens) { return few }
+        return many
+    }
+
+    func washesLeft(_ n: Int) -> String {
+        pick("დარჩენილია \(n) რეცხვა", n == 1 ? "1 wash left" : "\(n) washes left", "Осталось \(n) \(Self.ru(n, "мойка", "мойки", "моек"))")
+    }
+
+    func washes(_ n: Int) -> String {
+        pick("\(n) რეცხვა", n == 1 ? "1 wash" : "\(n) washes", "\(n) \(Self.ru(n, "мойка", "мойки", "моек"))")
+    }
+
+    func ofTotal(_ n: Int) -> String { pick("\(n)-დან", "of \(n)", "из \(n)") }
+    func washesLeftOf(_ left: Int, _ total: Int) -> String { "\(washesLeft(left)) \(ofTotal(total))" }
+
+    /// The unit after a big day number: "18 | დღე".
+    func dayUnit(_ n: Int) -> String { pick("დღე", n == 1 ? "day" : "days", Self.ru(n, "день", "дня", "дней")) }
+    /// The unit after a big day number when it reads as time left: "18 | დღე დარჩა".
+    func dayLeftUnit(_ n: Int) -> String { pick("დღე დარჩა", n == 1 ? "day left" : "days left", "\(Self.ru(n, "день", "дня", "дней")) осталось") }
+    func daysLeft(_ n: Int) -> String { "\(n) \(dayLeftUnit(n))" }
+
+    var unlimited: String { pick("ულიმიტო", "Unlimited", "Безлимит") }
+    var usedUpTag: String { pick("რეცხვა ამოიწურა", "No washes left", "Мойки закончились") }
+    var details: String { pick("დეტალები ›", "Details ›", "Подробнее ›") }
+    var showQR: String { pick("QR კოდის ჩვენება", "Show QR code", "Показать QR-код") }
+    var back: String { pick("უკან", "Back", "Назад") }
+    var retry: String { pick("თავიდან ცდა", "Try again", "Повторить") }
+    var on: String { pick("ჩართულია", "On", "Включено") }
+    var off: String { pick("გამორთულია", "Off", "Выключено") }
+    func discountAll(_ percent: Int) -> String { pick("−\(percent)% ყველა რეცხვაზე", "−\(percent)% on every wash", "−\(percent)% на каждую мойку") }
+    func unlimitedSpoken(_ percent: Int, _ days: Int) -> String {
+        pick("ულიმიტო, ფასდაკლება \(percent) პროცენტი, \(days) დღე დარჩა", "Unlimited, \(percent) percent off, \(daysLeft(days))", "Безлимит, скидка \(percent) процентов, \(daysLeft(days))")
+    }
+    func expiredOn(_ date: String, _ percent: Int) -> String {
+        pick("ვადა გაუვიდა \(date) · −\(percent)% აღარ მოქმედებს", "Ended \(date) · −\(percent)% no longer applies", "Истёк \(date) · скидка −\(percent)% больше не действует")
+    }
+    func validUntil(_ date: String) -> String { pick("მოქმედებს \(date)-მდე", "Valid until \(date)", "Действует до \(date)") }
+    func pointsSpoken(_ n: Int) -> String { pick("ქულები \(n)", "\(n) points", "Баллы: \(n)") }
 }

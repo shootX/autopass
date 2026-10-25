@@ -351,7 +351,7 @@ private struct ShopDetailView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("უკან")
+                .accessibilityLabel(Words(lang: app.lang).back)
                 Spacer()
                 HStack(spacing: 6) {
                     CoinMark(size: 16)
@@ -890,6 +890,7 @@ private struct ShopOwnedListView: View {
 
 private struct ShopTopBar: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.appLanguage) private var lang
     let title: String
 
     var body: some View {
@@ -906,7 +907,7 @@ private struct ShopTopBar: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("უკან")
+                .accessibilityLabel(Words(lang: lang).back)
                 Spacer()
             }
         }

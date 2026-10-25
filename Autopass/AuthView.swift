@@ -68,15 +68,19 @@ struct AuthView: View {
 
     private var hero: some View {
         VStack(alignment: .leading, spacing: step == .login ? 28 : Theme.Space.s16) {
-            AutopassLogo(onNavy: true)
-                .frame(height: 88, alignment: .leading)
+            HStack(alignment: .top) {
+                AutopassLogo(onNavy: true)
+                    .frame(height: 88, alignment: .leading)
+                Spacer(minLength: Theme.Space.s8)
+                languageMenu
+            }
             if step != .login {
                 Text(mintLabel)
                     .appFont(size: 13, weight: .semibold, relativeTo: .footnote)
                     .foregroundStyle(Theme.mint)
                     .padding(.top, Theme.Space.s8)
             }
-            Text(step == .login ? "კეთილი იყოს\nთქვენი მობრძანება" : title)
+            Text(step == .login ? w.pick("კეთილი იყოს\nთქვენი მობრძანება", "Welcome\nto Autopass", "Добро\nпожаловать") : title)
                 .appFont(size: step == .login ? 32 : 34, weight: .semibold, relativeTo: .largeTitle)
                 .foregroundStyle(Theme.surface)
                 .lineSpacing(step == .login ? 4 : 0)
@@ -90,9 +94,9 @@ struct AuthView: View {
                     .padding(.top, 16)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 8) {
-                    loginTag("sparkles", "სისუფთავე")
-                    loginTag("qrcode", "QR გადახდა")
-                    loginTag("mappin.and.ellipse", "ფილიალები ყველგან")
+                    loginTag("sparkles", w.pick("სისუფთავე", "A clean car", "Чистота"))
+                    loginTag("qrcode", w.pick("QR გადახდა", "Pay with QR", "Оплата по QR"))
+                    loginTag("mappin.and.ellipse", w.pick("ფილიალები ყველგან", "Branches all over", "Филиалы повсюду"))
                 }
                 .padding(.top, 16)
             }
@@ -110,6 +114,36 @@ struct AuthView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var w: Words { Words(lang: app.lang) }
+
+    private var languageMenu: some View {
+        Menu {
+            ForEach([("ka", "ქართული"), ("en", "English"), ("ru", "Русский")], id: \.0) { code, name in
+                Button {
+                    app.setLang(code)
+                } label: {
+                    if app.lang == code {
+                        Label(name, systemImage: "checkmark")
+                    } else {
+                        Text(name)
+                    }
+                }
+            }
+        } label: {
+            HStack(spacing: Theme.Space.s4) {
+                Image(systemName: "globe")
+                    .accessibilityHidden(true)
+                Text(app.lang.uppercased())
+                    .appFont(.footnote, weight: .semibold)
+            }
+            .foregroundStyle(Theme.surface)
+            .padding(.horizontal, Theme.Space.s12)
+            .frame(minHeight: 44)
+            .overlay(Capsule().strokeBorder(Theme.surface.opacity(0.3), lineWidth: 1))
+        }
+        .accessibilityLabel(app.text(.language))
     }
 
     private func loginTag(_ icon: String, _ title: String) -> some View {
@@ -219,7 +253,9 @@ struct AuthView: View {
                         .frame(width: 44, height: 44)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(showPassword ? "პაროლის დამალვა" : "პაროლის ჩვენება")
+                .accessibilityLabel(showPassword
+                    ? w.pick("პაროლის დამალვა", "Hide password", "Скрыть пароль")
+                    : w.pick("პაროლის ჩვენება", "Show password", "Показать пароль"))
             }
             .padding(.leading, Theme.Space.s16)
             .frame(height: Theme.Space.button)
@@ -230,7 +266,7 @@ struct AuthView: View {
                     .strokeBorder(passwordBad ? Theme.danger : (focused == .password ? Theme.navy : Theme.fieldStroke), lineWidth: passwordBad || focused == .password ? 2 : 1)
             )
             if step != .login {
-                Text("მინიმუმ 6 სიმბოლო")
+                Text(w.pick("მინიმუმ 6 სიმბოლო", "At least 6 characters", "Не меньше 6 символов"))
                     .appFont(.footnote)
                     .foregroundStyle(passwordBad ? Theme.danger : Theme.muted)
             }
@@ -297,7 +333,7 @@ struct AuthView: View {
         case .registerPassword:
             return "\(app.text(.register)) · 3/3"
         case .resetPhone, .resetCode, .resetPassword:
-            return "AUTOPASS · აღდგენა"
+            return "AUTOPASS · \(w.pick("აღდგენა", "Reset", "Восстановление"))"
         }
     }
 
@@ -437,6 +473,8 @@ struct AuthView: View {
 }
 
 private struct GeorgiaFlag: View {
+    @Environment(\.appLanguage) private var lang
+
     var body: some View {
         Canvas { context, size in
             let red = Color(red: 1, green: 0, blue: 0)
@@ -460,7 +498,7 @@ private struct GeorgiaFlag: View {
         .frame(width: 28, height: 20)
         .clipShape(RoundedRectangle(cornerRadius: 3))
         .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Theme.hairline, lineWidth: 1))
-        .accessibilityLabel("საქართველო")
+        .accessibilityLabel(Words(lang: lang).pick("საქართველო", "Georgia", "Грузия"))
     }
 }
 

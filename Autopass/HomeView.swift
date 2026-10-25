@@ -74,6 +74,8 @@ struct HomeScreen: View {
     var isLoaded = true
     @State private var showDetail = false
     @State private var addCar = false
+    @Environment(\.appLanguage) private var lang
+    private var w: Words { Words(lang: lang) }
 
     var body: some View {
         ScrollView {
@@ -86,9 +88,9 @@ struct HomeScreen: View {
                 } else if carName.isEmpty, plan == nil, cars.isEmpty {
                     EmptyState(
                         icon: "car",
-                        title: "ჯერ დაამატეთ მანქანა.",
-                        message: "დაამატე ნომრით, რომ შეარჩიო პაკეტი და მიიღო QR კოდი.",
-                        actionTitle: "მანქანის დამატება"
+                        title: w.key(.noCars),
+                        message: w.pick("დაამატე ნომრით, რომ შეარჩიო პაკეტი და მიიღო QR კოდი.", "Add it by plate to pick a package and get a QR code.", "Добавьте по номеру, чтобы выбрать пакет и получить QR-код."),
+                        actionTitle: w.key(.addCar)
                     ) { addCar = true }
                 } else {
                     carBlock
@@ -97,12 +99,12 @@ struct HomeScreen: View {
                         WashesCard(plan: plan, onDetails: opensDetail(plan) ? { showDetail = true } : nil)
                         notice(plan)
                         if plan.blocksQR {
-                            packageLink(plan.ctaTitle)
+                            packageLink(ctaTitle(plan))
                         } else {
                             QRButton(action: onQR)
                         }
                     } else if !carName.isEmpty {
-                        packageLink("შეარჩიე პაკეტი")
+                        packageLink(w.key(.pickPackage))
                     }
                     tiles
                     branchCard
@@ -121,6 +123,19 @@ struct HomeScreen: View {
         .navigationDestination(isPresented: $addCar) {
             CarsView()
         }
+    }
+
+    private var unavailable: String {
+        w.pick("დროებით მიუწვდომელია", "Not available yet", "Временно недоступно")
+    }
+
+    private func ctaTitle(_ plan: PackagePlan) -> String {
+        if plan.isExpired {
+            return plan.discountPercent == nil
+                ? w.key(.pickPackage)
+                : w.pick("განაახლე ულიმიტო", "Renew unlimited", "Продлить безлимит")
+        }
+        return w.pick("ახალი პაკეტი", "New package", "Новый пакет")
     }
 
     private func opensDetail(_ plan: PackagePlan) -> Bool {
@@ -150,7 +165,7 @@ struct HomeScreen: View {
                 .sh1()
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("ქულები \(points)")
+            .accessibilityLabel(w.pointsSpoken(points))
         }
     }
 
@@ -215,16 +230,20 @@ struct HomeScreen: View {
         if plan.isExpired {
             PlanNotice(
                 tone: .danger,
-                title: "პაკეტს ვადა გაუვიდა",
+                title: w.pick("პაკეტს ვადა გაუვიდა", "Your package has ended", "Срок пакета истёк"),
                 message: plan.discountPercent == nil
-                    ? "QR კოდი არ იმუშავებს, სანამ ახალ პაკეტს არ შეარჩევ."
-                    : "QR კოდი არ იმუშავებს, სანამ პაკეტს არ განაახლებ."
+                    ? w.pick("QR კოდი არ იმუშავებს, სანამ ახალ პაკეტს არ შეარჩევ.", "The QR code won't work until you pick a new package.", "QR-код не сработает, пока вы не выберете новый пакет.")
+                    : w.pick("QR კოდი არ იმუშავებს, სანამ პაკეტს არ განაახლებ.", "The QR code won't work until you renew the package.", "QR-код не сработает, пока вы не продлите пакет.")
             )
         } else if plan.usedUp {
             PlanNotice(
                 tone: .warning,
-                title: "ყველა რეცხვა გამოიყენე",
-                message: "\(plan.total)-დან \(plan.total) რეცხვა გამოყენებულია. პაკეტი \(spokenDate(plan.end))-მდე მოქმედებს, მაგრამ QR კოდი აღარ იმუშავებს. რეცხვისთვის შეარჩიე ახალი პაკეტი."
+                title: w.pick("ყველა რეცხვა გამოიყენე", "You've used every wash", "Все мойки использованы"),
+                message: w.pick(
+                    "\(plan.total)-დან \(plan.total) რეცხვა გამოყენებულია. პაკეტი \(spokenDate(plan.end, lang: lang))-მდე მოქმედებს, მაგრამ QR კოდი აღარ იმუშავებს. რეცხვისთვის შეარჩიე ახალი პაკეტი.",
+                    "All \(plan.total) washes are used. The package runs until \(spokenDate(plan.end, lang: lang)), but the QR code won't work. Pick a new package to wash again.",
+                    "Использованы все \(plan.total) моек. Пакет действует до \(spokenDate(plan.end, lang: lang)), но QR-код не сработает. Выберите новый пакет."
+                )
             )
         }
     }
@@ -247,7 +266,7 @@ struct HomeScreen: View {
     private var tiles: some View {
         HStack(alignment: .top, spacing: Theme.Space.s10) {
             Button(action: onBranches) {
-                tile(icon: "mappin", title: "ფილიალები")
+                tile(icon: "mappin", title: w.pick("ფილიალები", "Branches", "Филиалы"))
             }
             .buttonStyle(.plain)
             NavigationLink {
@@ -257,12 +276,12 @@ struct HomeScreen: View {
                     PackagesView()
                 }
             } label: {
-                tile(icon: "drop", title: "პაკეტები")
+                tile(icon: "drop", title: w.pick("პაკეტები", "Packages", "Пакеты"))
             }
             .buttonStyle(.plain)
-            tile(icon: "calendar", title: "ჯავშნები", caption: "დროებით მიუწვდომელია", muted: true)
+            tile(icon: "calendar", title: w.key(.agenda), caption: unavailable, muted: true)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("ჯავშნები, დროებით მიუწვდომელია")
+                .accessibilityLabel("\(w.key(.agenda)), \(unavailable)")
         }
     }
 
@@ -295,7 +314,7 @@ struct HomeScreen: View {
         if let branchName, !branchName.isEmpty {
             VStack(alignment: .leading, spacing: Theme.Space.s4) {
                 // TODO: say "უახლოესი" only after location sorting exists.
-                Text("ფილიალი")
+                Text(w.key(.branch))
                     .textBadge()
                     .foregroundStyle(Theme.muted)
                 Text(branchName)
@@ -314,14 +333,7 @@ struct HomeScreen: View {
     }
 }
 
-private extension PackagePlan {
-    var ctaTitle: String {
-        if isExpired {
-            return discountPercent == nil ? "შეარჩიე პაკეტი" : "განაახლე ულიმიტო"
-        }
-        return "ახალი პაკეტი"
-    }
-}
+
 
 #Preview("Home count") {
     NavigationStack {

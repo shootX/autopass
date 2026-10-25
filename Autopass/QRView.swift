@@ -13,6 +13,8 @@ struct QRScreen<Code: View>: View {
     var onSelect: (String) -> Void = { _ in }
     var onRetry: (() -> Void)? = nil
     @ViewBuilder var code: () -> Code
+    @Environment(\.appLanguage) private var lang
+    private var w: Words { Words(lang: lang) }
 
     var body: some View {
         ScrollView {
@@ -25,12 +27,12 @@ struct QRScreen<Code: View>: View {
                             .frame(width: 44, height: 44)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("უკან")
+                    .accessibilityLabel(w.back)
                     Spacer()
                 }
                 if let plan {
                     VStack(spacing: Theme.Space.s8) {
-                        Text("თქვენი მანქანა")
+                        Text(w.pick("თქვენი მანქანა", "Your car", "Ваша машина"))
                             .textSecondary()
                             .foregroundStyle(Theme.muted)
                         Text(carName.isEmpty ? displayPlate(plate) : carName)
@@ -48,11 +50,13 @@ struct QRScreen<Code: View>: View {
                     if !message.isEmpty {
                         Note(text: message, bad: true)
                         if let onRetry {
-                            TextButton(title: "თავიდან ცდა", action: onRetry)
+                            TextButton(title: w.retry, action: onRetry)
                         }
                     }
                     if plan.blocksQR {
-                        Note(text: plan.isExpired ? "პაკეტს ვადა გაუვიდა. QR კოდი არ მუშაობს." : "რეცხვები ამოიწურა. QR კოდი არ მუშაობს.", bad: true)
+                        Note(text: plan.isExpired
+                            ? w.pick("პაკეტს ვადა გაუვიდა. QR კოდი არ მუშაობს.", "The package has ended. The QR code doesn't work.", "Срок пакета истёк. QR-код не работает.")
+                            : w.pick("რეცხვები ამოიწურა. QR კოდი არ მუშაობს.", "No washes left. The QR code doesn't work.", "Мойки закончились. QR-код не работает."), bad: true)
                     }
                     if let secondsLeft {
                         countdown(secondsLeft)
@@ -72,8 +76,8 @@ struct QRScreen<Code: View>: View {
                 } else {
                     EmptyState(
                         icon: "qrcode",
-                        title: "პაკეტი ჯერ არ არის",
-                        message: "შეარჩიე პაკეტი, რომ QR კოდი გამოჩნდეს."
+                        title: w.pick("პაკეტი ჯერ არ არის", "No package yet", "Пакета пока нет"),
+                        message: w.pick("შეარჩიე პაკეტი, რომ QR კოდი გამოჩნდეს.", "Pick a package to get a QR code.", "Выберите пакет, чтобы получить QR-код.")
                     )
                 }
             }
@@ -85,17 +89,20 @@ struct QRScreen<Code: View>: View {
     }
 
     private func countdown(_ seconds: Int) -> some View {
-        HStack(spacing: Theme.Space.s4) {
-            Text("განახლდება")
+        let clock = String(format: "%d:%02d", seconds / 60, seconds % 60)
+        return HStack(spacing: Theme.Space.s4) {
+            Text(w.pick("განახლდება", "Refreshes in", "Обновится через"))
                 .textSecondary()
                 .foregroundStyle(Theme.muted)
-            Text(String(format: "%d:%02d", seconds / 60, seconds % 60))
+            Text(clock)
                 .textBodyStrong()
                 .foregroundStyle(Theme.navy)
                 .monospacedDigit()
-            Text("-ში")
-                .textSecondary()
-                .foregroundStyle(Theme.muted)
+            if lang != "en" && lang != "ru" {
+                Text("-ში")
+                    .textSecondary()
+                    .foregroundStyle(Theme.muted)
+            }
         }
         .accessibilityElement(children: .combine)
     }

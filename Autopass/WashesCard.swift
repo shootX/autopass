@@ -3,6 +3,8 @@ import SwiftUI
 struct WashesCard: View {
     let plan: PackagePlan
     var onDetails: (() -> Void)? = nil
+    @Environment(\.appLanguage) private var lang
+    private var w: Words { Words(lang: lang) }
 
     var body: some View {
         Group {
@@ -21,17 +23,17 @@ struct WashesCard: View {
     private var count: some View {
         VStack(alignment: .leading, spacing: Theme.Space.s16) {
             HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s8) {
-                Text("დარჩენილია \(plan.left) რეცხვა")
+                Text(w.washesLeft(plan.left))
                     .textHero()
                     .foregroundStyle(Theme.surface)
                 Spacer(minLength: Theme.Space.s8)
-                Text("\(plan.total)-დან")
+                Text(w.ofTotal(plan.total))
                     .textBadge()
                     .foregroundStyle(Theme.onNavyMuted)
             }
             HStack(alignment: .center, spacing: Theme.Space.s16) {
                 SegmentedRing(left: plan.left, total: plan.total)
-                expiryColumn(onNavy: true, tag: plan.renewal ? "ავტოგანახლება" : nil, tagKind: .accent)
+                expiryColumn(onNavy: true, tag: plan.renewal ? w.key(.renewal) : nil, tagKind: .accent)
             }
         }
         .padding(Theme.Space.s22)
@@ -45,17 +47,17 @@ struct WashesCard: View {
     private var usedUp: some View {
         VStack(alignment: .leading, spacing: Theme.Space.s16) {
             HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s8) {
-                Text("დარჩენილია 0 რეცხვა")
+                Text(w.washesLeft(0))
                     .textHero()
                     .foregroundStyle(Theme.surface)
                 Spacer(minLength: Theme.Space.s8)
-                Text("\(plan.total)-დან")
+                Text(w.ofTotal(plan.total))
                     .textBadge()
                     .foregroundStyle(Theme.onNavyMuted)
             }
             HStack(alignment: .center, spacing: Theme.Space.s16) {
                 SegmentedRing(left: 0, total: max(plan.total, 1))
-                expiryColumn(onNavy: true, tag: "რეცხვა ამოიწურა", tagKind: .bad)
+                expiryColumn(onNavy: true, tag: w.usedUpTag, tagKind: .bad)
             }
         }
         .padding(Theme.Space.s22)
@@ -70,19 +72,19 @@ struct WashesCard: View {
         let percent = plan.discountPercent ?? 0
         return VStack(alignment: .leading, spacing: Theme.Space.s14) {
             HStack(alignment: .center, spacing: Theme.Space.s8) {
-                Text("პაკეტი")
+                Text(w.key(.packages))
                     .textBadge()
                     .foregroundStyle(Theme.onNavyMuted)
                 Spacer(minLength: Theme.Space.s8)
-                Tag(text: "−\(percent)% ყველა რეცხვაზე", kind: .accent)
+                Tag(text: w.discountAll(percent), kind: .accent)
             }
             HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s8) {
                 InfinityMark(color: Theme.surface)
-                Text("ულიმიტო")
+                Text(w.unlimited)
                     .textDisplay()
                     .foregroundStyle(Theme.surface)
             }
-            .accessibilityLabel("ულიმიტო, ფასდაკლება \(percent) პროცენტი, \(plan.daysLeft) დღე დარჩა")
+            .accessibilityLabel(w.unlimitedSpoken(percent, plan.daysLeft))
             Rectangle()
                 .fill(Theme.surface.opacity(0.14))
                 .frame(height: 1)
@@ -91,18 +93,18 @@ struct WashesCard: View {
                     HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s6) {
                         Text("\(plan.daysLeft)")
                             .textDisplay()
-                        Text("დღე დარჩა")
+                        Text(w.dayLeftUnit(plan.daysLeft))
                             .textHero()
                     }
                     .foregroundStyle(Theme.surface)
-                    Text(spokenDate(plan.end))
+                    Text(spokenDate(plan.end, lang: lang))
                         .textBadge()
                         .foregroundStyle(Theme.onNavyMuted)
                 }
                 Spacer(minLength: Theme.Space.s8)
                 if let onDetails {
                     Button(action: onDetails) {
-                        Text("დეტალები ›")
+                        Text(w.details)
                             .textBadge()
                             .foregroundStyle(Theme.surface)
                             .frame(minHeight: 44)
@@ -123,28 +125,28 @@ struct WashesCard: View {
         VStack(alignment: .leading, spacing: Theme.Space.s16) {
             if case .unlimited(let percent) = plan.kind {
                 HStack {
-                    Text("პაკეტი")
+                    Text(w.key(.packages))
                         .textBadge()
                         .foregroundStyle(Theme.muted)
                     Spacer()
-                    Tag(text: "ვადაგასული", kind: .bad)
+                    Tag(text: w.key(.expired), kind: .bad)
                 }
                 HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s8) {
                     InfinityMark(color: Theme.ink)
-                    Text("ულიმიტო")
+                    Text(w.unlimited)
                         .textDisplay()
                         .foregroundStyle(Theme.ink)
                 }
-                Text("ვადა გაუვიდა \(spokenDate(plan.end)) · −\(percent)% აღარ მოქმედებს")
+                Text(w.expiredOn(spokenDate(plan.end, lang: lang), percent))
                     .textSecondary()
                     .foregroundStyle(Theme.muted)
             } else {
                 HStack(alignment: .firstTextBaseline) {
-                    Text("დარჩენილია 0 რეცხვა")
+                    Text(w.washesLeft(0))
                         .textHero()
                         .foregroundStyle(Theme.ink)
                     Spacer()
-                    Text("\(plan.total)-დან")
+                    Text(w.ofTotal(plan.total))
                         .textBadge()
                         .foregroundStyle(Theme.muted)
                 }
@@ -158,13 +160,13 @@ struct WashesCard: View {
                         captionColor: Theme.muted
                     )
                     VStack(alignment: .leading, spacing: Theme.Space.s4) {
-                        Text("პაკეტის ვადა")
+                        Text(w.key(.packageEnds))
                             .textBadge()
                             .foregroundStyle(Theme.muted)
-                        Text("ვადაგასული")
+                        Text(w.key(.expired))
                             .appFont(.title2, weight: .bold)
                             .foregroundStyle(Theme.danger)
-                        Text(spokenDate(plan.end))
+                        Text(spokenDate(plan.end, lang: lang))
                             .textBadge()
                             .foregroundStyle(Theme.muted)
                     }
@@ -178,17 +180,17 @@ struct WashesCard: View {
 
     private func expiryColumn(onNavy: Bool, tag: String?, tagKind: Tag.Kind) -> some View {
         VStack(alignment: .leading, spacing: Theme.Space.s4) {
-            Text("პაკეტის ვადა")
+            Text(w.key(.packageEnds))
                 .textBadge()
                 .foregroundStyle(onNavy ? Theme.onNavyMuted : Theme.muted)
             HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s6) {
                 Text("\(plan.daysLeft)")
                     .textDisplay()
-                Text("დღე")
+                Text(w.dayUnit(plan.daysLeft))
                     .textHero()
             }
             .foregroundStyle(onNavy ? Theme.surface : Theme.ink)
-            Text(spokenDate(plan.end))
+            Text(spokenDate(plan.end, lang: lang))
                 .textBadge()
                 .foregroundStyle(onNavy ? Theme.onNavyMuted : Theme.muted)
             if let tag {
@@ -202,6 +204,8 @@ struct WashesCard: View {
 
 struct CompactPlanCard: View {
     let plan: PackagePlan
+    @Environment(\.appLanguage) private var lang
+    private var w: Words { Words(lang: lang) }
 
     var body: some View {
         if case .unlimited(let percent) = plan.kind, !plan.isExpired {
@@ -224,16 +228,16 @@ struct CompactPlanCard: View {
                 captionColor: Theme.muted
             )
             VStack(alignment: .leading, spacing: Theme.Space.s4) {
-                Text("დარჩენილია \(plan.left) რეცხვა")
+                Text(w.washesLeft(plan.left))
                     .textBodyStrong()
                     .foregroundStyle(Theme.ink)
-                Text("\(plan.total)-დან · პაკეტის ვადა")
+                Text("\(w.ofTotal(plan.total)) · \(w.key(.packageEnds))")
                     .textBadge()
                     .foregroundStyle(Theme.muted)
                 HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s4) {
                     Text("\(plan.daysLeft)")
                         .textDisplay()
-                    Text("დღე")
+                    Text(w.dayUnit(plan.daysLeft))
                         .textHero()
                 }
                 .foregroundStyle(Theme.ink)
@@ -250,11 +254,11 @@ struct CompactPlanCard: View {
             VStack(alignment: .leading, spacing: Theme.Space.s6) {
                 HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s6) {
                     InfinityMark(color: Theme.surface, size: 34)
-                    Text("ულიმიტო")
+                    Text(w.unlimited)
                         .textHero()
                         .foregroundStyle(Theme.surface)
                 }
-                Text("\(plan.daysLeft) დღე დარჩა · \(spokenDate(plan.end))")
+                Text("\(w.daysLeft(plan.daysLeft)) · \(spokenDate(plan.end, lang: lang))")
                     .textBadge()
                     .foregroundStyle(Theme.onNavyMuted)
             }
@@ -268,7 +272,7 @@ struct CompactPlanCard: View {
         }
         .floating()
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("ულიმიტო, ფასდაკლება \(percent) პროცენტი, \(plan.daysLeft) დღე დარჩა")
+        .accessibilityLabel(w.unlimitedSpoken(percent, plan.daysLeft))
     }
 }
 
