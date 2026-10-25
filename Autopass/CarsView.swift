@@ -123,6 +123,10 @@ struct CarAddView: View {
     @State private var generation: CatalogRow?
     @State private var modification: CatalogRow?
     @State private var step: PickStep?
+    /// The step to open once the current sheet has gone, so each pick leads straight to the next one.
+    @State private var pending: PickStep?
+    /// Generation/modification steps the catalog has nothing for; those are not required.
+    @State private var skipped: Set<PickStep> = []
     @State private var rows: [CatalogRow] = []
     @State private var rowsError = ""
     @State private var rowsLoading = false
@@ -146,10 +150,8 @@ struct CarAddView: View {
             pick(.model, value: model?.name)
             pick(.year, value: year?.name)
             // Only the geoapi.ge catalog has generations; the local fallback stops at the year.
-            if model?.source == "carapi" {
-                pick(.generation, value: generation?.name)
-                pick(.modification, value: modification?.name)
-            }
+            if shows(.generation) { pick(.generation, value: generation?.name) }
+            if shows(.modification) { pick(.modification, value: modification?.name) }
             if let photo = generation?.image {
                 AsyncImage(url: photo) { phase in
                     phase.image?.resizable().scaledToFit()
@@ -168,7 +170,7 @@ struct CarAddView: View {
             let next = PlateInput.formatted(PlateInput.normalize(value))
             if next != value { plate = next }
         }
-        .sheet(item: $step) { current in
+        .sheet(item: $step, onDismiss: openPending) { current in
             CatalogSheet(
                 title: title(current),
                 rows: rows,
@@ -195,10 +197,8 @@ struct CarAddView: View {
     }
 
     private func pick(_ step: PickStep, value: String?) -> some View {
-        let optional = step == .generation || step == .modification
-        return VStack(alignment: .leading, spacing: Theme.Space.s6) {
-            Text(optional ? "\(title(step)) · \(Words(lang: app.lang).optional)" : title(step))
-                .textBadge().foregroundStyle(Theme.muted)
+        VStack(alignment: .leading, spacing: Theme.Space.s6) {
+            Text(title(step)).textBadge().foregroundStyle(Theme.muted)
             Button {
                 open(step)
             } label: {
@@ -227,6 +227,27 @@ struct CarAddView: View {
         }
     }
 
+    /// Every shown step must be picked. Generation and modification exist only in the geoapi.ge catalog.
+    private func shows(_ step: PickStep) -> Bool {
+        switch step {
+        case .brand, .model, .year: return true
+        case .generation: return model?.source == "carapi" && !skipped.contains(.generation)
+        case .modification: return shows(.generation) && !skipped.contains(.modification)
+        }
+    }
+
+    private func following(_ step: PickStep) -> PickStep? {
+        let order: [PickStep] = [.brand, .model, .year, .generation, .modification]
+        guard let index = order.firstIndex(of: step) else { return nil }
+        return order.dropFirst(index + 1).first(where: shows)
+    }
+
+    private func openPending() {
+        guard let next = pending else { return }
+        pending = nil
+        open(next)
+    }
+
     private func open(_ next: PickStep) {
         guard canOpen(next) else { return }
         step = next
@@ -240,6 +261,12 @@ struct CarAddView: View {
                 let loaded = try await fetch(next)
                 guard token == loadID else { return }
                 rows = loaded
+                if loaded.isEmpty, next == .generation || next == .modification {
+                    // Nothing in the catalog for this car: skip the step instead of blocking the form.
+                    skipped.insert(next)
+                    if next == .generation { skipped.insert(.modification) }
+                    step = nil
+                }
             } catch {
                 guard token == loadID else { return }
                 rowsError = app.describe(error)
@@ -275,31 +302,50 @@ struct CarAddView: View {
             year = nil
             generation = nil
             modification = nil
+            skipped = []
         case .model:
             model = row
             year = nil
             generation = nil
             modification = nil
+            skipped = []
         case .year:
             year = row
             generation = nil
             modification = nil
+            skipped = []
         case .generation:
             generation = row
             modification = nil
+            skipped.remove(.modification)
         case .modification:
             modification = row
         }
+        error = ""
+        pending = following(step)
         self.step = nil
+    }
+
+    private func value(_ step: PickStep) -> CatalogRow? {
+        switch step {
+        case .brand: return brand
+        case .model: return model
+        case .year: return year
+        case .generation: return generation
+        case .modification: return modification
+        }
     }
 
     private func save() {
         let normalized = PlateInput.normalize(plate)
         guard PlateInput.valid(normalized) else { error = app.text(.invalidPlate); return }
-        guard let brand, let model else {
-            error = app.text(.choose)
+        let order: [PickStep] = [.brand, .model, .year, .generation, .modification]
+        if let missing = order.first(where: { shows($0) && value($0) == nil }) {
+            error = "\(app.text(.choose)): \(title(missing))"
+            open(missing)
             return
         }
+        guard let brand, let model else { return }
         busy = true
         Task {
             defer { busy = false }
