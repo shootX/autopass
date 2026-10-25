@@ -202,11 +202,11 @@ struct HomeScreen: View {
                     if !plate.isEmpty { PlateView(plate: displayPlate(plate)) }
                 }
             }
-            carImage
+            carPicture
         }
     }
 
-    private var carImage: some View {
+    private var carPicture: some View {
         ZStack(alignment: .bottom) {
             Ellipse()
                 .fill(Theme.ink.opacity(0.26))
