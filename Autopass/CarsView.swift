@@ -277,18 +277,26 @@ struct CarAddView: View {
                 let loaded = try await fetch(next)
                 guard token == loadID else { return }
                 rows = loaded
-                if loaded.isEmpty, next == .generation || next == .modification {
-                    // Nothing in the catalog for this car: skip the step instead of blocking the form.
-                    skipped.insert(next)
-                    if next == .generation { skipped.insert(.modification) }
-                    step = nil
-                }
+                if loaded.isEmpty, next == .generation || next == .modification { skip(next) }
+            } catch APIError.server(_) where next == .generation || next == .modification {
+                // The server has no trims for this car (or is older than the trim API): the car can be saved
+                // without them, so skip the step instead of blocking the form.
+                guard token == loadID else { return }
+                skip(next)
             } catch {
                 guard token == loadID else { return }
                 rowsError = app.describe(error)
             }
             if token == loadID { rowsLoading = false }
         }
+    }
+
+    /// Nothing in the catalog for this car: the step is not required.
+    private func skip(_ step: PickStep) {
+        skipped.insert(step)
+        if step == .generation { skipped.insert(.modification) }
+        pending = following(step)
+        self.step = nil
     }
 
     private func fetch(_ step: PickStep) async throws -> [CatalogRow] {
@@ -393,7 +401,7 @@ private enum PickStep: String, Identifiable, CaseIterable {
 private struct PlateField: View {
     @Binding var text: String
     let label: String
-    @FocusState private var focused: Bool
+    @State private var focused = false
 
     var body: some View {
         HStack(spacing: 0) {
@@ -404,17 +412,8 @@ private struct PlateField: View {
                 .frame(maxHeight: .infinity)
                 .background(Theme.navy)
                 .accessibilityHidden(true)
-            TextField("XX-777-XX", text: $text)
-                .appFont(size: 28, weight: .bold, relativeTo: .title)
-                .tracking(1)
-                .multilineTextAlignment(.center)
-                .foregroundStyle(Theme.ink)
-                .textInputAutocapitalization(.characters)
-                .autocorrectionDisabled()
-                .keyboardType(.asciiCapable)
-                .focused($focused)
+            PlateTextField(text: $text, focused: $focused, label: label)
                 .padding(.horizontal, Theme.Space.s12)
-                .accessibilityLabel(label)
         }
         .frame(height: 64)
         .background(Color.white)
