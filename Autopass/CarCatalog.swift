@@ -86,7 +86,9 @@ enum CarCatalog {
 /// Body type names for the codes geoapi.ge uses; an unknown code is shown as it comes.
 enum BodyLabel {
     static func title(_ code: String, _ lang: String) -> String {
+        // Backend keys are snake_case ("panel_van"); catalog names may come with spaces or dashes.
         let key = code.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            .replacingOccurrences(of: " ", with: "_").replacingOccurrences(of: "-", with: "_")
         let names: [String: (String, String, String)] = [
             "sedan": ("სედანი", "Sedan", "Седан"),
             "hatchback": ("ჰეჩბეკი", "Hatchback", "Хэтчбек"),
@@ -100,6 +102,12 @@ enum BodyLabel {
             "crossover": ("კროსოვერი", "Crossover", "Кроссовер"),
             "convertible": ("კაბრიოლეტი", "Convertible", "Кабриолет"),
             "cabrio": ("კაბრიოლეტი", "Convertible", "Кабриолет"),
+            "panel_van": ("დახურული ფურგონი", "Panel van", "Цельнометаллический фургон"),
+            "bus": ("ავტობუსი", "Bus", "Автобус"),
+            "truck": ("სატვირთო", "Truck", "Грузовик"),
+            "chassis_cab": ("შასი კაბინით", "Chassis cab", "Шасси с кабиной"),
+            "flatbed_truck": ("ბორტიანი სატვირთო", "Flatbed truck", "Бортовой грузовик"),
+            "tractor_unit": ("საწევარი", "Tractor unit", "Седельный тягач"),
         ]
         guard let item = names[key] else { return code }
         return Copy.pick(lang, item.0, item.1, item.2)

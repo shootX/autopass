@@ -107,7 +107,8 @@ struct CarsView: View {
     private func carLine(_ car: Car) -> String {
         let active = app.bestPass(plate: car.plate).map { !PackagePlan.ended($0.end) && $0.left > 0 } ?? false
         let state = car.companyCar.map { w.companyCar($0.company) } ?? (active ? app.text(.activePackage) : w.noCarPackage)
-        let about = [car.year.map(String.init) ?? "", car.generation].filter { !$0.isEmpty }
+        let body = car.carType.isEmpty ? "" : BodyLabel.title(car.carType, lang)
+        let about = [car.year.map(String.init) ?? "", body, car.generation].filter { !$0.isEmpty }
         return (about + [state]).joined(separator: " · ")
     }
 

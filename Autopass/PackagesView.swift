@@ -293,7 +293,7 @@ struct PackagesView: View {
                         .textHero()
                         .foregroundStyle(Theme.ink)
                     if !item.carType.isEmpty {
-                        Text(item.carType)
+                        Text(BodyLabel.title(item.carType, app.lang))
                             .textSecondary()
                             .foregroundStyle(Theme.muted)
                     }

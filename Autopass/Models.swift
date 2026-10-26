@@ -202,6 +202,8 @@ struct Car: Identifiable, Equatable {
     let image: URL?
     /// Generation picked from the catalog, e.g. "XV70 (2017–2024)".
     let generation: String
+    /// Body type key prices go by (`mycars` → `car_type`): the car's own from the catalog, else its model's.
+    let carType: String
     let fuel: FuelType?
     /// Set while the car belongs to a company fleet (`mycars` → `company`, `company_car`).
     let companyCar: CompanyCar?
@@ -220,6 +222,7 @@ struct Car: Identifiable, Equatable {
         model = json["model"]?.string("name") ?? ""
         image = shopPhoto(json.string("image"))
         generation = json["generation"]?.string("name") ?? ""
+        carType = json.string("car_type") ?? json["model"]?.string("type") ?? ""
         fuel = json.string("fuel_type").flatMap(FuelType.init)
         companyCar = CompanyCar(json["company_car"], company: json.string("company"))
     }
