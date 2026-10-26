@@ -180,6 +180,11 @@ extension AppModel {
         _ = await loadShop()
     }
 
+    func loadVoucherHistory() async throws -> [VoucherRecord] {
+        let json = try await APIClient.shared.send("vouchers/history")
+        return json["vouchers"]?.array.compactMap(VoucherRecord.init) ?? []
+    }
+
     func loadTransactions() async throws -> [PointTx] {
         let json = try await APIClient.shared.send("transactions")
         return json["transactions"]?.array.compactMap(PointTx.init) ?? []

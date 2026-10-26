@@ -301,6 +301,15 @@ struct Words {
     var period: String { pick("ვადა", "Period", "Срок") }
     var washTitle: String { pick("რეცხვა", "Washes", "Мойки") }
     var renewalHint: String { pick("ვადის ბოლოს ავტომატურად განახლდება", "Renews automatically when it ends", "Продлится автоматически в конце срока") }
+    var voucherActive: String { pick("აქტიური", "Active", "Активен") }
+    var voucherUsed: String { pick("გამოყენებული", "Used", "Использован") }
+    var voucherUnavailable: String { pick("აღარ მოქმედებს", "No longer valid", "Больше не действует") }
+    var activeVouchers: String { pick("აქტიური", "Active", "Активные") }
+    var noActiveVouchers: String { pick("აქტიური ვაუჩერი არ გაქვს.", "You have no active vouchers.", "Активных ваучеров нет.") }
+    var noVoucherHistory: String { pick("გამოყენებული ვაუჩერები ჯერ არ არის.", "No used vouchers yet.", "Использованных ваучеров пока нет.") }
+    var showCodeToPartner: String { pick("კოდი აჩვენე პარტნიორს", "Show this code to the partner", "Покажите код партнёру") }
+    func boughtOn(_ date: String) -> String { pick("ნაყიდია: \(date)", "Bought: \(date)", "Куплен: \(date)") }
+    func usedOn(_ date: String) -> String { pick("გამოყენებულია: \(date)", "Used: \(date)", "Использован: \(date)") }
     func pay(_ price: String) -> String { pick("გადახდა · \(price)", "Pay · \(price)", "Оплатить · \(price)") }
 
     static func languageName(_ code: String) -> String {

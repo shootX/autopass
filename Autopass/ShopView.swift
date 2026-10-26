@@ -48,7 +48,11 @@ struct ShopView: View {
                 case .owned(let id):
                     ShopDetailView(productID: app.ownedVouchers.first { $0.id == id }?.voucherID ?? id, kind: "voucher", ownedID: id)
                 case .ownedList(let kind):
-                    ShopOwnedListView(kind: kind)
+                    if kind == "voucher" {
+                        VoucherHistoryView()
+                    } else {
+                        ShopOwnedListView(kind: kind)
+                    }
                 }
             }
             .task { error = await app.loadShop() ?? "" }
@@ -79,14 +83,17 @@ struct ShopView: View {
     }
 
     private var categories: some View {
-        HStack(spacing: 8) {
-            category(app.text(.discounts), "percent", "voucher")
-            category(app.text(.giveaway), "star.fill", "ticket")
+        VStack(spacing: 8) {
+            HStack(spacing: 8) {
+                category(app.text(.discounts), "percent", .catalog("voucher"))
+                category(app.text(.giveaway), "star.fill", .catalog("ticket"))
+            }
+            category(app.text(.myVouchers), "ticket", .ownedList("voucher"))
         }
     }
 
-    private func category(_ title: String, _ icon: String, _ kind: String) -> some View {
-        NavigationLink(value: ShopLink.catalog(kind)) {
+    private func category(_ title: String, _ icon: String, _ link: ShopLink) -> some View {
+        NavigationLink(value: link) {
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 8) {
                     Image(systemName: icon)
@@ -883,7 +890,7 @@ private struct ShopOwnedListView: View {
     }
 }
 
-private struct ShopTopBar: View {
+struct ShopTopBar: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.appLanguage) private var lang
     let title: String
@@ -948,7 +955,7 @@ private struct CoinMark: View {
     }
 }
 
-private struct ShopPhoto: View {
+struct ShopPhoto: View {
     let url: URL?
     var height: CGFloat?
     var ratio: CGFloat?
@@ -999,7 +1006,7 @@ private func shopAmount(_ value: Int) -> String {
     return formatter.string(from: NSNumber(value: value)) ?? "\(value)"
 }
 
-private func voucherCode(_ raw: String) -> String {
+func voucherCode(_ raw: String) -> String {
     let clean = raw.filter { !$0.isWhitespace && $0 != "-" }
     guard !clean.isEmpty else { return "" }
     var parts: [String] = []
