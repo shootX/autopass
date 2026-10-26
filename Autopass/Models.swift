@@ -325,6 +325,38 @@ struct OwnedVoucher: Identifiable, Equatable {
     let photo: URL?
 }
 
+/// One voucher the user bought, from `vouchers/history`.
+struct VoucherRecord: Identifiable, Equatable {
+    enum Status: String { case active, used, unavailable }
+
+    let id: Int
+    let voucherID: Int
+    let name: String
+    let photo: URL?
+    let percent: Int
+    let category: String
+    let partner: String
+    let code: String
+    let status: Status
+    let bought: String
+    let used: String
+
+    init?(_ json: JSON) {
+        guard let id = json.int("id") else { return nil }
+        self.id = id
+        voucherID = json.int("voucher_id") ?? 0
+        name = json.string("name") ?? ""
+        photo = shopPhoto(json.string("photo"))
+        percent = json.int("percent") ?? 0
+        category = json.string("category") ?? ""
+        partner = json.string("partner") ?? ""
+        code = json.string("code") ?? ""
+        status = Status(rawValue: json.string("status") ?? "") ?? .unavailable
+        bought = json.string("purchased_at") ?? ""
+        used = json.string("used_at") ?? ""
+    }
+}
+
 struct OwnedTicket: Identifiable, Equatable {
     let id: Int
     let name: String

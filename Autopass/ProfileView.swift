@@ -1,7 +1,7 @@
 import SwiftUI
 
 private enum ProfileRoute: Hashable {
-    case cars, packages, points, edit
+    case cars, packages, points, vouchers, edit
 }
 
 struct ProfileView: View {
@@ -30,8 +30,11 @@ struct ProfileView: View {
                         ListRow(icon: "drop", title: app.text(.packages), subtitle: packageLine, showsDivider: true) {
                             route = .packages
                         }
-                        ListRow(icon: "star", title: app.text(.myPoints), subtitle: pointsLine) {
+                        ListRow(icon: "star", title: app.text(.myPoints), subtitle: pointsLine, showsDivider: true) {
                             route = .points
+                        }
+                        ListRow(icon: "ticket", title: app.text(.myVouchers)) {
+                            route = .vouchers
                         }
                     }
                 }
@@ -65,6 +68,7 @@ struct ProfileView: View {
                 case .cars: CarsView()
                 case .packages: PackagesView()
                 case .points: PointsView()
+                case .vouchers: VoucherHistoryView()
                 case .edit: ProfileEditView()
                 }
             }
