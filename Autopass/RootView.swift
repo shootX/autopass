@@ -76,6 +76,18 @@ struct MainView: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
+        // The bar sits below the screen, not over it: pinned bottom buttons inside a
+        // NavigationStack ended up under it when it was only a safe-area inset.
+        VStack(spacing: 0) {
+            screen
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            AppTabBar(items: items, selection: app.tab) { app.tab = $0 }
+        }
+        .background(Theme.background)
+    }
+
+    @ViewBuilder
+    private var screen: some View {
         Group {
             if app.user?.isManager == true {
                 switch app.tab {
@@ -92,11 +104,6 @@ struct MainView: View {
                 default: ProfileView()
                 }
             }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.background)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            AppTabBar(items: items, selection: app.tab) { app.tab = $0 }
         }
     }
 

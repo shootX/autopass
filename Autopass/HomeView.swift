@@ -206,28 +206,30 @@ struct HomeScreen: View {
         }
     }
 
+    /// One photo that fills the whole card edge to edge, on a soft studio backdrop.
     private var carPicture: some View {
-        ZStack(alignment: .bottom) {
-            Ellipse()
-                .fill(Theme.ink.opacity(0.26))
-                .frame(width: 200, height: 22)
-                .blur(radius: 12)
-                .padding(.bottom, Theme.Space.s8)
-            AsyncImage(url: carImage ?? Theme.sedan) { phase in
-                if let image = phase.image {
-                    image.resizable().scaledToFit()
-                } else if phase.error != nil {
-                    // Offline or a broken link: a drawn car instead of an empty gap.
-                    Image(systemName: "car.side")
-                        .appFont(size: 72, weight: .ultraLight)
-                        .foregroundStyle(Theme.ringTrack)
+        RoundedRectangle(cornerRadius: Theme.Radius.card)
+            .fill(LinearGradient(colors: [Theme.neutralFill, Theme.surface], startPoint: .top, endPoint: .bottom))
+            .aspectRatio(2.08, contentMode: .fit)
+            .overlay {
+                AsyncImage(url: carImage ?? Theme.sedan) { phase in
+                    if let image = phase.image {
+                        image.resizable().scaledToFill()
+                    } else if phase.error != nil {
+                        // Offline or a broken link: a drawn car instead of an empty gap.
+                        Image(systemName: "car.side")
+                            .appFont(size: 72, weight: .ultraLight)
+                            .foregroundStyle(Theme.ringTrack)
+                    } else {
+                        ProgressView().tint(Theme.navy)
+                    }
                 }
             }
-            .frame(maxWidth: .infinity)
-            .frame(height: 150)
-        }
-        .frame(height: 150)
-        .accessibilityHidden(true)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card))
+            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card).strokeBorder(Theme.hairline, lineWidth: 1))
+            .sh1()
+            .padding(.top, Theme.Space.s8)
+            .accessibilityHidden(true)
     }
 
     private var carChips: some View {

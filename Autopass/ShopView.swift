@@ -266,7 +266,6 @@ private struct ShopCatalogView: View {
 
 private struct ShopDetailView: View {
     @Environment(AppModel.self) private var app
-    @Environment(\.dismiss) private var dismiss
     let productID: Int
     let kind: String
     var ownedID: Int?
@@ -295,35 +294,32 @@ private struct ShopDetailView: View {
 
     var body: some View {
         let item = product
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                hero(item)
-                if !notice.isEmpty { Note(text: notice) }
-                if !code.isEmpty { codeCard }
-                if ownedID == nil, let item { priceRow(item) }
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(item?.name ?? owned?.name ?? "")
-                        .appFont(size: 20, weight: .semibold)
-                        .foregroundStyle(Theme.navy)
-                    if let detail = item?.detail, !detail.isEmpty {
-                        Text(detail)
-                            .appFont(size: 14)
+        VStack(spacing: 0) {
+            ShopTopBar(title: kind == "ticket" ? app.text(.giveaway) : app.text(.discounts), points: app.user?.spendable ?? 0)
+            ScrollView {
+                VStack(alignment: .leading, spacing: Theme.Space.s16) {
+                    hero(item)
+                    if !notice.isEmpty { Note(text: notice) }
+                    if !code.isEmpty { codeCard }
+                    summary(item)
+                    if let item { terms(item) }
+                    if let item { footer(item) }
+                    if kind == "ticket" {
+                        Text(app.text(.giveawayRules))
+                            .appFont(size: 13)
                             .foregroundStyle(Theme.muted)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
+                    if !error.isEmpty { Note(text: error, bad: true) }
                 }
-                if let item { terms(item) }
-                if kind == "ticket" {
-                    Text(app.text(.giveawayRules))
-                        .appFont(size: 13)
-                        .foregroundStyle(Theme.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 16)
-                }
-                if let item { footer(item) }
-                if ownedID == nil, let item { buyBar(item) }
-                if !error.isEmpty { Note(text: error, bad: true) }
+                .padding(.horizontal, Theme.Space.s16)
+                .padding(.top, Theme.Space.s8)
+                .padding(.bottom, Theme.Space.s16)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.bottom, 40)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if ownedID == nil, let item { buyBar(item) }
+            }
         }
         .background(Theme.foam)
         .toolbar(.hidden, for: .navigationBar)
@@ -333,38 +329,10 @@ private struct ShopDetailView: View {
     }
 
     private func hero(_ item: ShopProduct?) -> some View {
-        ZStack(alignment: .top) {
-            ShopPhoto(url: item?.photo ?? owned?.photo, height: 264)
-            HStack {
-                Button { dismiss() } label: {
-                    Image(systemName: "chevron.left")
-                        .appFont(size: 16, weight: .bold)
-                        .foregroundStyle(Theme.navy)
-                        .frame(width: 32, height: 32)
-                        .background(.white.opacity(0.7))
-                        .clipShape(Circle())
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Words(lang: app.lang).back)
-                Spacer()
-                HStack(spacing: 6) {
-                    CoinMark(size: 16)
-                    Text(shopAmount(app.user?.spendable ?? 0))
-                        .appFont(size: 14, weight: .semibold)
-                        .foregroundStyle(.white)
-                }
-                .padding(.leading, 4)
-                .padding(.trailing, 8)
-                .padding(.vertical, 4)
-                .background(Theme.navy)
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 12)
-        }
-        .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 16, bottomTrailingRadius: 16))
+        ShopPhoto(url: item?.photo ?? owned?.photo, ratio: 16 / 10, icon: kind == "ticket" ? "ticket" : "tag")
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card))
+            .hairline(Theme.Radius.card)
+            .sh1()
     }
 
     private var codeCard: some View {
@@ -384,62 +352,88 @@ private struct ShopDetailView: View {
                     Image(systemName: copied ? "checkmark" : "doc.on.doc")
                         .appFont(size: 16, weight: .semibold)
                         .foregroundStyle(Theme.navy)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
         }
-        .padding(16)
-        .background(Theme.surface)
-        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card))
-        .hairline(Theme.Radius.card)
-        .sh1()
-        .padding(.horizontal, 16)
+        .padding(Theme.Space.s16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
     }
 
-    private func priceRow(_ item: ShopProduct) -> some View {
-        HStack {
-            Text(item.kind == "ticket" ? "\(item.daysLeft ?? 0) \(app.text(.daysLeft))" : item.badge)
-                .appFont(size: 16, weight: .semibold)
-                .foregroundStyle(Theme.navy)
-                .padding(.horizontal, 16)
-                .frame(height: 36)
-                .background(Theme.sageTint)
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-                .opacity((item.kind == "ticket" ? item.daysLeft != nil : !item.badge.isEmpty) ? 1 : 0)
-            Spacer()
-            HStack(spacing: 8) {
-                CoinMark(size: 24)
-                Text(shopAmount(item.price))
-                    .appFont(size: 18, weight: .semibold)
+    /// Name, short text, the badge and the price, in one card.
+    private func summary(_ item: ShopProduct?) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Space.s12) {
+            if ownedID == nil, let item {
+                HStack(spacing: Theme.Space.s8) {
+                    if let badge = badge(item) {
+                        Text(badge)
+                            .appFont(size: 14, weight: .bold)
+                            .foregroundStyle(Theme.navy)
+                            .padding(.horizontal, Theme.Space.s10)
+                            .frame(height: Theme.Space.tag)
+                            .background(Theme.sageTint, in: Capsule())
+                    }
+                    Spacer(minLength: Theme.Space.s8)
+                    HStack(spacing: Theme.Space.s6) {
+                        CoinMark(size: 22)
+                        Text(shopAmount(item.price))
+                            .appFont(size: 18, weight: .bold)
+                            .foregroundStyle(Theme.navy)
+                    }
+                }
             }
-            .foregroundStyle(Theme.navy)
-            .padding(.leading, 8)
-            .padding(.trailing, 16)
-            .frame(height: 36)
-            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.navy, lineWidth: 1))
+            VStack(alignment: .leading, spacing: Theme.Space.s4) {
+                Text(item?.name ?? owned?.name ?? "")
+                    .textHero()
+                    .foregroundStyle(Theme.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let detail = item?.detail, !detail.isEmpty {
+                    Text(detail)
+                        .textSecondary()
+                        .foregroundStyle(Theme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
         }
-        .padding(.horizontal, 16)
+        .padding(Theme.Space.s16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+    }
+
+    private func badge(_ item: ShopProduct) -> String? {
+        if item.kind == "ticket" {
+            return item.daysLeft.map { "\($0) \(app.text(.daysLeft))" }
+        }
+        return item.badge.isEmpty ? nil : item.badge
     }
 
     @ViewBuilder
     private func terms(_ item: ShopProduct) -> some View {
         let lines = termLines(item.terms)
         if !lines.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: Theme.Space.s10) {
                 Text(app.text(.termsTitle))
-                    .appFont(size: 16, weight: .semibold)
-                    .foregroundStyle(Theme.navy)
+                    .textBodyStrong()
+                    .foregroundStyle(Theme.ink)
                 ForEach(lines, id: \.self) { line in
-                    HStack(alignment: .top, spacing: 8) {
-                        Text("•").foregroundStyle(Theme.ink)
+                    HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s8) {
+                        Image(systemName: "checkmark.circle.fill")
+                            .appFont(size: 15, weight: .semibold)
+                            .foregroundStyle(Theme.success)
+                            .accessibilityHidden(true)
                         Text(line)
-                            .appFont(size: 16)
-                            .foregroundStyle(Theme.ink)
+                            .appFont(.subheadline)
+                            .foregroundStyle(Theme.ink2)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }
-            .padding(.horizontal, 16)
+            .padding(Theme.Space.s16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .card()
         }
     }
 
@@ -449,45 +443,66 @@ private struct ShopDetailView: View {
             .components(separatedBy: .newlines)
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
-        if !lines.isEmpty || mapURL(item.map) != nil {
-            HStack(alignment: .center) {
-                VStack(alignment: .leading, spacing: 4) {
+        let url = mapURL(item.map)
+        if !lines.isEmpty || url != nil {
+            HStack(spacing: Theme.Space.s12) {
+                Image(systemName: "storefront")
+                    .appFont(size: 18, weight: .semibold)
+                    .foregroundStyle(Theme.navy)
+                    .frame(width: 44, height: 44)
+                    .background(Theme.sageTint, in: RoundedRectangle(cornerRadius: Theme.Radius.field))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
                     ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
                         Text(line)
-                            .appFont(size: index == 0 ? 14 : 13, weight: index == 0 ? .semibold : .regular)
-                            .foregroundStyle(Theme.navy)
+                            .appFont(index == 0 ? .body : .subheadline, weight: index == 0 ? .semibold : .regular)
+                            .foregroundStyle(index == 0 ? Theme.ink : Theme.muted)
+                    }
+                    if lines.isEmpty, !placeLabel(item.map).isEmpty {
+                        Text(placeLabel(item.map))
+                            .textBodyStrong()
+                            .foregroundStyle(Theme.ink)
                     }
                 }
-                Spacer()
-                if let url = mapURL(item.map) {
+                Spacer(minLength: Theme.Space.s8)
+                if let url {
                     Link(destination: url) {
-                        HStack(spacing: 4) {
-                            if !placeLabel(item.map).isEmpty {
-                                Text(placeLabel(item.map))
-                                    .appFont(size: 16, weight: .semibold)
-                            }
-                            Image(systemName: "mappin.circle.fill")
-                        }
-                        .foregroundStyle(Theme.navy)
+                        Image(systemName: "mappin.and.ellipse")
+                            .appFont(size: 18, weight: .semibold)
+                            .foregroundStyle(Theme.surface)
+                            .frame(width: 44, height: 44)
+                            .background(Theme.navy, in: Circle())
                     }
+                    .accessibilityLabel(placeLabel(item.map).isEmpty ? Words(lang: app.lang).key(.branch) : placeLabel(item.map))
                 }
             }
-            .padding(.horizontal, 16)
+            .padding(Theme.Space.s14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .card()
         }
     }
 
     @ViewBuilder
     private func buyBar(_ item: ShopProduct) -> some View {
-        if item.left < 1 {
-            Note(text: app.text(.limitReached), bad: true).padding(.horizontal, 16)
-        } else {
-            PrimaryButton(title: item.kind == "ticket" ? app.text(.join) : app.text(.buy)) {
-                qty = 1
-                error = ""
-                buying = true
+        Group {
+            if item.left < 1 {
+                Note(text: app.text(.limitReached), bad: true)
+                    .padding(Theme.Space.s14)
+                    .background(Theme.dangerTint, in: RoundedRectangle(cornerRadius: Theme.Radius.field))
+            } else {
+                PrimaryButton(title: item.kind == "ticket" ? app.text(.join) : app.text(.buy)) {
+                    qty = 1
+                    error = ""
+                    buying = true
+                }
             }
-            .padding(.horizontal, 16)
         }
+        .padding(.horizontal, Theme.Space.s16)
+        .padding(.top, Theme.Space.s22)
+        .padding(.bottom, Theme.Space.s8)
+        .background(
+            LinearGradient(colors: [Theme.foam.opacity(0), Theme.foam], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.35))
+        )
     }
 
     private func buySheet(_ item: ShopProduct) -> some View {
@@ -872,6 +887,7 @@ private struct ShopTopBar: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.appLanguage) private var lang
     let title: String
+    var points: Int?
 
     var body: some View {
         ZStack {
@@ -889,6 +905,18 @@ private struct ShopTopBar: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(Words(lang: lang).back)
                 Spacer()
+                if let points {
+                    HStack(spacing: 6) {
+                        CoinMark(size: 18)
+                        Text(shopAmount(points))
+                            .appFont(size: 14, weight: .semibold)
+                            .foregroundStyle(Theme.navy)
+                    }
+                    .padding(.horizontal, Theme.Space.s10)
+                    .frame(height: 32)
+                    .background(Theme.neutralFill, in: Capsule())
+                    .accessibilityElement(children: .combine)
+                }
             }
         }
         .padding(.horizontal, 12)
@@ -924,22 +952,42 @@ private struct ShopPhoto: View {
     let url: URL?
     var height: CGFloat?
     var ratio: CGFloat?
+    var icon = "photo"
 
     var body: some View {
-        ZStack {
-            Theme.sageTint
-            if let url {
-                AsyncImage(url: url) { phase in
-                    if let image = phase.image {
-                        image.resizable().scaledToFill()
+        base
+            .frame(maxWidth: .infinity)
+            .overlay {
+                // The photo fills the frame it is given; it never sets the size itself.
+                if let url {
+                    AsyncImage(url: url) { phase in
+                        if let image = phase.image {
+                            image.resizable().scaledToFill()
+                        } else if phase.error != nil {
+                            placeholder
+                        }
                     }
+                } else {
+                    placeholder
                 }
             }
+            .clipped()
+    }
+
+    @ViewBuilder
+    private var base: some View {
+        if let height {
+            Theme.sageTint.frame(height: height)
+        } else {
+            Theme.sageTint.aspectRatio(ratio ?? 1, contentMode: .fit)
         }
-        .frame(maxWidth: .infinity)
-        .frame(height: height)
-        .aspectRatio(height == nil ? ratio : nil, contentMode: .fit)
-        .clipped()
+    }
+
+    private var placeholder: some View {
+        Image(systemName: icon)
+            .appFont(size: 34, weight: .light)
+            .foregroundStyle(Theme.navy.opacity(0.35))
+            .accessibilityHidden(true)
     }
 }
 

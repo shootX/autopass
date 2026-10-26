@@ -70,11 +70,14 @@ struct BranchesView: View {
     }
 
     private var map: some View {
-        Map(position: $camera, selection: $picked) {
+        Map(position: $camera) {
             ForEach(shown.filter(\.hasPoint)) { branch in
-                Marker(branch.name, systemImage: "drop.fill", coordinate: branch.coordinate)
-                    .tint(Theme.navy)
-                    .tag(branch.id)
+                Annotation(branch.name, coordinate: branch.coordinate, anchor: .bottom) {
+                    Button { picked = branch.id } label: { BranchPin() }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(branch.name)
+                }
+                .annotationTitles(.hidden)
             }
         }
         .frame(height: 300)
@@ -125,9 +128,7 @@ private struct BranchRow: View {
 
     var body: some View {
         HStack(spacing: Theme.Space.s14) {
-            Image(systemName: "drop.fill")
-                .appFont(size: 26, weight: .regular)
-                .foregroundStyle(Theme.navy)
+            WashBoxMark(size: 36)
                 .frame(width: 64, height: 64)
                 .background(Theme.sageTint, in: RoundedRectangle(cornerRadius: Theme.Radius.field))
                 .accessibilityHidden(true)
@@ -300,4 +301,85 @@ struct BranchDetail: View {
         }
         return items
     }
+}
+
+/// The map pin: the wash box with the Autopass ring in its bay, on a white tile with a pointer.
+struct BranchPin: View {
+    var body: some View {
+        VStack(spacing: -1) {
+            WashBoxMark(size: 30)
+                .padding(5)
+                .background(Theme.surface, in: RoundedRectangle(cornerRadius: 12))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.navy, lineWidth: 2))
+            PinPointer()
+                .fill(Theme.navy)
+                .frame(width: 14, height: 8)
+        }
+        .shadow(color: Theme.ink.opacity(0.25), radius: 4, y: 2)
+        .contentShape(Rectangle())
+    }
+}
+
+/// A car-wash box (gabled bay) with the Autopass symbol where the car drives in.
+struct WashBoxMark: View {
+    var size: CGFloat = 30
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            WashBoxShape()
+                .fill(Theme.navy)
+                .overlay(WashBoxShape().stroke(Theme.navy, style: StrokeStyle(lineWidth: size * 0.08, lineJoin: .round)))
+            // Mint eave line under the roof.
+            Capsule()
+                .fill(Theme.mint)
+                .frame(width: size * 0.62, height: size * 0.06)
+                .padding(.bottom, size * 0.6)
+            RoundedRectangle(cornerRadius: size * 0.08)
+                .fill(Theme.surface)
+                .frame(width: size * 0.66, height: size * 0.5)
+                .overlay {
+                    Image("AutopassSymbol")
+                        .resizable()
+                        .scaledToFit()
+                        .padding(-size * 0.06)
+                }
+        }
+        .frame(width: size, height: size * 0.92)
+        .accessibilityHidden(true)
+    }
+}
+
+private struct WashBoxShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX, y: rect.minY + rect.height * 0.36))
+        path.addLine(to: CGPoint(x: rect.midX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY + rect.height * 0.36))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+        path.closeSubpath()
+        return path
+    }
+}
+
+private struct PinPointer: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
+        path.closeSubpath()
+        return path
+    }
+}
+
+#Preview("Branch pin") {
+    HStack(spacing: 24) {
+        BranchPin()
+        WashBoxMark(size: 36)
+            .frame(width: 64, height: 64)
+            .background(Theme.sageTint, in: RoundedRectangle(cornerRadius: Theme.Radius.field))
+    }
+    .padding(40)
+    .background(Theme.background)
 }
