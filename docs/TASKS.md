@@ -40,3 +40,8 @@ Phase 2 done on `phase-2-design`. `xcodebuild` Debug iOS Simulator succeeded. Li
 - [x] `CompanyPrice` from `company_car.discount` (`mycars`) and `corporate.discount` (`checkqr`).
 - [x] Driver: the company card says what the driver pays on site; no QR when the body type has no discount.
 - [x] Manager: a discount car shows the amount to pay, the full price and the percent.
+
+## 2026-10-26 — Body type from the catalog (backend autopass PR #46)
+- [x] `Car.carType` from `mycars` → `car_type` (the car's own type from the catalog, else its model's); the cars list shows it next to the year.
+- [x] `BodyLabel` knows all 16 backend keys (panel van, bus, truck, chassis cab, flatbed truck, tractor unit added) and reads snake_case or spaced names.
+- [x] Package options show the body type label, not the raw key.
