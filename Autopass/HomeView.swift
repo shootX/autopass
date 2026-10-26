@@ -21,6 +21,7 @@ struct HomeView: View {
                 plate: car?.plate ?? "",
                 carImage: car?.image,
                 plan: plan,
+                company: car.flatMap { app.companyCar(plate: $0.plate) },
                 cars: app.cars.map { ($0.id, $0.model.isEmpty ? displayPlate($0.plate) : $0.model) },
                 selectedCarID: car?.id,
                 branchName: branch?.name,
@@ -80,6 +81,8 @@ struct HomeScreen: View {
     var plate: String
     var carImage: URL? = nil
     var plan: PackagePlan?
+    /// A company car shows the company's washes in place of a package.
+    var company: CompanyCar? = nil
     var cars: [(id: Int, title: String)] = []
     var selectedCarID: Int?
     var branchName: String?
@@ -111,7 +114,12 @@ struct HomeScreen: View {
                 } else {
                     carBlock
                     if cars.count > 1 { carChips }
-                    if let plan {
+                    if let company {
+                        CompanyCard(company: company)
+                        if !company.blocksQR {
+                            QRButton(action: onQR)
+                        }
+                    } else if let plan {
                         WashesCard(plan: plan, onDetails: opensDetail(plan) ? { showDetail = true } : nil)
                         notice(plan)
                         if plan.blocksQR {

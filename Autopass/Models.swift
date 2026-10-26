@@ -203,6 +203,8 @@ struct Car: Identifiable, Equatable {
     /// Generation picked from the catalog, e.g. "XV70 (2017–2024)".
     let generation: String
     let fuel: FuelType?
+    /// Set while the car belongs to a company fleet (`mycars` → `company`, `company_car`).
+    let companyCar: CompanyCar?
 
     var title: String {
         let name = [brand, model].filter { !$0.isEmpty }.joined(separator: " ")
@@ -219,6 +221,27 @@ struct Car: Identifiable, Equatable {
         image = shopPhoto(json.string("image"))
         generation = json["generation"]?.string("name") ?? ""
         fuel = json.string("fuel_type").flatMap(FuelType.init)
+        companyCar = CompanyCar(json["company_car"], company: json.string("company"))
+    }
+}
+
+/// A car of a company fleet. It washes from the washes the company gave it, or at the company discount.
+/// Its QR comes from `mycars/{id}/company-qr`, not from a package.
+struct CompanyCar: Equatable {
+    let company: String
+    let discount: Bool
+    let washesLeft: Int
+    let blocked: Bool
+
+    /// No code while the company is blocked or a wash-package car has nothing left.
+    var blocksQR: Bool { blocked || (!discount && washesLeft <= 0) }
+
+    init?(_ json: JSON?, company: String?) {
+        guard let json else { return nil }
+        self.company = company ?? ""
+        discount = json.string("mode") == "discount"
+        washesLeft = json.int("washes_left") ?? 0
+        blocked = json.bool("blocked") ?? false
     }
 }
 
@@ -381,8 +404,31 @@ struct ScanHit: Equatable {
     let person: String
     let used: Int
     let total: Int
+    /// Set for a company car. `packageID` is then the fleet car id, approval goes to `corporate-wash/{id}/approve`,
+    /// and `token` is empty when the server says the car can't wash.
+    var company: CompanyScan? = nil
 
     init?(_ json: JSON) {
+        if json.string("kind") == "corporate" {
+            guard let car = json["corporate"], let id = car.int("id") else { return nil }
+            packageID = id
+            token = json.string("approve_token") ?? ""
+            plate = car.string("plate") ?? ""
+            let first = car["user"]?.string("name") ?? ""
+            let last = car["user"]?.string("surname") ?? ""
+            person = [first, last].filter { !$0.isEmpty }.joined(separator: " ")
+            used = 0
+            total = car.int("washes_left") ?? 0
+            company = CompanyScan(
+                name: car.string("company") ?? "",
+                discount: car.string("mode") == "discount",
+                companyLeft: car.int("company_washes") ?? 0,
+                canApprove: car.bool("can_approve") == true && !token.isEmpty,
+                reason: car.string("reason") ?? "",
+                reasonText: car.string("reason_text") ?? ""
+            )
+            return
+        }
         guard let token = json.string("approve_token"),
               let package = json["package"],
               let id = package.int("id") else { return nil }
@@ -395,4 +441,15 @@ struct ScanHit: Equatable {
         used = package.int("used_washes") ?? 0
         total = package.int("number_of_washes") ?? 0
     }
+}
+
+struct CompanyScan: Equatable {
+    let name: String
+    let discount: Bool
+    let companyLeft: Int
+    let canApprove: Bool
+    /// Why the wash can't be approved: no_washes, car_blocked, company_blocked or discount_not_ready.
+    let reason: String
+    /// The server's own wording, for a reason this app doesn't know yet.
+    let reasonText: String
 }
