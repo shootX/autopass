@@ -124,14 +124,17 @@ struct CarAddView: View {
     @State private var brand: CatalogRow?
     @State private var model: CatalogRow?
     @State private var year: CatalogRow?
-    @State private var generation: CatalogRow?
-    @State private var modification: CatalogRow?
+    /// The body types of the model in the picked year. One is set on its own; several are picked from.
+    @State private var bodyTypes: [String] = []
+    @State private var bodyLoading = false
+    @State private var bodyLoadID = 0
+    @State private var bodyType: String?
+    /// After a year pick the next step opens once both the year sheet is gone and the body types are in.
+    @State private var yearSheetClosing = false
     @State private var fuel: FuelType?
     @State private var step: PickStep?
     /// The step to open once the current sheet has gone, so each pick leads straight to the next one.
     @State private var pending: PickStep?
-    /// Generation/modification steps the catalog has nothing for; those are not required.
-    @State private var skipped: Set<PickStep> = []
     @State private var rows: [CatalogRow] = []
     @State private var rowsError = ""
     @State private var rowsLoading = false
@@ -154,20 +157,15 @@ struct CarAddView: View {
             pick(.brand, value: brand?.name)
             pick(.model, value: model?.name)
             pick(.year, value: year?.name)
-            // Only the geoapi.ge catalog has generations; the local fallback stops at the year.
-            if shows(.generation) { pick(.generation, value: generation?.name) }
-            if shows(.modification) { pick(.modification, value: modification?.name) }
-            pick(.fuel, value: fuel?.title(Words(lang: app.lang)))
-            // Body type and photo are not picked: they come with the generation.
-            if let body = generation?.bodyType, !body.isEmpty { bodyRow(body) }
-            if let photo = generation?.image {
-                AsyncImage(url: photo) { phase in
-                    phase.image?.resizable().scaledToFit()
-                }
-                .frame(maxWidth: .infinity)
-                .frame(height: 140)
-                .accessibilityHidden(true)
+            // Brand, model and year decide the body type; it is picked only when that year has several.
+            if shows(.body) {
+                pick(.body, value: bodyType.map { BodyLabel.title($0, app.lang) })
+            } else if bodyLoading {
+                ProgressView().frame(maxWidth: .infinity)
+            } else if let only = bodyTypes.first {
+                bodyRow(only)
             }
+            pick(.fuel, value: fuel?.title(Words(lang: app.lang)))
             if !error.isEmpty { Note(text: error, bad: true) }
             PrimaryButton(title: app.text(.save), loading: busy, action: save)
                 .padding(.top, Theme.Space.s8)
@@ -199,8 +197,7 @@ struct CarAddView: View {
         case .brand: return app.text(.brand)
         case .model: return app.text(.model)
         case .year: return app.text(.year)
-        case .generation: return w.generation
-        case .modification: return w.modification
+        case .body: return w.bodyType
         case .fuel: return w.fuel
         }
     }
@@ -226,7 +223,7 @@ struct CarAddView: View {
         }
     }
 
-    /// Body type comes with the generation; it is shown, not picked.
+    /// The only body type the model had in that year: shown, not picked.
     private func bodyRow(_ code: String) -> some View {
         VStack(alignment: .leading, spacing: Theme.Space.s6) {
             Text(Words(lang: app.lang).bodyType).textBadge().foregroundStyle(Theme.muted)
@@ -242,18 +239,16 @@ struct CarAddView: View {
         case .brand: return true
         case .model: return brand != nil
         case .year: return model != nil
-        case .generation: return model?.source == "carapi"
-        case .modification: return generation != nil
+        case .body: return bodyTypes.count > 1
         case .fuel: return true
         }
     }
 
-    /// Every shown step must be picked. Generation and modification exist only in the geoapi.ge catalog.
+    /// Every shown step must be picked. The body type shows only when the year has several.
     private func shows(_ step: PickStep) -> Bool {
         switch step {
         case .brand, .model, .year, .fuel: return true
-        case .generation: return model?.source == "carapi" && !skipped.contains(.generation)
-        case .modification: return shows(.generation) && !skipped.contains(.modification)
+        case .body: return bodyTypes.count > 1
         }
     }
 
@@ -264,6 +259,11 @@ struct CarAddView: View {
     }
 
     private func openPending() {
+        if yearSheetClosing {
+            yearSheetClosing = false
+            if !bodyLoading { openAfterYear() }
+            return
+        }
         guard let next = pending else { return }
         pending = nil
         open(next)
@@ -284,7 +284,6 @@ struct CarAddView: View {
                 let loaded = try await fetch(next)
                 guard token == loadID else { return }
                 rows = loaded
-                if loaded.isEmpty, next == .generation || next == .modification { skip(next) }
             } catch {
                 guard token == loadID else { return }
                 rowsError = app.describe(error)
@@ -293,12 +292,31 @@ struct CarAddView: View {
         }
     }
 
-    /// Nothing in the catalog for this car: the step is not required.
-    private func skip(_ step: PickStep) {
-        skipped.insert(step)
-        if step == .generation { skipped.insert(.modification) }
-        pending = following(step)
-        self.step = nil
+    /// The body types of the picked year; then the next step, which is the body type when there are several.
+    private func loadBodyTypes() {
+        guard let brand, let model, let year else { return }
+        bodyLoading = true
+        bodyLoadID += 1
+        let token = bodyLoadID
+        Task {
+            do {
+                let types = try await CarCatalog.bodyTypes(brand: brand, model: model, year: year.id)
+                guard token == bodyLoadID else { return }
+                bodyTypes = types
+            } catch {
+                guard token == bodyLoadID else { return }
+                // Without the list the server still sets the type when there is only one, and asks otherwise.
+                bodyTypes = []
+            }
+            bodyLoading = false
+            if !yearSheetClosing { openAfterYear() }
+        }
+    }
+
+    /// The body type when the year has several, else the next step still to pick.
+    private func openAfterYear() {
+        guard step == nil, let next = following(.year), value(next) == nil else { return }
+        open(next)
     }
 
     private func fetch(_ step: PickStep) async throws -> [CatalogRow] {
@@ -311,12 +329,10 @@ struct CarAddView: View {
         case .year:
             guard let brand, let model else { return [] }
             return try await CarCatalog.years(brand: brand, model: model)
-        case .generation:
-            guard let brand, let model else { return [] }
-            return try await CarCatalog.generations(brand: brand, model: model, year: year?.id, lang: app.lang)
-        case .modification:
-            guard let model, let generation else { return [] }
-            return try await CarCatalog.modifications(model: model, generation: generation, year: year?.id)
+        case .body:
+            return bodyTypes.enumerated().map { index, key in
+                CatalogRow(id: index, name: BodyLabel.title(key, app.lang), source: key)
+            }
         case .fuel:
             let w = Words(lang: app.lang)
             return FuelType.allCases.enumerated().map { index, item in
@@ -331,26 +347,23 @@ struct CarAddView: View {
             brand = row
             model = nil
             year = nil
-            generation = nil
-            modification = nil
-            skipped = []
+            clearBody()
         case .model:
             model = row
             year = nil
-            generation = nil
-            modification = nil
-            skipped = []
+            clearBody()
         case .year:
             year = row
-            generation = nil
-            modification = nil
-            skipped = []
-        case .generation:
-            generation = row
-            modification = nil
-            skipped.remove(.modification)
-        case .modification:
-            modification = row
+            clearBody()
+            error = ""
+            // The next step waits for the body types: they decide whether a body type step comes first.
+            pending = nil
+            yearSheetClosing = true
+            self.step = nil
+            loadBodyTypes()
+            return
+        case .body:
+            bodyType = row.source
         case .fuel:
             fuel = FuelType(rawValue: row.source)
         }
@@ -359,13 +372,20 @@ struct CarAddView: View {
         self.step = nil
     }
 
+    private func clearBody() {
+        // A late answer for the old year is dropped.
+        bodyLoadID += 1
+        bodyTypes = []
+        bodyType = nil
+        bodyLoading = false
+    }
+
     private func value(_ step: PickStep) -> CatalogRow? {
         switch step {
         case .brand: return brand
         case .model: return model
         case .year: return year
-        case .generation: return generation
-        case .modification: return modification
+        case .body: return bodyType.map { CatalogRow(id: 0, name: $0, source: $0) }
         case .fuel: return fuel.map { CatalogRow(id: 0, name: $0.rawValue, source: $0.rawValue) }
         }
     }
@@ -378,13 +398,13 @@ struct CarAddView: View {
             open(missing)
             return
         }
-        guard let brand, let model else { return }
+        guard let brand, let model, !bodyLoading else { return }
         busy = true
         Task {
             defer { busy = false }
             do {
                 try await app.addCar(plate: normalized, brand: brand, model: model, year: year?.id,
-                                     generation: generation?.id, modification: modification?.id, fuel: fuel)
+                                     carType: shows(.body) ? bodyType : nil, fuel: fuel)
                 dismiss()
             } catch {
                 self.error = app.describe(error)
@@ -394,7 +414,7 @@ struct CarAddView: View {
 }
 
 private enum PickStep: String, Identifiable, CaseIterable {
-    case brand, model, year, generation, modification, fuel
+    case brand, model, year, body, fuel
 
     var id: String { rawValue }
 }
