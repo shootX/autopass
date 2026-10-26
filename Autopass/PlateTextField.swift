@@ -81,7 +81,12 @@ struct PlateTextField: UIViewRepresentable {
             field.text = next
             field.selectedTextRange = field.textRange(from: field.endOfDocument, to: field.endOfDocument)
             parent.text = next
-            switchKeyboard(field)
+            if PlateInput.valid(PlateInput.normalize(next)) {
+                // Plate complete: hide the keyboard, the next step is a pick.
+                field.resignFirstResponder()
+            } else {
+                switchKeyboard(field)
+            }
             return false
         }
 
