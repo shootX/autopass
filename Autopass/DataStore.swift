@@ -31,6 +31,14 @@ extension AppModel {
         }
     }
 
+    /// A company car shows the company's washes instead of a package, unless only the driver's own
+    /// package for that plate can still be used.
+    func companyCar(plate: String) -> CompanyCar? {
+        guard let company = cars.first(where: { $0.plate == plate })?.companyCar else { return nil }
+        if company.blocksQR, let pass = bestPass(plate: plate), !PackagePlan(pass: pass).blocksQR { return nil }
+        return company
+    }
+
     var selectedCar: Car? {
         cars.first { $0.id == selectedCarID } ?? cars.first
     }
@@ -126,7 +134,16 @@ extension AppModel {
     }
 
     func qrSVG(passID: Int) async throws -> (svg: String, expires: Date) {
-        let (data, http) = try await APIClient.shared.bytes("packages/\(passID)/qr")
+        try await svgCode("packages/\(passID)/qr")
+    }
+
+    /// The rotating code of a company car; the server replaces it on every call.
+    func companyQRSVG(carID: Int) async throws -> (svg: String, expires: Date) {
+        try await svgCode("mycars/\(carID)/company-qr")
+    }
+
+    private func svgCode(_ path: String) async throws -> (svg: String, expires: Date) {
+        let (data, http) = try await APIClient.shared.bytes(path)
         guard let text = String(data: data, encoding: .utf8), text.contains("<svg") else {
             throw APIError.server(text(.errorGeneric))
         }
@@ -230,7 +247,7 @@ extension AppModel {
 
     func approve(_ hit: ScanHit) async throws {
         _ = try await APIClient.shared.send(
-            "package/\(hit.packageID)/approve",
+            hit.company == nil ? "package/\(hit.packageID)/approve" : "corporate-wash/\(hit.packageID)/approve",
             method: "POST",
             body: ["approve_token": hit.token]
         )

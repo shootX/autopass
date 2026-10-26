@@ -28,3 +28,10 @@ Phase 2 done on `phase-2-design`. `xcodebuild` Debug iOS Simulator succeeded. Li
 - [ ] Auth (login, register-SMS), Packages (count + unlimited, sticky CTA), PassDetail (unlimited savings/history if data exists), Branches (map + list, detail), Shop (catalog, detail, empty vouchers), Points (+ empty), Cars (list, add, empty), Profile (count + unlimited row), Manager (agenda, scanner, result count + unlimited, scan fail).
 - [ ] Bookings screens: **not wired** (feature disabled) — optional static views behind an off flag only.
 - Acceptance: all screens vs board-count / board-unlimited; contrast AA; no backend changes.
+
+## 2026-10-26 — Company cars (corporate stage 2)
+- [x] `Car.companyCar` from `mycars`; company card on Home and QR instead of a package.
+- [x] Company QR from `mycars/{id}/company-qr`, refreshed on expiry and after a screenshot like the package code.
+- [x] Manager scanner: company result (company, mode, washes on the car and for the company, reason) and approval through `corporate-wash/{id}/approve`.
+- [x] Cars list: company label, no remove for a company car.
+- [ ] Discount details (full price, percent, amount to pay) after backend stage 3.

@@ -5,6 +5,8 @@ struct QRScreen<Code: View>: View {
     let carName: String
     let plate: String
     let plan: PackagePlan?
+    /// A company car shows the company's washes instead of a package.
+    var company: CompanyCar? = nil
     let plates: [String]
     var selectedPlate: String
     var secondsLeft: Int?
@@ -18,7 +20,7 @@ struct QRScreen<Code: View>: View {
     var body: some View {
         ScrollView {
             VStack(spacing: Theme.Space.s16) {
-                if let plan {
+                if plan != nil || company != nil {
                     VStack(spacing: Theme.Space.s8) {
                         Text(w.pick("თქვენი მანქანა", "Your car", "Ваша машина"))
                             .textSecondary()
@@ -41,7 +43,8 @@ struct QRScreen<Code: View>: View {
                             TextButton(title: w.retry, action: onRetry)
                         }
                     }
-                    if plan.blocksQR {
+                    // A company car's reason is on its card below.
+                    if company == nil, let plan, plan.blocksQR {
                         Note(text: plan.isExpired
                             ? w.pick("პაკეტს ვადა გაუვიდა. QR კოდი არ მუშაობს.", "The package has ended. The QR code doesn't work.", "Срок пакета истёк. QR-код не работает.")
                             : w.pick("რეცხვები ამოიწურა. QR კოდი არ მუშაობს.", "No washes left. The QR code doesn't work.", "Мойки закончились. QR-код не работает."), bad: true)
@@ -49,7 +52,11 @@ struct QRScreen<Code: View>: View {
                     if let secondsLeft {
                         countdown(secondsLeft)
                     }
-                    CompactPlanCard(plan: plan)
+                    if let company {
+                        CompanyCard(company: company)
+                    } else if let plan {
+                        CompactPlanCard(plan: plan)
+                    }
                     if plates.count > 1 {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: Theme.Space.s8) {
@@ -105,18 +112,28 @@ struct QRView: View {
     @State private var captured = UIScreen.main.isCaptured
     @State private var ticket = UUID()
 
-    /// Plates that have a package, in the order of the user's cars, each once.
+    /// What the code is fetched for: a package, or a company car by its app car id.
+    private enum Source: Equatable {
+        case pass(Int)
+        case company(Int)
+    }
+
+    /// Plates that have a package or are company cars, in the order of the user's cars, each once.
     private var plates: [String] {
         var seen: Set<String> = []
         let order = app.cars.map(\.plate) + app.passes.map(\.plate)
-        return order.filter { !$0.isEmpty && app.bestPass(plate: $0) != nil && seen.insert($0).inserted }
+        return order.filter {
+            !$0.isEmpty && (app.bestPass(plate: $0) != nil || app.companyCar(plate: $0) != nil) && seen.insert($0).inserted
+        }
     }
 
-    private var pass: WashPass? { plate.flatMap(app.bestPass(plate:)) }
+    private var company: CompanyCar? { plate.flatMap(app.companyCar(plate:)) }
+    private var pass: WashPass? { company == nil ? plate.flatMap(app.bestPass(plate:)) : nil }
     private var plan: PackagePlan? { pass.map(PackagePlan.init) }
+    private var shownPlate: String { company == nil ? (pass?.plate ?? "") : (plate ?? "") }
+    private var shownCar: Car? { app.cars.first { $0.plate == shownPlate } }
     private var carName: String {
-        guard let plate = pass?.plate else { return "" }
-        guard let car = app.cars.first(where: { $0.plate == plate }) else { return "" }
+        guard !shownPlate.isEmpty, let car = shownCar else { return "" }
         return [car.brand, car.model].filter { !$0.isEmpty }.joined(separator: " ")
     }
 
@@ -124,14 +141,15 @@ struct QRView: View {
         TimelineView(.periodic(from: .now, by: 1)) { tick in
             QRScreen(
                 carName: carName,
-                plate: pass?.plate ?? "",
+                plate: shownPlate,
                 plan: plan,
+                company: company,
                 plates: plates,
-                selectedPlate: pass?.plate ?? "",
+                selectedPlate: shownPlate,
                 secondsLeft: remaining(at: tick.date),
                 message: error,
                 onSelect: { plate = $0 },
-                onRetry: { if let id = usableID { Task { await load(id) } } }
+                onRetry: { if let source = usable { Task { await load(source) } } }
             ) {
                 ShieldBox {
                     Group {
@@ -143,7 +161,7 @@ struct QRView: View {
                         } else if qr.contains("<svg") {
                             // Equatable, so the 1-second countdown does not redraw the code.
                             SVGCode(svg: qr).equatable()
-                        } else if plan?.blocksQR == true {
+                        } else if plan?.blocksQR == true || company?.blocksQR == true {
                             Image(systemName: "qrcode")
                                 .appFont(size: 64, weight: .regular)
                                 .foregroundStyle(Theme.hairline)
@@ -159,27 +177,31 @@ struct QRView: View {
         .task { await prepare() }
         .onAppear(perform: ScreenBrightness.raise)
         .onDisappear(perform: ScreenBrightness.restore)
-        .onChange(of: pass?.id) { _, _ in
+        .onChange(of: usable) { _, _ in
             qr = ""
             error = ""
-            guard let id = usableID else { return }
-            Task { await load(id) }
+            guard let source = usable else { return }
+            Task { await load(source) }
         }
         .task(id: expires) { await waitForExpiry() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.userDidTakeScreenshotNotification)) { _ in
-            guard let id = usableID else { return }
+            guard let source = usable else { return }
             qr = ""
-            Task { await load(id) }
+            Task { await load(source) }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIScreen.capturedDidChangeNotification)) { _ in
             captured = UIScreen.main.isCaptured
         }
     }
 
-    /// The pass id to request a code for. Expired or used-up passes get no code, the same as on Home.
-    private var usableID: Int? {
+    /// What to request a code for. Expired or used-up passes, and company cars without washes, get no code.
+    private var usable: Source? {
+        if let company {
+            guard !company.blocksQR, let id = shownCar?.id else { return nil }
+            return .company(id)
+        }
         guard let pass, plan?.blocksQR == false else { return nil }
-        return pass.id
+        return .pass(pass.id)
     }
 
     private func remaining(at date: Date) -> Int? {
@@ -189,28 +211,33 @@ struct QRView: View {
 
     private func prepare() async {
         error = await app.loadPasses() ?? ""
-        if app.cars.isEmpty { _ = await app.loadCars() }
+        // Cars every time, not only when empty: a company car's washes change with each wash.
+        _ = await app.loadCars()
         let preferred = app.selectedCar?.plate
         let next = plates.contains(preferred ?? "") ? preferred : plates.first
-        if plate == next, let id = usableID {
-            await load(id)
+        if plate == next, let source = usable {
+            await load(source)
         }
         plate = next
     }
 
     private func waitForExpiry() async {
-        guard expires != .distantFuture, let id = usableID else { return }
+        guard expires != .distantFuture, let source = usable else { return }
         let wait = max(1, expires.timeIntervalSinceNow)
         try? await Task.sleep(for: .seconds(wait))
         guard !Task.isCancelled else { return }
-        await load(id)
+        await load(source)
     }
 
-    private func load(_ id: Int) async {
+    private func load(_ source: Source) async {
         let mark = UUID()
         ticket = mark
         do {
-            let code = try await app.qrSVG(passID: id)
+            let code: (svg: String, expires: Date)
+            switch source {
+            case .pass(let id): code = try await app.qrSVG(passID: id)
+            case .company(let id): code = try await app.companyQRSVG(carID: id)
+            }
             guard ticket == mark else { return }
             qr = code.svg
             expires = code.expires

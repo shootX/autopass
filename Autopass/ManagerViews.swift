@@ -161,7 +161,25 @@ struct ScannerScreen: View {
         .background(Theme.background)
     }
 
+    @ViewBuilder
     private func result(_ hit: ScanHit) -> some View {
+        if let company = hit.company {
+            CompanyScanResult(
+                hit: hit,
+                company: company,
+                approved: approved,
+                busy: busy,
+                notice: notice,
+                error: error,
+                onApprove: { Task { await approve(hit) } },
+                onRescan: reset
+            )
+        } else {
+            packageResult(hit)
+        }
+    }
+
+    private func packageResult(_ hit: ScanHit) -> some View {
         let left = max(0, hit.total - hit.used - (approved ? 1 : 0))
         return ScrollView {
             VStack(spacing: Theme.Space.s16) {

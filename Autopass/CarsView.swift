@@ -77,16 +77,19 @@ struct CarsView: View {
                 }
                 Spacer(minLength: Theme.Space.s8)
                 PlateView(plate: displayPlate(car.plate))
-                Menu {
-                    Button(app.text(.remove), role: .destructive) { removing = car.id }
-                } label: {
-                    Image(systemName: "ellipsis")
-                        .appFont(size: 17, weight: .semibold)
-                        .foregroundStyle(Theme.muted)
-                        .frame(width: 32, height: 44)
-                        .contentShape(Rectangle())
+                // The company removes its own cars; the backend refuses it from the driver.
+                if car.companyCar == nil {
+                    Menu {
+                        Button(app.text(.remove), role: .destructive) { removing = car.id }
+                    } label: {
+                        Image(systemName: "ellipsis")
+                            .appFont(size: 17, weight: .semibold)
+                            .foregroundStyle(Theme.muted)
+                            .frame(width: 32, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel(app.text(.remove))
                 }
-                .accessibilityLabel(app.text(.remove))
             }
         }
         .padding(.vertical, Theme.Space.s18)
@@ -103,7 +106,7 @@ struct CarsView: View {
 
     private func carLine(_ car: Car) -> String {
         let active = app.bestPass(plate: car.plate).map { !PackagePlan.ended($0.end) && $0.left > 0 } ?? false
-        let state = active ? app.text(.activePackage) : w.noCarPackage
+        let state = car.companyCar.map { w.companyCar($0.company) } ?? (active ? app.text(.activePackage) : w.noCarPackage)
         let about = [car.year.map(String.init) ?? "", car.generation].filter { !$0.isEmpty }
         return (about + [state]).joined(separator: " · ")
     }

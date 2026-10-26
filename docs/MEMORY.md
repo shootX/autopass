@@ -37,3 +37,14 @@ Home, QR, splash, and the package detail screen. Branch `phase-2-design`. Not pu
 - Booking tile stays, muted, caption „დროებით მიუწვდომელია“, no tap. VoiceOver reads that it is unavailable.
 - Branch card is labeled „ფილიალი“. TODO: „უახლოესი“ only after location sorting.
 - `PlanKind.unlimited` stays preview-only. Field names are a backend concern; no API change.
+
+## 2026-10-26 — Company cars (corporate stage 2)
+
+Needs backend PR shootX/autopass#38. A car in a company fleet comes from `mycars` with `company` (name) and `company_car` (`mode`, `washes_left`, `blocked`) → `Car.companyCar`.
+
+### Decisions
+- `AppModel.companyCar(plate:)` decides: a company car shows the company's washes on Home and QR instead of a package, unless the company car can't wash and the driver's own package for that plate still can.
+- The company QR comes from `mycars/{id}/company-qr` (SVG, `X-QR-Expires`, 5 minutes), loaded the same way as a package code. No code while the company is blocked or a wash-package car has 0 washes. A discount car gets a code; the manager screen says the discount isn't ready until backend stage 3.
+- The QR tab reloads cars every time it opens, because a company car's washes change with each wash.
+- Manager scanner: `checkqr` with `kind: corporate` becomes a `ScanHit` with `company`; approval goes to `corporate-wash/{id}/approve`. Reasons are worded in the app from the `reason` code, with the server's `reason_text` as fallback.
+- The cars list labels a company car and hides its remove action (the backend refuses it anyway).
