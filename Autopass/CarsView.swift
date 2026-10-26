@@ -152,9 +152,10 @@ struct CarAddView: View {
             pick(.year, value: year?.name)
             // Only the geoapi.ge catalog has generations; the local fallback stops at the year.
             if shows(.generation) { pick(.generation, value: generation?.name) }
-            if let body = generation?.bodyType, !body.isEmpty { bodyRow(body) }
             if shows(.modification) { pick(.modification, value: modification?.name) }
             pick(.fuel, value: fuel?.title(Words(lang: app.lang)))
+            // Body type and photo are not picked: they come with the generation.
+            if let body = generation?.bodyType, !body.isEmpty { bodyRow(body) }
             if let photo = generation?.image {
                 AsyncImage(url: photo) { phase in
                     phase.image?.resizable().scaledToFit()
@@ -266,6 +267,8 @@ struct CarAddView: View {
 
     private func open(_ next: PickStep) {
         guard canOpen(next) else { return }
+        // A pick needs no keyboard: close the plate keyboard before the list slides up.
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         step = next
         rows = []
         rowsError = ""
@@ -278,11 +281,6 @@ struct CarAddView: View {
                 guard token == loadID else { return }
                 rows = loaded
                 if loaded.isEmpty, next == .generation || next == .modification { skip(next) }
-            } catch APIError.server(_) where next == .generation || next == .modification {
-                // The server has no trims for this car (or is older than the trim API): the car can be saved
-                // without them, so skip the step instead of blocking the form.
-                guard token == loadID else { return }
-                skip(next)
             } catch {
                 guard token == loadID else { return }
                 rowsError = app.describe(error)
