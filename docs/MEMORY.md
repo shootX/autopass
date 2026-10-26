@@ -48,3 +48,7 @@ Needs backend PR shootX/autopass#38. A car in a company fleet comes from `mycars
 - The QR tab reloads cars every time it opens, because a company car's washes change with each wash.
 - Manager scanner: `checkqr` with `kind: corporate` becomes a `ScanHit` with `company`; approval goes to `corporate-wash/{id}/approve`. Reasons are worded in the app from the `reason` code, with the server's `reason_text` as fallback.
 - The cars list labels a company car and hides its remove action (the backend refuses it anyway).
+
+## 2026-10-26 — Company discount price (corporate stage 3)
+
+Needs backend PR shootX/autopass#39. A discount car's price comes as `discount` (`car_type`, `full_price`, `percent`, `to_pay`) in `mycars` → `company_car` and in `checkqr` → `corporate` → `CompanyPrice`. The driver pays `to_pay` on site; the app only shows it. A discount car with no price for its body type gets no QR (`CompanyCar.blocksQR`), the same way a wash-package car with 0 washes does. The approval call is the same for both modes.

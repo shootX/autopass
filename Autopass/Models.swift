@@ -232,9 +232,12 @@ struct CompanyCar: Equatable {
     let discount: Bool
     let washesLeft: Int
     let blocked: Bool
+    /// A discount car's price for its body type; nil when the company's discount package has none.
+    let price: CompanyPrice?
 
-    /// No code while the company is blocked or a wash-package car has nothing left.
-    var blocksQR: Bool { blocked || (!discount && washesLeft <= 0) }
+    /// No code while the company is blocked, a wash-package car has nothing left
+    /// or a discount car has no price for its body type.
+    var blocksQR: Bool { blocked || (discount ? price == nil : washesLeft <= 0) }
 
     init?(_ json: JSON?, company: String?) {
         guard let json else { return nil }
@@ -242,6 +245,23 @@ struct CompanyCar: Equatable {
         discount = json.string("mode") == "discount"
         washesLeft = json.int("washes_left") ?? 0
         blocked = json.bool("blocked") ?? false
+        price = CompanyPrice(json["discount"])
+    }
+}
+
+/// The company discount for one body type: the full price, the percent off and what the driver pays on site.
+struct CompanyPrice: Equatable {
+    let carType: String
+    let fullPrice: Double
+    let percent: Int
+    let toPay: Double
+
+    init?(_ json: JSON?) {
+        guard let json, let full = json.double("full_price"), let pay = json.double("to_pay") else { return nil }
+        carType = json.string("car_type") ?? ""
+        fullPrice = full
+        percent = json.int("percent") ?? 0
+        toPay = pay
     }
 }
 
@@ -425,7 +445,8 @@ struct ScanHit: Equatable {
                 companyLeft: car.int("company_washes") ?? 0,
                 canApprove: car.bool("can_approve") == true && !token.isEmpty,
                 reason: car.string("reason") ?? "",
-                reasonText: car.string("reason_text") ?? ""
+                reasonText: car.string("reason_text") ?? "",
+                price: CompanyPrice(car["discount"])
             )
             return
         }
@@ -452,4 +473,6 @@ struct CompanyScan: Equatable {
     let reason: String
     /// The server's own wording, for a reason this app doesn't know yet.
     let reasonText: String
+    /// Discount mode: what the driver pays on site for this body type.
+    let price: CompanyPrice?
 }

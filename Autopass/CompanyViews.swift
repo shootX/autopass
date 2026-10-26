@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// What a company car has instead of a package: the company's name and the washes it gave this car.
+/// What a company car has instead of a package: the company's name and the washes it gave this car,
+/// or the discount price the driver pays on site.
 struct CompanyCard: View {
     let company: CompanyCar
     @Environment(\.appLanguage) private var lang
@@ -21,6 +22,11 @@ struct CompanyCard: View {
                 Text(company.discount ? w.companyDiscount : w.washesLeft(company.washesLeft))
                     .textBodyStrong()
                     .foregroundStyle(Theme.ink)
+                if company.discount, let price = company.price {
+                    Text(w.companyDriverPrice(price))
+                        .textSecondary()
+                        .foregroundStyle(Theme.ink2)
+                }
                 if let note = w.companyNote(company) {
                     Text(note)
                         .textSecondary()
@@ -36,7 +42,7 @@ struct CompanyCard: View {
     }
 }
 
-/// The manager's result for a company car: company, mode and what is left, or why it can't wash.
+/// The manager's result for a company car: company, mode and what is left or what the driver pays, or why it can't wash.
 struct CompanyScanResult: View {
     let hit: ScanHit
     let company: CompanyScan
@@ -82,6 +88,20 @@ struct CompanyScanResult: View {
                     }
                     .padding(.vertical, Theme.Space.s8)
                     .accessibilityElement(children: .combine)
+                } else if let price = company.price {
+                    VStack(spacing: Theme.Space.s4) {
+                        Text(lariLabel(price.toPay))
+                            .textDisplay()
+                            .foregroundStyle(Theme.ink)
+                        Text(w.companyPaysOnSite)
+                            .textBodyStrong()
+                            .foregroundStyle(Theme.ink)
+                        Text(w.companyFullPrice(price))
+                            .textSecondary()
+                            .foregroundStyle(Theme.muted)
+                    }
+                    .padding(.vertical, Theme.Space.s8)
+                    .accessibilityElement(children: .combine)
                 }
                 if !notice.isEmpty {
                     Tag(text: notice, kind: .ok)
@@ -114,6 +134,21 @@ extension Words {
     var companyModeWashes: String { pick("რეცხვის პაკეტით", "Wash package", "По пакету моек") }
     var companyModeDiscount: String { pick("ფასდაკლებით", "Discount", "Со скидкой") }
 
+    var companyPaysOnSite: String { pick("მძღოლი იხდის ადგილზე", "The driver pays on site", "Водитель платит на месте") }
+
+    /// "Full price 30 ₾ · discount 50%"
+    func companyFullPrice(_ price: CompanyPrice) -> String {
+        let full = lariLabel(price.fullPrice)
+        return pick("სრული ფასი \(full) · ფასდაკლება \(price.percent)%", "Full price \(full) · \(price.percent)% off", "Полная цена \(full) · скидка \(price.percent)%")
+    }
+
+    /// What the driver of a discount car pays at the wash.
+    func companyDriverPrice(_ price: CompanyPrice) -> String {
+        let pay = lariLabel(price.toPay)
+        let full = lariLabel(price.fullPrice)
+        return pick("ადგილზე იხდი \(pay) (\(full), −\(price.percent)%)", "You pay \(pay) on site (\(full), −\(price.percent)%)", "На месте платите \(pay) (\(full), −\(price.percent)%)")
+    }
+
     func companyLeft(_ n: Int) -> String {
         pick("კომპანიას დარჩა \(n)", "\(n) left for the company", "У компании осталось \(n)")
     }
@@ -126,6 +161,9 @@ extension Words {
         if !company.discount, company.washesLeft <= 0 {
             return pick("კომპანიას ამ მანქანისთვის რეცხვა არ დაუტოვებია.", "The company has no washes left for this car.", "Компания не оставила этой машине моек.")
         }
+        if company.discount, company.price == nil {
+            return pick("კომპანიას ამ ძარის ტიპზე ფასდაკლება არ აქვს. QR კოდი არ მუშაობს.", "The company has no discount for this body type. The QR code doesn't work.", "У компании нет скидки для этого типа кузова. QR-код не работает.")
+        }
         return nil
     }
 
@@ -134,7 +172,7 @@ extension Words {
         case "no_washes": return pick("მანქანას რეცხვა აღარ დარჩა.", "The car has no washes left.", "У машины не осталось моек.")
         case "car_blocked": return pick("კომპანიის ეს მანქანა დაბლოკილია.", "This company car is blocked.", "Эта машина компании заблокирована.")
         case "company_blocked": return pick("კომპანია დაბლოკილია. რეცხვა ვერ დადასტურდება.", "The company is blocked. The wash can't be approved.", "Компания заблокирована. Мойку нельзя подтвердить.")
-        case "discount_not_ready": return pick("მანქანა ფასდაკლებით ირეცხება, მაგრამ კომპანიას ფასდაკლების პაკეტი ჯერ არ აქვს.", "The car washes at a discount, but the company has no discount package yet.", "Машина моется со скидкой, но у компании пока нет пакета скидки.")
+        case "discount_not_ready": return pick("მანქანა ფასდაკლებით ირეცხება, მაგრამ კომპანიას ამ ძარის ტიპზე ფასდაკლება არ აქვს.", "The car washes at a discount, but the company has no discount for this body type.", "Машина моется со скидкой, но у компании нет скидки для этого типа кузова.")
         default: return fallback.isEmpty ? pick("რეცხვა ვერ დადასტურდება.", "The wash can't be approved.", "Мойку нельзя подтвердить.") : fallback
         }
     }

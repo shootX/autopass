@@ -34,4 +34,9 @@ Phase 2 done on `phase-2-design`. `xcodebuild` Debug iOS Simulator succeeded. Li
 - [x] Company QR from `mycars/{id}/company-qr`, refreshed on expiry and after a screenshot like the package code.
 - [x] Manager scanner: company result (company, mode, washes on the car and for the company, reason) and approval through `corporate-wash/{id}/approve`.
 - [x] Cars list: company label, no remove for a company car.
-- [ ] Discount details (full price, percent, amount to pay) after backend stage 3.
+- [x] Discount details (full price, percent, amount to pay) after backend stage 3 (see below).
+
+## 2026-10-26 — Company discount price (corporate stage 3)
+- [x] `CompanyPrice` from `company_car.discount` (`mycars`) and `corporate.discount` (`checkqr`).
+- [x] Driver: the company card says what the driver pays on site; no QR when the body type has no discount.
+- [x] Manager: a discount car shows the amount to pay, the full price and the percent.
