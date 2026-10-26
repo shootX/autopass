@@ -169,6 +169,29 @@ struct Branch: Identifiable, Equatable {
     }
 }
 
+/// Fuel the owner picked; raw values match `UserCar::FUEL_TYPES` on the backend.
+enum FuelType: String, CaseIterable, Identifiable {
+    case regular, premium, superFuel = "super", diesel, electric, gasPetrol = "gas_petrol", cng, lpg, hydrogen
+
+    var id: String { rawValue }
+
+    var isPetrol: Bool { self == .regular || self == .premium || self == .superFuel }
+
+    func title(_ w: Words) -> String {
+        switch self {
+        case .regular: return w.pick("რეგულარი (RON 91 / 92)", "Regular (RON 92–95)", "Регуляр (RON 92–95)")
+        case .premium: return w.pick("პრემიუმი (RON 95)", "Premium (RON 95)", "Премиум (RON 95)")
+        case .superFuel: return w.pick("სუპერი (RON 98)", "Super (Premium RON 98)", "Супер (RON 98)")
+        case .diesel: return w.pick("დიზელი", "Diesel", "Дизель")
+        case .electric: return w.pick("ელექტრო", "Electricity", "Электричество")
+        case .gasPetrol: return w.pick("გაზი / ბენზინი", "Gas/petrol", "Газ / бензин")
+        case .cng: return w.pick("ბუნებრივი გაზი CNG", "Natural gas CNG", "Природный газ CNG")
+        case .lpg: return w.pick("თხევადი გაზი LPG", "Liquefied gas LPG", "Сжиженный газ LPG")
+        case .hydrogen: return w.pick("წყალბადი", "Hydrogen", "Водород")
+        }
+    }
+}
+
 struct Car: Identifiable, Equatable {
     let id: Int
     let plate: String
@@ -179,6 +202,7 @@ struct Car: Identifiable, Equatable {
     let image: URL?
     /// Generation picked from the catalog, e.g. "XV70 (2017–2024)".
     let generation: String
+    let fuel: FuelType?
 
     var title: String {
         let name = [brand, model].filter { !$0.isEmpty }.joined(separator: " ")
@@ -194,6 +218,7 @@ struct Car: Identifiable, Equatable {
         model = json["model"]?.string("name") ?? ""
         image = shopPhoto(json.string("image"))
         generation = json["generation"]?.string("name") ?? ""
+        fuel = json.string("fuel_type").flatMap(FuelType.init)
     }
 }
 

@@ -122,6 +122,7 @@ struct CarAddView: View {
     @State private var year: CatalogRow?
     @State private var generation: CatalogRow?
     @State private var modification: CatalogRow?
+    @State private var fuel: FuelType?
     @State private var step: PickStep?
     /// The step to open once the current sheet has gone, so each pick leads straight to the next one.
     @State private var pending: PickStep?
@@ -151,7 +152,9 @@ struct CarAddView: View {
             pick(.year, value: year?.name)
             // Only the geoapi.ge catalog has generations; the local fallback stops at the year.
             if shows(.generation) { pick(.generation, value: generation?.name) }
+            if let body = generation?.bodyType, !body.isEmpty { bodyRow(body) }
             if shows(.modification) { pick(.modification, value: modification?.name) }
+            pick(.fuel, value: fuel?.title(Words(lang: app.lang)))
             if let photo = generation?.image {
                 AsyncImage(url: photo) { phase in
                     phase.image?.resizable().scaledToFit()
@@ -193,6 +196,7 @@ struct CarAddView: View {
         case .year: return app.text(.year)
         case .generation: return w.generation
         case .modification: return w.modification
+        case .fuel: return w.fuel
         }
     }
 
@@ -217,6 +221,17 @@ struct CarAddView: View {
         }
     }
 
+    /// Body type comes with the generation; it is shown, not picked.
+    private func bodyRow(_ code: String) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Space.s6) {
+            Text(Words(lang: app.lang).bodyType).textBadge().foregroundStyle(Theme.muted)
+            Text(BodyLabel.title(code, app.lang))
+                .foregroundStyle(Theme.ink)
+                .fieldStyle()
+        }
+        .accessibilityElement(children: .combine)
+    }
+
     private func canOpen(_ step: PickStep) -> Bool {
         switch step {
         case .brand: return true
@@ -224,20 +239,21 @@ struct CarAddView: View {
         case .year: return model != nil
         case .generation: return model?.source == "carapi"
         case .modification: return generation != nil
+        case .fuel: return true
         }
     }
 
     /// Every shown step must be picked. Generation and modification exist only in the geoapi.ge catalog.
     private func shows(_ step: PickStep) -> Bool {
         switch step {
-        case .brand, .model, .year: return true
+        case .brand, .model, .year, .fuel: return true
         case .generation: return model?.source == "carapi" && !skipped.contains(.generation)
         case .modification: return shows(.generation) && !skipped.contains(.modification)
         }
     }
 
     private func following(_ step: PickStep) -> PickStep? {
-        let order: [PickStep] = [.brand, .model, .year, .generation, .modification]
+        let order = PickStep.allCases
         guard let index = order.firstIndex(of: step) else { return nil }
         return order.dropFirst(index + 1).first(where: shows)
     }
@@ -287,10 +303,15 @@ struct CarAddView: View {
             return try await CarCatalog.years(brand: brand, model: model)
         case .generation:
             guard let brand, let model else { return [] }
-            return try await CarCatalog.generations(brand: brand, model: model, year: year?.id)
+            return try await CarCatalog.generations(brand: brand, model: model, year: year?.id, lang: app.lang)
         case .modification:
             guard let model, let generation else { return [] }
             return try await CarCatalog.modifications(model: model, generation: generation, year: year?.id)
+        case .fuel:
+            let w = Words(lang: app.lang)
+            return FuelType.allCases.enumerated().map { index, item in
+                CatalogRow(id: index, name: item.title(w), source: item.rawValue, detail: item.isPetrol ? w.petrol : "")
+            }
         }
     }
 
@@ -320,6 +341,8 @@ struct CarAddView: View {
             skipped.remove(.modification)
         case .modification:
             modification = row
+        case .fuel:
+            fuel = FuelType(rawValue: row.source)
         }
         error = ""
         pending = following(step)
@@ -333,14 +356,14 @@ struct CarAddView: View {
         case .year: return year
         case .generation: return generation
         case .modification: return modification
+        case .fuel: return fuel.map { CatalogRow(id: 0, name: $0.rawValue, source: $0.rawValue) }
         }
     }
 
     private func save() {
         let normalized = PlateInput.normalize(plate)
         guard PlateInput.valid(normalized) else { error = app.text(.invalidPlate); return }
-        let order: [PickStep] = [.brand, .model, .year, .generation, .modification]
-        if let missing = order.first(where: { shows($0) && value($0) == nil }) {
+        if let missing = PickStep.allCases.first(where: { shows($0) && value($0) == nil }) {
             error = "\(app.text(.choose)): \(title(missing))"
             open(missing)
             return
@@ -351,7 +374,7 @@ struct CarAddView: View {
             defer { busy = false }
             do {
                 try await app.addCar(plate: normalized, brand: brand, model: model, year: year?.id,
-                                     generation: generation?.id, modification: modification?.id)
+                                     generation: generation?.id, modification: modification?.id, fuel: fuel)
                 dismiss()
             } catch {
                 self.error = app.describe(error)
@@ -360,8 +383,8 @@ struct CarAddView: View {
     }
 }
 
-private enum PickStep: String, Identifiable {
-    case brand, model, year, generation, modification
+private enum PickStep: String, Identifiable, CaseIterable {
+    case brand, model, year, generation, modification, fuel
 
     var id: String { rawValue }
 }
