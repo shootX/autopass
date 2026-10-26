@@ -104,8 +104,8 @@ struct CarsView: View {
     private func carLine(_ car: Car) -> String {
         let active = app.bestPass(plate: car.plate).map { !PackagePlan.ended($0.end) && $0.left > 0 } ?? false
         let state = active ? app.text(.activePackage) : w.noCarPackage
-        guard let year = car.year else { return state }
-        return "\(year) · \(state)"
+        let about = [car.year.map(String.init) ?? "", car.generation].filter { !$0.isEmpty }
+        return (about + [state]).joined(separator: " · ")
     }
 
     private func remove(_ id: Int) async {
@@ -120,7 +120,13 @@ struct CarAddView: View {
     @State private var brand: CatalogRow?
     @State private var model: CatalogRow?
     @State private var year: CatalogRow?
+    @State private var generation: CatalogRow?
+    @State private var modification: CatalogRow?
     @State private var step: PickStep?
+    /// The step to open once the current sheet has gone, so each pick leads straight to the next one.
+    @State private var pending: PickStep?
+    /// Generation/modification steps the catalog has nothing for; those are not required.
+    @State private var skipped: Set<PickStep> = []
     @State private var rows: [CatalogRow] = []
     @State private var rowsError = ""
     @State private var rowsLoading = false
@@ -143,6 +149,17 @@ struct CarAddView: View {
             pick(.brand, value: brand?.name)
             pick(.model, value: model?.name)
             pick(.year, value: year?.name)
+            // Only the geoapi.ge catalog has generations; the local fallback stops at the year.
+            if shows(.generation) { pick(.generation, value: generation?.name) }
+            if shows(.modification) { pick(.modification, value: modification?.name) }
+            if let photo = generation?.image {
+                AsyncImage(url: photo) { phase in
+                    phase.image?.resizable().scaledToFit()
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 140)
+                .accessibilityHidden(true)
+            }
             if !error.isEmpty { Note(text: error, bad: true) }
             PrimaryButton(title: app.text(.save), loading: busy, action: save)
                 .padding(.top, Theme.Space.s8)
@@ -153,9 +170,9 @@ struct CarAddView: View {
             let next = PlateInput.formatted(PlateInput.normalize(value))
             if next != value { plate = next }
         }
-        .sheet(item: $step) { current in
+        .sheet(item: $step, onDismiss: openPending) { current in
             CatalogSheet(
-                title: app.text(current.key),
+                title: title(current),
                 rows: rows,
                 loading: rowsLoading,
                 error: rowsError,
@@ -168,9 +185,20 @@ struct CarAddView: View {
         }
     }
 
+    private func title(_ step: PickStep) -> String {
+        let w = Words(lang: app.lang)
+        switch step {
+        case .brand: return app.text(.brand)
+        case .model: return app.text(.model)
+        case .year: return app.text(.year)
+        case .generation: return w.generation
+        case .modification: return w.modification
+        }
+    }
+
     private func pick(_ step: PickStep, value: String?) -> some View {
         VStack(alignment: .leading, spacing: Theme.Space.s6) {
-            Text(app.text(step.key)).textBadge().foregroundStyle(Theme.muted)
+            Text(title(step)).textBadge().foregroundStyle(Theme.muted)
             Button {
                 open(step)
             } label: {
@@ -194,7 +222,30 @@ struct CarAddView: View {
         case .brand: return true
         case .model: return brand != nil
         case .year: return model != nil
+        case .generation: return model?.source == "carapi"
+        case .modification: return generation != nil
         }
+    }
+
+    /// Every shown step must be picked. Generation and modification exist only in the geoapi.ge catalog.
+    private func shows(_ step: PickStep) -> Bool {
+        switch step {
+        case .brand, .model, .year: return true
+        case .generation: return model?.source == "carapi" && !skipped.contains(.generation)
+        case .modification: return shows(.generation) && !skipped.contains(.modification)
+        }
+    }
+
+    private func following(_ step: PickStep) -> PickStep? {
+        let order: [PickStep] = [.brand, .model, .year, .generation, .modification]
+        guard let index = order.firstIndex(of: step) else { return nil }
+        return order.dropFirst(index + 1).first(where: shows)
+    }
+
+    private func openPending() {
+        guard let next = pending else { return }
+        pending = nil
+        open(next)
     }
 
     private func open(_ next: PickStep) {
@@ -210,6 +261,12 @@ struct CarAddView: View {
                 let loaded = try await fetch(next)
                 guard token == loadID else { return }
                 rows = loaded
+                if loaded.isEmpty, next == .generation || next == .modification {
+                    // Nothing in the catalog for this car: skip the step instead of blocking the form.
+                    skipped.insert(next)
+                    if next == .generation { skipped.insert(.modification) }
+                    step = nil
+                }
             } catch {
                 guard token == loadID else { return }
                 rowsError = app.describe(error)
@@ -228,6 +285,12 @@ struct CarAddView: View {
         case .year:
             guard let brand, let model else { return [] }
             return try await CarCatalog.years(brand: brand, model: model)
+        case .generation:
+            guard let brand, let model else { return [] }
+            return try await CarCatalog.generations(brand: brand, model: model, year: year?.id)
+        case .modification:
+            guard let model, let generation else { return [] }
+            return try await CarCatalog.modifications(model: model, generation: generation, year: year?.id)
         }
     }
 
@@ -237,27 +300,58 @@ struct CarAddView: View {
             brand = row
             model = nil
             year = nil
+            generation = nil
+            modification = nil
+            skipped = []
         case .model:
             model = row
             year = nil
+            generation = nil
+            modification = nil
+            skipped = []
         case .year:
             year = row
+            generation = nil
+            modification = nil
+            skipped = []
+        case .generation:
+            generation = row
+            modification = nil
+            skipped.remove(.modification)
+        case .modification:
+            modification = row
         }
+        error = ""
+        pending = following(step)
         self.step = nil
+    }
+
+    private func value(_ step: PickStep) -> CatalogRow? {
+        switch step {
+        case .brand: return brand
+        case .model: return model
+        case .year: return year
+        case .generation: return generation
+        case .modification: return modification
+        }
     }
 
     private func save() {
         let normalized = PlateInput.normalize(plate)
         guard PlateInput.valid(normalized) else { error = app.text(.invalidPlate); return }
-        guard let brand, let model else {
-            error = app.text(.choose)
+        let order: [PickStep] = [.brand, .model, .year, .generation, .modification]
+        if let missing = order.first(where: { shows($0) && value($0) == nil }) {
+            error = "\(app.text(.choose)): \(title(missing))"
+            open(missing)
             return
         }
+        guard let brand, let model else { return }
         busy = true
         Task {
             defer { busy = false }
             do {
-                try await app.addCar(plate: normalized, brand: brand, model: model, year: year?.id)
+                try await app.addCar(plate: normalized, brand: brand, model: model, year: year?.id,
+                                     generation: generation?.id, modification: modification?.id)
                 dismiss()
             } catch {
                 self.error = app.describe(error)
@@ -267,17 +361,9 @@ struct CarAddView: View {
 }
 
 private enum PickStep: String, Identifiable {
-    case brand, model, year
+    case brand, model, year, generation, modification
 
     var id: String { rawValue }
-
-    var key: CopyKey {
-        switch self {
-        case .brand: return .brand
-        case .model: return .model
-        case .year: return .year
-        }
-    }
 }
 
 /// The big Georgian plate the user types the number into.
@@ -350,11 +436,28 @@ private struct CatalogSheet: View {
                     Button {
                         pick(row)
                     } label: {
-                        Text(row.name)
-                            .appFont(.body, weight: .semibold)
-                            .foregroundStyle(Theme.ink)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.vertical, Theme.Space.s8)
+                        HStack(spacing: Theme.Space.s12) {
+                            if let image = row.image {
+                                AsyncImage(url: image) { phase in
+                                    phase.image?.resizable().scaledToFit()
+                                }
+                                .frame(width: 56, height: 40)
+                                .accessibilityHidden(true)
+                            }
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(row.name)
+                                    .appFont(.body, weight: .semibold)
+                                    .foregroundStyle(Theme.ink)
+                                if !row.detail.isEmpty {
+                                    Text(row.detail)
+                                        .textSecondary()
+                                        .foregroundStyle(Theme.muted)
+                                }
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, Theme.Space.s8)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 }

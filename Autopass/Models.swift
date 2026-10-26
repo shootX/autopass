@@ -175,8 +175,10 @@ struct Car: Identifiable, Equatable {
     let year: Int?
     let brand: String
     let model: String
-    /// The model's picture from the backend (`mycars` → `image`), when it has one.
+    /// The car's photo from the backend (`mycars` → `image`): catalog photo, else model or body-type picture.
     let image: URL?
+    /// Generation picked from the catalog, e.g. "XV70 (2017–2024)".
+    let generation: String
 
     var title: String {
         let name = [brand, model].filter { !$0.isEmpty }.joined(separator: " ")
@@ -191,6 +193,7 @@ struct Car: Identifiable, Equatable {
         brand = json["brand"]?.string("name") ?? json["model"]?["brand"]?.string("name") ?? ""
         model = json["model"]?.string("name") ?? ""
         image = shopPhoto(json.string("image"))
+        generation = json["generation"]?.string("name") ?? ""
     }
 }
 
