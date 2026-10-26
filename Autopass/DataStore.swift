@@ -157,7 +157,8 @@ extension AppModel {
     }
 
     /// The backend maps the catalog pick (`source` + ids) to its own model row (`CarCatalog::resolveModelId`).
-    func addCar(plate: String, brand: CatalogRow, model: CatalogRow, year: Int?, generation: Int? = nil, modification: Int? = nil, fuel: FuelType? = nil) async throws {
+    /// `carType` only when the model had several body types in that year; otherwise the server sets it.
+    func addCar(plate: String, brand: CatalogRow, model: CatalogRow, year: Int?, carType: String? = nil, fuel: FuelType? = nil) async throws {
         var body: [String: Any] = [
             "plate": plate,
             "source": model.source,
@@ -165,8 +166,7 @@ extension AppModel {
             "model_id": model.id,
         ]
         if let year { body["year"] = year }
-        if let generation { body["generation_id"] = generation }
-        if let modification { body["modification_id"] = modification }
+        if let carType { body["car_type"] = carType }
         if let fuel { body["fuel_type"] = fuel.rawValue }
         _ = try await APIClient.shared.send("mycars/add", method: "POST", body: body)
         _ = await loadCars()

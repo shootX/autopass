@@ -45,3 +45,7 @@ Phase 2 done on `phase-2-design`. `xcodebuild` Debug iOS Simulator succeeded. Li
 - [x] `Car.carType` from `mycars` → `car_type` (the car's own type from the catalog, else its model's); the cars list shows it next to the year.
 - [x] `BodyLabel` knows all 16 backend keys (panel van, bus, truck, chassis cab, flatbed truck, tractor unit added) and reads snake_case or spaced names.
 - [x] Package options show the body type label, not the raw key.
+
+## 2026-10-26 — Body type from brand, model and year (backend autopass PR #47)
+- [x] Add car: brand → model → year, then `GET /api/cars/body-types`. One type is shown, not picked; several (a sedan and a wagon) open a body type step, and the pick is sent as `car_type`.
+- [x] Generation and trim steps removed from the form: the server takes the newest generation of the type for the name and photo.
