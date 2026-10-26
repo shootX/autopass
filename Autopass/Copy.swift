@@ -290,6 +290,11 @@ struct Words {
         pick("ქულებს მიიღებ მოწვეული მეგობრების პაკეტებიდან ან ბარათით შეიძენ.", "You earn points from the packages of friends you invite, or buy them by card.", "Баллы приходят за пакеты приглашённых друзей или покупаются картой.")
     }
     var noCarPackage: String { pick("პაკეტი არ აქვს", "No package", "Нет пакета") }
+    var generation: String { pick("თაობა", "Generation", "Поколение") }
+    var modification: String { pick("კომპლექტაცია", "Trim", "Комплектация") }
+    var fuel: String { pick("საწვავის ტიპი", "Fuel type", "Тип топлива") }
+    var bodyType: String { pick("ძარის ტიპი", "Body type", "Тип кузова") }
+    var petrol: String { pick("ბენზინი", "Petrol", "Бензин") }
     var plateHint: String { pick("ნომერი: XX-777-XX, X ლათინური ასოა, 7 ციფრი", "Plate: XX-777-XX, X is a Latin letter, 7 a digit", "Номер: XX-777-XX, X — латинская буква, 7 — цифра") }
     var myPackages: String { pick("ჩემი პაკეტები", "My packages", "Мои пакеты") }
     var countAndPeriod: String { pick("რეცხვების რაოდენობა და ვადა", "Number of washes and period", "Количество моек и срок") }
