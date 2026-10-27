@@ -19,6 +19,8 @@ struct PackagesView: View {
     @State private var notice = ""
 
     private var offer: CatalogOffer? { app.offers.first { $0.id == offerID } }
+    /// No package is sold for a car whose body type waits: its card asks for the type instead.
+    private var waitingCar: Car? { app.cars.first { $0.id == carID && $0.bodyStatus != .confirmed } }
     private var price: PriceOption? { offer?.prices.first { $0.id == priceID } }
     private var w: Words { Words(lang: app.lang) }
 
@@ -49,6 +51,9 @@ struct PackagesView: View {
                     ForEach(app.cars) { car in
                         Chip(title: displayPlate(car.plate), selected: car.id == carID) { carID = car.id }
                     }
+                }
+                if let waitingCar {
+                    CarBodyCard(car: waitingCar)
                 }
                 if !app.offers.isEmpty {
                     section(w.washTitle)
@@ -102,7 +107,16 @@ struct PackagesView: View {
                 let failure = await app.loadOffers(carID: id) ?? ""
                 // A newer car pick wins; drop this answer if the user moved on.
                 guard carID == id else { return }
-                error = failure
+                // A car whose body type waits has no offers; its card says why.
+                error = waitingCar == nil ? failure : ""
+                offerID = app.offers.first?.id
+            }
+        }
+        .onChange(of: waitingCar == nil) { _, confirmed in
+            // The driver just confirmed the type on the card: now the car has offers.
+            guard confirmed, let id = carID else { return }
+            Task {
+                error = await app.loadOffers(carID: id) ?? ""
                 offerID = app.offers.first?.id
             }
         }
@@ -184,8 +198,12 @@ struct PackagesView: View {
     private func prepare() async {
         error = await app.loadPasses() ?? ""
         if app.cars.isEmpty { _ = await app.loadCars() }
-        carID = app.cars.first?.id
-        if let carID { error = await app.loadOffers(carID: carID) ?? error }
+        // The car picked on Home; one whose body type waits shows its card to confirm the type first.
+        carID = app.selectedCar?.id
+        if let carID {
+            let failure = await app.loadOffers(carID: carID)
+            if waitingCar == nil { error = failure ?? error }
+        }
         offerID = app.offers.first?.id
         priceID = offer?.prices.first?.id
     }

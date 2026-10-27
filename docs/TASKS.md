@@ -49,3 +49,10 @@ Phase 2 done on `phase-2-design`. `xcodebuild` Debug iOS Simulator succeeded. Li
 ## 2026-10-26 — Body type from brand, model and year (backend autopass PR #47)
 - [x] Add car: brand → model → year, then `GET /api/cars/body-types`. One type is shown, not picked; several (a sedan and a wagon) open a body type step, and the pick is sent as `car_type`.
 - [x] Generation and trim steps removed from the form: the server takes the newest generation of the type for the name and photo.
+
+## 2026-10-27 — Body type confirmed before packages and QR (backend autopass PR #48)
+- [x] `Car.bodyStatus` (`confirmed` / `choose` / `unknown`), `bodyTypes`, `bodyIncomplete` from `mycars`; `carType` is empty until confirmed (no fallback to the model's type when the server sends a status). `CompanyCar.bodyConfirmed`; an unconfirmed company car gets no code.
+- [x] Cars: a car whose type waits shows a card: pick one of the server's types (`POST mycars/{id}/body`) or check again (`POST mycars/{id}/body/check`). Packages: the selected car's card instead of offers. Company card and manager scanner say why there is no code (`body_unconfirmed`).
+- [x] Add car: the body type pick is optional; one type is shown, several can be picked now or later, none says the type will be confirmed later.
+- [ ] Not built here (no Xcode on Linux): check the macOS CI build, then on a device: a car with several types, the pick, a company car before and after the pick, the QR of an old package.
+

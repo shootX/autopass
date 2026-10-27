@@ -172,6 +172,20 @@ extension AppModel {
         _ = await loadCars()
     }
 
+    /// The driver's pick for a car whose body type waits (`POST mycars/{id}/body`): the server takes only one of
+    /// the types geoapi.ge named for it, and grants nothing on its own.
+    func chooseBody(carID: Int, type: String) async throws {
+        _ = try await APIClient.shared.send("mycars/\(carID)/body", method: "POST", body: ["car_type": type])
+        _ = await loadCars()
+    }
+
+    /// Asks geoapi.ge again about a car whose type it could not tell; the server's note when it still can't.
+    func recheckBody(carID: Int) async throws -> String {
+        let json = try await APIClient.shared.send("mycars/\(carID)/body/check", method: "POST")
+        _ = await loadCars()
+        return json.string("message") ?? ""
+    }
+
     func removeCar(_ id: Int) async throws {
         _ = try await APIClient.shared.send("mycars/\(id)/remove", method: "DELETE")
         cars.removeAll { $0.id == id }

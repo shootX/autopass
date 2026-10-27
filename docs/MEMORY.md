@@ -52,3 +52,8 @@ Needs backend PR shootX/autopass#38. A car in a company fleet comes from `mycars
 ## 2026-10-26 — Company discount price (corporate stage 3)
 
 Needs backend PR shootX/autopass#39. A discount car's price comes as `discount` (`car_type`, `full_price`, `percent`, `to_pay`) in `mycars` → `company_car` and in `checkqr` → `corporate` → `CompanyPrice`. The driver pays `to_pay` on site; the app only shows it. A discount car with no price for its body type gets no QR (`CompanyCar.blocksQR`), the same way a wash-package car with 0 washes does. The approval call is the same for both modes.
+
+## 2026-10-27 — Body type confirmed before packages and QR
+
+Needs backend PR shootX/autopass#48. The server confirms a car's body type (one geoapi.ge type, or the driver's pick from geoapi.ge's list) and until then sells no package and gives no QR for that car; other cars work. The app only shows the state and sends the pick; every rule is on the server. A missing `body_status` (older server) reads as confirmed so nothing is blocked by the app alone. Packages bought before the change keep their QR (`body_legacy` on the server), so the QR screen still asks for a pass's code and shows the server's message when refused. Only support/admin can change a confirmed type.
+

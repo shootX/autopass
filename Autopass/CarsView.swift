@@ -91,6 +91,10 @@ struct CarsView: View {
                     .accessibilityLabel(app.text(.remove))
                 }
             }
+            if car.bodyStatus != .confirmed {
+                CarBodyCard(car: car)
+                    .padding(.trailing, Theme.Space.s10)
+            }
         }
         .padding(.vertical, Theme.Space.s18)
         .padding(.leading, Theme.Space.s18)
@@ -124,8 +128,9 @@ struct CarAddView: View {
     @State private var brand: CatalogRow?
     @State private var model: CatalogRow?
     @State private var year: CatalogRow?
-    /// The body types of the model in the picked year. One is set on its own; several are picked from.
-    @State private var bodyTypes: [String] = []
+    /// What geoapi.ge says about the body in the picked year: one type is set on its own; several may be picked
+    /// from now or later (the car waits for it); none leaves it to be confirmed later. Nil until loaded.
+    @State private var bodyOptions: BodyOptions?
     @State private var bodyLoading = false
     @State private var bodyLoadID = 0
     @State private var bodyType: String?
@@ -160,10 +165,15 @@ struct CarAddView: View {
             // Brand, model and year decide the body type; it is picked only when that year has several.
             if shows(.body) {
                 pick(.body, value: bodyType.map { BodyLabel.title($0, app.lang) })
+                Text(bodyOptions?.incomplete == true ? Words(lang: app.lang).bodyIncomplete : Words(lang: app.lang).bodyLater)
+                    .textSecondary()
+                    .foregroundStyle(Theme.muted)
             } else if bodyLoading {
                 ProgressView().frame(maxWidth: .infinity)
-            } else if let only = bodyTypes.first {
+            } else if bodyOptions?.status == .confirmed, let only = bodyOptions?.types.first {
                 bodyRow(only)
+            } else if bodyOptions?.status == .unknown {
+                Note(text: Words(lang: app.lang).bodyUnknownOnAdd)
             }
             pick(.fuel, value: fuel?.title(Words(lang: app.lang)))
             if !error.isEmpty { Note(text: error, bad: true) }
@@ -239,16 +249,17 @@ struct CarAddView: View {
         case .brand: return true
         case .model: return brand != nil
         case .year: return model != nil
-        case .body: return bodyTypes.count > 1
+        case .body: return shows(.body)
         case .fuel: return true
         }
     }
 
-    /// Every shown step must be picked. The body type shows only when the year has several.
+    /// Every shown step but the body type must be picked. The body type shows only when the year has several,
+    /// and a car saved without it waits for the driver's pick (no package or QR until then).
     private func shows(_ step: PickStep) -> Bool {
         switch step {
         case .brand, .model, .year, .fuel: return true
-        case .body: return bodyTypes.count > 1
+        case .body: return bodyOptions?.status == .choose && bodyOptions?.types.isEmpty == false
         }
     }
 
@@ -300,13 +311,13 @@ struct CarAddView: View {
         let token = bodyLoadID
         Task {
             do {
-                let types = try await CarCatalog.bodyTypes(brand: brand, model: model, year: year.id)
+                let options = try await CarCatalog.bodyTypes(brand: brand, model: model, year: year.id)
                 guard token == bodyLoadID else { return }
-                bodyTypes = types
+                bodyOptions = options
             } catch {
                 guard token == bodyLoadID else { return }
-                // Without the list the server still sets the type when there is only one, and asks otherwise.
-                bodyTypes = []
+                // Without the list the server still sets the type when there is only one; otherwise the car waits.
+                bodyOptions = BodyOptions(status: .unknown, types: [])
             }
             bodyLoading = false
             if !yearSheetClosing { openAfterYear() }
@@ -330,7 +341,7 @@ struct CarAddView: View {
             guard let brand, let model else { return [] }
             return try await CarCatalog.years(brand: brand, model: model)
         case .body:
-            return bodyTypes.enumerated().map { index, key in
+            return (bodyOptions?.types ?? []).enumerated().map { index, key in
                 CatalogRow(id: index, name: BodyLabel.title(key, app.lang), source: key)
             }
         case .fuel:
@@ -375,7 +386,7 @@ struct CarAddView: View {
     private func clearBody() {
         // A late answer for the old year is dropped.
         bodyLoadID += 1
-        bodyTypes = []
+        bodyOptions = nil
         bodyType = nil
         bodyLoading = false
     }
@@ -393,7 +404,7 @@ struct CarAddView: View {
     private func save() {
         let normalized = PlateInput.normalize(plate)
         guard PlateInput.valid(normalized) else { error = app.text(.invalidPlate); return }
-        if let missing = PickStep.allCases.first(where: { shows($0) && value($0) == nil }) {
+        if let missing = PickStep.allCases.first(where: { $0 != .body && shows($0) && value($0) == nil }) {
             error = "\(app.text(.choose)): \(title(missing))"
             open(missing)
             return
