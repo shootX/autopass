@@ -57,3 +57,7 @@ Needs backend PR shootX/autopass#39. A discount car's price comes as `discount` 
 
 Needs backend PR shootX/autopass#48. The server confirms a car's body type (one geoapi.ge type, or the driver's pick from geoapi.ge's list) and until then sells no package and gives no QR for that car; other cars work. The app only shows the state and sends the pick; every rule is on the server. A missing `body_status` (older server) reads as confirmed so nothing is blocked by the app alone. Packages bought before the change keep their QR (`body_legacy` on the server), so the QR screen still asks for a pass's code and shows the server's message when refused. Only support/admin can change a confirmed type.
 
+
+## 2026-10-27 — Add car asks generation and modification
+
+User rule: adding a car asks brand, model, year, generation and modification, all required; the photo comes on its own. The server refuses a geoapi.ge car without them (`generation_required`, `modification_required`) unless the catalog lists none for that year, so an app build without these steps can no longer add catalog cars. The body type comes from the modification's `body_type` (geoapi.ge added it 2026-10-27), else the generation's `body_type` or `body_types` list; several types still wait for the driver's pick on the car card.

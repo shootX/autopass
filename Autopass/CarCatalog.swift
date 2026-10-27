@@ -8,7 +8,7 @@ struct CatalogRow: Identifiable, Equatable, Hashable {
     let source: String
     /// Second line in the picker.
     var detail = ""
-    /// Brand logo, served by our backend.
+    /// Brand logo or generation photo, served by our backend.
     var image: URL? = nil
 
     init(id: Int, name: String, source: String, detail: String = "", image: URL? = nil) {
@@ -30,7 +30,8 @@ private func httpsURL(_ raw: String?) -> URL? {
     return url
 }
 
-/// `/api/cars/brands`, `/api/cars/brands/{id}/models`, `/api/cars/years` and `/api/cars/body-types` (backend `CarsController`).
+/// `/api/cars/brands`, `/api/cars/brands/{id}/models`, `/api/cars/years` (backend `CarsController`), and generations and
+/// modifications (`CarCatalogController`).
 enum CarCatalog {
     static func brands() async throws -> [CatalogRow] {
         let json = try await APIClient.shared.send("cars/brands")
@@ -49,31 +50,31 @@ enum CarCatalog {
         return (json["years"]?.array ?? []).compactMap(\.int).map { CatalogRow(id: $0, name: String($0), source: "") }
     }
 
-    /// What geoapi.ge says about the model's body in that year (`/api/cars/body-types`).
-    static func bodyTypes(brand: CatalogRow, model: CatalogRow, year: Int) async throws -> BodyOptions {
-        let query = "source=\(model.source)&brand_id=\(brand.id)&model_id=\(model.id)&year=\(year)"
-        return BodyOptions(try await APIClient.shared.send("cars/body-types?\(query)"))
-    }
-}
-
-/// confirmed: one type, set on its own. choose: the driver may pick one of `types` now or later (incomplete: geoapi.ge
-/// left some variants unnamed). unknown: geoapi.ge can't tell (or did not answer); the car is saved and waits.
-struct BodyOptions: Equatable {
-    var status: BodyStatus
-    var types: [String]
-    var incomplete = false
-
-    init(status: BodyStatus, types: [String], incomplete: Bool = false) {
-        self.status = status
-        self.types = types
-        self.incomplete = incomplete
+    /// Generations of a geoapi.ge model built in `year`, each with its photo.
+    static func generations(brand: CatalogRow, model: CatalogRow, year: Int) async throws -> [CatalogRow] {
+        let json = try await APIClient.shared.send("cars/models/\(model.id)/generations?brand_id=\(brand.id)&year=\(year)")
+        return (json["generations"]?.array ?? []).compactMap { item in
+            guard let id = item.int("id"), let name = item.string("name"), !name.isEmpty else { return nil }
+            let end = item.int("year_end").map(String.init) ?? "…"
+            let years = item.int("year_start").map { "\($0)–\(end)" } ?? ""
+            return CatalogRow(id: id, name: name, source: model.source, detail: years, image: httpsURL(item.string("photo")))
+        }
     }
 
-    init(_ json: JSON) {
-        types = (json["body_types"]?.array ?? []).compactMap { $0.string("key") }
-        incomplete = json.bool("incomplete") ?? false
-        // An older server sends no status: one type was set on its own, several were asked.
-        status = json.string("status").flatMap(BodyStatus.init) ?? (types.count == 1 ? .confirmed : types.isEmpty ? .unknown : .choose)
+    /// Modifications (configurations) of the picked generation built in `year`.
+    static func modifications(model: CatalogRow, generation: CatalogRow, year: Int) async throws -> [CatalogRow] {
+        let json = try await APIClient.shared.send("cars/models/\(model.id)/generations/\(generation.id)/modifications?year=\(year)")
+        return (json["modifications"]?.array ?? []).compactMap { item in
+            guard let id = item.int("id"), let name = item.string("name"), !name.isEmpty else { return nil }
+            let detail = [
+                item.int("engine_volume_cc").map { "\($0) cm³" },
+                item.int("power_hp").map { "\($0) hp" },
+                item.string("fuel"),
+                item.string("transmission"),
+                item.string("drive"),
+            ].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+            return CatalogRow(id: id, name: name, source: model.source, detail: detail)
+        }
     }
 }
 

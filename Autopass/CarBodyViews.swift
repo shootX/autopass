@@ -83,18 +83,6 @@ extension Words {
     }
     var bodyPick: String { pick("ძარის ტიპის არჩევა", "Choose the body type", "Выбрать тип кузова") }
     var bodyCheck: String { pick("ხელახლა შემოწმება", "Check again", "Проверить снова") }
-    /// Add car: the year has several types and the pick may wait.
-    var bodyLater: String {
-        pick("შეგიძლია ახლა აირჩიო ან მოგვიანებით. არჩევამდე პაკეტი და QR კოდი მიუწვდომელია.",
-             "You can choose now or later. Until then packages and the QR code are not available.",
-             "Можно выбрать сейчас или позже. До выбора пакет и QR-код недоступны.")
-    }
-    /// Add car: geoapi.ge names no type for the model in that year, or did not answer.
-    var bodyUnknownOnAdd: String {
-        pick("კატალოგი ამ მოდელის ძარის ტიპს ვერ ასახელებს. მანქანა შეინახება, ძარის ტიპი მოგვიანებით დაზუსტდება.",
-             "The catalog does not name a body type for this model. The car will be saved and its body type confirmed later.",
-             "Каталог не называет тип кузова этой модели. Машина сохранится, тип кузова уточнится позже.")
-    }
     var bodyCompanyNote: String {
         pick("ძარის ტიპი დასაზუსტებელია: აირჩიე „მანქანებში“. მანამდე QR კოდი არ მუშაობს.",
              "The body type needs confirming: choose it in Cars. Until then the QR code doesn't work.",
