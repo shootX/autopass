@@ -22,7 +22,7 @@ extension AppModel {
     func bestPass(plate: String) -> WashPass? {
         func rank(_ pass: WashPass) -> Int {
             if PackagePlan.ended(pass.end) { return 2 }
-            return pass.left > 0 ? 0 : 1
+            return pass.hasWashes ? 0 : 1
         }
         return passes.filter { $0.plate == plate }.min { a, b in
             let left = rank(a)
@@ -55,7 +55,7 @@ extension AppModel {
     func loadOffers(carID: Int) async -> String? {
         offersCarID = carID
         do {
-            let json = try await APIClient.shared.send("packages?carid=\(carID)")
+            let json = try await APIClient.shared.send("packages?carid=\(carID)&discount=1")
             guard offersCarID == carID else { return nil }
             offers = json["packages"]?.array.compactMap(CatalogOffer.init) ?? []
             return nil
@@ -120,10 +120,11 @@ extension AppModel {
         passes.removeAll { $0.id == id }
     }
 
-    func buyPackage(carID: Int, washes: Int, month: Int, renewal: Bool) async throws -> URL {
+    /// Buys the package by its id; a discount package has one price, so the server ignores `month` for it.
+    func buyPackage(carID: Int, packageID: Int, month: Int, renewal: Bool) async throws -> URL {
         let json = try await APIClient.shared.send("packages/buy", method: "POST", body: [
             "car_id": carID,
-            "number_of_washes": washes,
+            "package_id": packageID,
             "sub_term": month,
             "renewal": renewal,
         ])

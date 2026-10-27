@@ -100,7 +100,7 @@ struct PackageDetailView: View {
             SectionHeader(title: w.key(.how))
             howItWorks
             if let full = plan.fullPrice, let paid = plan.paidPrice {
-                Text(w.pick("მაგ.: სრული რეცხვა \(full) ₾ → \(paid) ₾", "E.g. full wash \(full) ₾ → \(paid) ₾", "Напр.: полная мойка \(full) ₾ → \(paid) ₾"))
+                Text(w.pick("სრული რეცხვა \(lariLabel(full)) → \(lariLabel(paid))", "Full wash \(lariLabel(full)) → \(lariLabel(paid))", "Полная мойка \(lariLabel(full)) → \(lariLabel(paid))"))
                     .appFont(.callout)
                     .foregroundStyle(Theme.muted)
             }
@@ -109,14 +109,14 @@ struct PackageDetailView: View {
         }
     }
 
-    private func savingsCard(_ saved: Int) -> some View {
+    private func savingsCard(_ saved: Double) -> some View {
         let percent = plan.discountPercent ?? 0
         let washes = plan.washesThisMonth ?? 0
         return VStack(alignment: .leading, spacing: Theme.Space.s6) {
-            Text(w.pick("ამ თვეში დაზოგე", "Saved this month", "Сэкономлено в этом месяце"))
+            Text(w.pick("ამ პაკეტით დაზოგე", "Saved with this package", "Сэкономлено с этим пакетом"))
                 .textBadge()
                 .foregroundStyle(Theme.onNavyMuted)
-            Text("\(saved) ₾")
+            Text(lariLabel(saved))
                 .textDisplay()
                 .foregroundStyle(Theme.surface)
             Text(w.pick("\(washes) რეცხვა · −\(percent)% თითოეულზე", "\(w.washes(washes)) · −\(percent)% each", "\(w.washes(washes)) · −\(percent)% на каждую"))

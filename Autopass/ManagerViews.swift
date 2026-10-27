@@ -191,26 +191,43 @@ struct ScannerScreen: View {
                 if !hit.plate.isEmpty {
                     PlateView(plate: displayPlate(hit.plate), large: true)
                 }
-                SegmentedRing(
-                    left: left,
-                    total: max(hit.total, 1),
-                    size: 180,
-                    lineWidth: 16,
-                    remainingColor: Theme.navy,
-                    usedColor: Theme.ringTrack,
-                    labelColor: Theme.ink,
-                    captionColor: Theme.muted
-                )
-                .padding(.vertical, Theme.Space.s8)
-                Text(approved ? w.washesLeftOf(left, hit.total) : "\(w.washesLeftOf(left, hit.total)) · \(w.afterApproval(max(0, left - 1)))")
-                    .textBodyStrong()
-                    .foregroundStyle(Theme.ink)
-                    .multilineTextAlignment(.center)
+                if hit.unlimited {
+                    HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s8) {
+                        InfinityMark(color: Theme.ink, size: 44)
+                        Text(w.unlimited)
+                            .textLargeTitle()
+                            .foregroundStyle(Theme.ink)
+                    }
+                    .padding(.vertical, Theme.Space.s8)
+                } else {
+                    SegmentedRing(
+                        left: left,
+                        total: max(hit.total, 1),
+                        size: 180,
+                        lineWidth: 16,
+                        remainingColor: Theme.navy,
+                        usedColor: Theme.ringTrack,
+                        labelColor: Theme.ink,
+                        captionColor: Theme.muted
+                    )
+                    .padding(.vertical, Theme.Space.s8)
+                    Text(approved ? w.washesLeftOf(left, hit.total) : "\(w.washesLeftOf(left, hit.total)) · \(w.afterApproval(max(0, left - 1)))")
+                        .textBodyStrong()
+                        .foregroundStyle(Theme.ink)
+                        .multilineTextAlignment(.center)
+                }
+                // A discount package: the manager sees only what to take from the driver.
+                if let toPay = hit.toPay {
+                    Text(w.driverPays(toPay))
+                        .textHero()
+                        .foregroundStyle(Theme.ink)
+                        .multilineTextAlignment(.center)
+                }
                 if !notice.isEmpty {
                     Tag(text: notice, kind: .ok)
                 }
                 if !error.isEmpty { Note(text: error, bad: true) }
-                if !approved, left > 0 {
+                if !approved, hit.unlimited || left > 0 {
                     PrimaryButton(title: app.text(.approve), icon: "checkmark", loading: busy) { Task { await approve(hit) } }
                         .padding(.top, Theme.Space.s8)
                 }

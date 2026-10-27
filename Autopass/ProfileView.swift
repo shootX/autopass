@@ -116,7 +116,7 @@ struct ProfileView: View {
     private var packageLine: String {
         guard let car = app.selectedCar, let pass = app.bestPass(plate: car.plate) else { return w.noPackage }
         let plate = displayPlate(pass.plate)
-        let state = PackagePlan.ended(pass.end) ? app.text(.expired) : w.washesLeftOf(pass.left, pass.total)
+        let state = PackagePlan.ended(pass.end) ? app.text(.expired) : pass.unlimited ? w.unlimited : w.washesLeftOf(pass.left, pass.total)
         return plate.isEmpty ? state : "\(plate) · \(state)"
     }
 
