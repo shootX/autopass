@@ -56,3 +56,8 @@ Phase 2 done on `phase-2-design`. `xcodebuild` Debug iOS Simulator succeeded. Li
 - [x] Add car: the body type pick is optional; one type is shown, several can be picked now or later, none says the type will be confirmed later.
 - [ ] Not built here (no Xcode on Linux): check the macOS CI build, then on a device: a car with several types, the pick, a company car before and after the pick, the QR of an old package.
 
+
+## 2026-10-27 — Add car: generation and modification are required (backend autopass, same day)
+- [x] Add car: brand → model → year → generation → modification → fuel. Generation and modification come from `GET /api/cars/models/{id}/generations?brand_id&year` and `.../generations/{id}/modifications?year`, and are sent as `generation_id` / `modification_id`. A step the catalog has nothing for in that year is not asked; a model from the server's own list (catalog down) stops at the year.
+- [x] The generation's photo shows once the modification is picked. No body type step: the server reads the type from the modification (or the generation) and a car still waiting shows the existing body card.
+- [ ] Not built here (no Xcode on Linux): check the macOS CI build, then add a Ford Focus 2019 on a device.
