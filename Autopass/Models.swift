@@ -319,7 +319,12 @@ struct WashPass: Identifiable, Equatable {
     let start: String
     let end: String
     let renewal: Bool
+    /// A discount package: the driver pays `discount.toPay` on site at every wash.
+    let discount: PackageDiscount?
+    /// An unlimited discount package runs out of days only; `left` means nothing for it.
+    let unlimited: Bool
     var left: Int { max(0, total - used) }
+    var hasWashes: Bool { unlimited || left > 0 }
 
     init?(_ json: JSON) {
         guard let id = json.int("id") else { return nil }
@@ -330,6 +335,8 @@ struct WashPass: Identifiable, Equatable {
         start = String((json.string("start_date") ?? "").prefix(10))
         end = String((json.string("end_date") ?? "").prefix(10))
         renewal = json.bool("renewal") ?? false
+        discount = PackageDiscount(json["discount"])
+        unlimited = json.bool("unlimited") ?? false
     }
 }
 
@@ -344,12 +351,15 @@ struct CatalogOffer: Identifiable, Equatable {
     let washes: Int
     let carType: String
     let prices: [PriceOption]
+    /// A discount package: 30 days at a percent off, with one price; `washes` is its limit (0 when unlimited).
+    let discount: PackageDiscount?
 
     init?(_ json: JSON) {
         guard let id = json.int("id") else { return nil }
         self.id = id
         washes = json.int("washes") ?? 0
         carType = json.string("car_type") ?? ""
+        discount = json.string("type") == "discount" ? PackageDiscount(json["discount"]) : nil
         prices = json["prices"]?.array.compactMap { item -> PriceOption? in
             guard let id = item.int("id"), let month = item.int("month") else { return nil }
             return PriceOption(id: id, month: month, price: item.double("price") ?? 0)
@@ -445,6 +455,9 @@ struct ScanHit: Equatable {
     let person: String
     let used: Int
     let total: Int
+    /// A discount package: what the driver pays on site, the only price the manager sees.
+    var toPay: Double? = nil
+    var unlimited = false
     /// Set for a company car. `packageID` is then the fleet car id, approval goes to `corporate-wash/{id}/approve`,
     /// and `token` is empty when the server says the car can't wash.
     var company: CompanyScan? = nil
@@ -482,6 +495,10 @@ struct ScanHit: Equatable {
         person = [first, last].filter { !$0.isEmpty }.joined(separator: " ")
         used = package.int("used_washes") ?? 0
         total = package.int("number_of_washes") ?? 0
+        if package.string("kind") == "discount" {
+            toPay = package.double("to_pay")
+            unlimited = package.bool("unlimited") ?? false
+        }
     }
 }
 

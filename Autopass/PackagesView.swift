@@ -22,6 +22,8 @@ struct PackagesView: View {
     /// No package is sold for a car whose body type waits: its card asks for the type instead.
     private var waitingCar: Car? { app.cars.first { $0.id == carID && $0.bodyStatus != .confirmed } }
     private var price: PriceOption? { offer?.prices.first { $0.id == priceID } }
+    private var washOffers: [CatalogOffer] { app.offers.filter { $0.discount == nil } }
+    private var discountOffers: [CatalogOffer] { app.offers.filter { $0.discount != nil } }
     private var w: Words { Words(lang: app.lang) }
 
     var body: some View {
@@ -55,13 +57,22 @@ struct PackagesView: View {
                 if let waitingCar {
                     CarBodyCard(car: waitingCar)
                 }
-                if !app.offers.isEmpty {
+                if !washOffers.isEmpty {
                     section(w.washTitle)
-                    ForEach(app.offers) { item in
+                    ForEach(washOffers) { item in
                         optionCard(item)
                     }
                 }
-                if let offer, !offer.prices.isEmpty {
+                if !discountOffers.isEmpty {
+                    section(w.discountPackages)
+                    ForEach(discountOffers) { item in
+                        if let discount = item.discount {
+                            DiscountOfferCard(offer: item, discount: discount, selected: item.id == offerID, lang: app.lang) { offerID = item.id }
+                        }
+                    }
+                }
+                // A discount package has one price, for its 30 days: no period to pick.
+                if let offer, offer.discount == nil, !offer.prices.isEmpty {
                     section(w.period)
                     WrapLayout {
                         ForEach(offer.prices) { item in
@@ -217,7 +228,7 @@ struct PackagesView: View {
         Task {
             defer { busy = false }
             do {
-                let url = try await app.buyPackage(carID: carID, washes: offer.washes, month: price.month, renewal: renewal)
+                let url = try await app.buyPackage(carID: carID, packageID: offer.id, month: price.month, renewal: renewal)
                 checkout = CheckoutPage(url: url)
             } catch {
                 self.error = app.describe(error)
@@ -251,8 +262,8 @@ struct PackagesView: View {
         return VStack(alignment: .leading, spacing: Theme.Space.s12) {
             HStack(alignment: .center, spacing: Theme.Space.s12) {
                 SegmentedRing(
-                    left: ended ? 0 : pass.left,
-                    total: max(pass.total, 1),
+                    left: ended ? 0 : (pass.unlimited ? 1 : pass.left),
+                    total: pass.unlimited ? 1 : max(pass.total, 1),
                     size: 44,
                     lineWidth: 5,
                     gap: 3,
@@ -261,7 +272,7 @@ struct PackagesView: View {
                     showsLabel: false
                 )
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(w.washesLeftOf(ended ? 0 : pass.left, pass.total))
+                    Text(pass.unlimited ? w.unlimited : w.washesLeftOf(ended ? 0 : pass.left, pass.total))
                         .textBodyStrong()
                         .foregroundStyle(Theme.ink)
                     Text("\(spokenDate(pass.start, lang: app.lang)) – \(spokenDate(pass.end, lang: app.lang))")
@@ -271,15 +282,18 @@ struct PackagesView: View {
                 Spacer(minLength: Theme.Space.s8)
                 if !pass.plate.isEmpty { PlateView(plate: displayPlate(pass.plate)) }
             }
+            if let discount = pass.discount {
+                Tag(text: w.discountTag(discount), kind: .accent)
+            }
             if ended {
                 Tag(text: app.text(.expired), kind: .bad)
-            } else if pass.left == 0 {
+            } else if !pass.hasWashes {
                 Tag(text: w.usedUpTag, kind: .bad)
             } else if pass.renewal {
                 Tag(text: app.text(.renewal), kind: .accent)
             }
             HStack {
-                if !ended, pass.left > 0 {
+                if !ended, pass.hasWashes {
                     TextButton(title: w.showQR) { Task { await openQR(pass.id) } }
                 }
                 Spacer()

@@ -61,3 +61,9 @@ Phase 2 done on `phase-2-design`. `xcodebuild` Debug iOS Simulator succeeded. Li
 - [x] Add car: brand → model → year → generation → modification → fuel. Generation and modification come from `GET /api/cars/models/{id}/generations?brand_id&year` and `.../generations/{id}/modifications?year`, and are sent as `generation_id` / `modification_id`. A step the catalog has nothing for in that year is not asked; a model from the server's own list (catalog down) stops at the year.
 - [x] The generation's photo shows once the modification is picked. No body type step: the server reads the type from the modification (or the generation) and a car still waiting shows the existing body card.
 - [ ] Not built here (no Xcode on Linux): check the macOS CI build, then add a Ford Focus 2019 on a device.
+
+## 2026-10-27 — Discount packages (backend autopass, same day)
+- [x] Packages screen: `packages?discount=1` lists washes and discount packages; discount ones in their own section (percent, unlimited or N washes in 30 days, full price → what the driver pays on site, one price). Any package is bought by `package_id`.
+- [x] My packages: a discount pass shows a "−X% · Y ₾ on site" tag; an unlimited one says "Unlimited" and uses the designed unlimited plan (Home card, detail with the saved amount). Each pass keeps its own QR, so a driver with a washes and a discount package shows the one to use.
+- [x] Manager scan: a discount package shows only "To pay: X ₾" (user rule) and, when unlimited, no washes count.
+- [ ] Not built here (no Xcode on Linux): check the macOS CI build, then buy a discount package on a device and scan it as a manager.

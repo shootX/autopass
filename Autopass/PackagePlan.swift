@@ -1,7 +1,6 @@
 import Foundation
 
-/// View-only plan shape. `WashPass` has no unlimited or discount fields.
-/// TODO: keep `.unlimited` on preview data until the backend names those fields. Do not change the API from the design pass.
+/// View-only plan shape. An unlimited discount pass is `.unlimited`; a limited one counts washes and carries `discount`.
 enum PlanKind: Equatable {
     case count
     case unlimited(discountPercent: Int)
@@ -24,11 +23,13 @@ struct PackagePlan: Equatable {
     var renewal: Bool
     var plate: String
     var isExpired: Bool
-    var monthSaved: Int?
+    var monthSaved: Double?
     var washesThisMonth: Int?
-    var fullPrice: Int?
-    var paidPrice: Int?
+    var fullPrice: Double?
+    var paidPrice: Double?
     var history: [WashHistoryItem]
+    /// A discount pass's terms; nil for a washes package.
+    var discount: PackageDiscount?
 
     var usedUp: Bool {
         if case .count = kind { return !isExpired && left <= 0 }
@@ -43,7 +44,15 @@ struct PackagePlan: Equatable {
     var blocksQR: Bool { isExpired || usedUp }
 
     init(pass: WashPass) {
-        kind = .count
+        kind = pass.unlimited ? .unlimited(discountPercent: pass.discount?.percent ?? 0) : .count
+        discount = pass.discount
+        if let discount = pass.discount {
+            // Saved, washes and prices over the pass's 30 days.
+            monthSaved = discount.saved
+            washesThisMonth = pass.used
+            fullPrice = discount.fullPrice
+            paidPrice = discount.toPay
+        }
         left = pass.left
         total = pass.total
         daysLeft = daysUntil(pass.end) ?? 0
@@ -126,10 +135,10 @@ struct PackagePlan: Equatable {
         renewal: Bool,
         plate: String,
         isExpired: Bool,
-        monthSaved: Int? = nil,
+        monthSaved: Double? = nil,
         washesThisMonth: Int? = nil,
-        fullPrice: Int? = nil,
-        paidPrice: Int? = nil,
+        fullPrice: Double? = nil,
+        paidPrice: Double? = nil,
         history: [WashHistoryItem] = []
     ) {
         self.kind = kind
