@@ -202,8 +202,15 @@ struct Car: Identifiable, Equatable {
     let image: URL?
     /// Generation picked from the catalog, e.g. "XV70 (2017–2024)".
     let generation: String
-    /// Body type key prices go by (`mycars` → `car_type`): the car's own from the catalog, else its model's.
+    /// Body type key prices go by (`mycars` → `car_type`); empty until the type is confirmed, never the model's guess.
     let carType: String
+    /// `body_status`: confirmed, or waiting for the driver's pick (choose) or a new geoapi.ge check (unknown).
+    /// No package and no QR for the car until it is confirmed; a server without the field blocks nothing.
+    let bodyStatus: BodyStatus
+    /// The types geoapi.ge named for the car, to pick from while `bodyStatus` is `.choose`.
+    let bodyTypes: [String]
+    /// geoapi.ge left some variants of the year unnamed, so the list may miss the car's type.
+    let bodyIncomplete: Bool
     let fuel: FuelType?
     /// Set while the car belongs to a company fleet (`mycars` → `company`, `company_car`).
     let companyCar: CompanyCar?
@@ -222,10 +229,18 @@ struct Car: Identifiable, Equatable {
         model = json["model"]?.string("name") ?? ""
         image = shopPhoto(json.string("image"))
         generation = json["generation"]?.string("name") ?? ""
-        carType = json.string("car_type") ?? json["model"]?.string("type") ?? ""
+        bodyStatus = json.string("body_status").flatMap(BodyStatus.init) ?? .confirmed
+        bodyTypes = json["body_types"]?.array.compactMap { $0.string("key") } ?? []
+        bodyIncomplete = json.bool("body_incomplete") ?? false
+        // An older server has no body status: there the model's type is still the fallback.
+        carType = json.string("car_type") ?? (json["body_status"] == nil ? json["model"]?.string("type") : nil) ?? ""
         fuel = json.string("fuel_type").flatMap(FuelType.init)
         companyCar = CompanyCar(json["company_car"], company: json.string("company"))
     }
+}
+
+enum BodyStatus: String {
+    case confirmed, choose, unknown
 }
 
 /// A car of a company fleet. It washes from the washes the company gave it, or at the company discount.
@@ -237,10 +252,12 @@ struct CompanyCar: Equatable {
     let blocked: Bool
     /// A discount car's price for its body type; nil when the company's discount package has none.
     let price: CompanyPrice?
+    /// false: the car's body type waits for the driver's pick, and the company car gets no code until then.
+    let bodyConfirmed: Bool
 
-    /// No code while the company is blocked, a wash-package car has nothing left
+    /// No code while the company is blocked, the body type is not confirmed, a wash-package car has nothing left
     /// or a discount car has no price for its body type.
-    var blocksQR: Bool { blocked || (discount ? price == nil : washesLeft <= 0) }
+    var blocksQR: Bool { blocked || !bodyConfirmed || (discount ? price == nil : washesLeft <= 0) }
 
     init?(_ json: JSON?, company: String?) {
         guard let json else { return nil }
@@ -249,6 +266,7 @@ struct CompanyCar: Equatable {
         washesLeft = json.int("washes_left") ?? 0
         blocked = json.bool("blocked") ?? false
         price = CompanyPrice(json["discount"])
+        bodyConfirmed = json.bool("body_confirmed") ?? true
     }
 }
 

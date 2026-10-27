@@ -49,11 +49,31 @@ enum CarCatalog {
         return (json["years"]?.array ?? []).compactMap(\.int).map { CatalogRow(id: $0, name: String($0), source: "") }
     }
 
-    /// Body type keys of the model in that year (`/api/cars/body-types`): one means it is set on its own.
-    static func bodyTypes(brand: CatalogRow, model: CatalogRow, year: Int) async throws -> [String] {
+    /// What geoapi.ge says about the model's body in that year (`/api/cars/body-types`).
+    static func bodyTypes(brand: CatalogRow, model: CatalogRow, year: Int) async throws -> BodyOptions {
         let query = "source=\(model.source)&brand_id=\(brand.id)&model_id=\(model.id)&year=\(year)"
-        let json = try await APIClient.shared.send("cars/body-types?\(query)")
-        return (json["body_types"]?.array ?? []).compactMap { $0.string("key") }
+        return BodyOptions(try await APIClient.shared.send("cars/body-types?\(query)"))
+    }
+}
+
+/// confirmed: one type, set on its own. choose: the driver may pick one of `types` now or later (incomplete: geoapi.ge
+/// left some variants unnamed). unknown: geoapi.ge can't tell (or did not answer); the car is saved and waits.
+struct BodyOptions: Equatable {
+    var status: BodyStatus
+    var types: [String]
+    var incomplete = false
+
+    init(status: BodyStatus, types: [String], incomplete: Bool = false) {
+        self.status = status
+        self.types = types
+        self.incomplete = incomplete
+    }
+
+    init(_ json: JSON) {
+        types = (json["body_types"]?.array ?? []).compactMap { $0.string("key") }
+        incomplete = json.bool("incomplete") ?? false
+        // An older server sends no status: one type was set on its own, several were asked.
+        status = json.string("status").flatMap(BodyStatus.init) ?? (types.count == 1 ? .confirmed : types.isEmpty ? .unknown : .choose)
     }
 }
 

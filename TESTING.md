@@ -370,6 +370,19 @@ final class ModelsTests: XCTestCase {
         let bare = Car(JSON(["id": 3, "plate": "CC"]))
         XCTAssertEqual(bare?.title, "CC")
         XCTAssertNil(bare?.year)
+        // Body type: never the model's guess while it waits; an older server without the status blocks nothing.
+        let waiting = Car(JSON(["id": 4, "plate": "DD", "car_type": NSNull(), "body_status": "choose", "body_incomplete": true,
+                                "body_types": [["key": "sedan", "name": "Sedan"], ["key": "wagon", "name": "Wagon"]],
+                                "model": ["name": "Avensis", "type": "sedan"],
+                                "company_car": ["mode": "washes", "washes_left": 2, "body_confirmed": false]]))
+        XCTAssertEqual(waiting?.bodyStatus, .choose)
+        XCTAssertEqual(waiting?.bodyTypes, ["sedan", "wagon"])
+        XCTAssertEqual(waiting?.bodyIncomplete, true)
+        XCTAssertEqual(waiting?.carType, "")
+        XCTAssertEqual(waiting?.companyCar?.blocksQR, true)
+        let old = Car(JSON(["id": 5, "plate": "EE", "model": ["name": "X", "type": "suv"]]))
+        XCTAssertEqual(old?.bodyStatus, .confirmed)
+        XCTAssertEqual(old?.carType, "suv")
     }
 
     func testVisit() throws {

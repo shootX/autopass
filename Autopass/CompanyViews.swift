@@ -158,6 +158,7 @@ extension Words {
         if company.blocked {
             return pick("კომპანიის ანგარიში დაბლოკილია. QR კოდი არ მუშაობს.", "The company account is blocked. The QR code doesn't work.", "Аккаунт компании заблокирован. QR-код не работает.")
         }
+        if !company.bodyConfirmed { return bodyCompanyNote }
         if !company.discount, company.washesLeft <= 0 {
             return pick("კომპანიას ამ მანქანისთვის რეცხვა არ დაუტოვებია.", "The company has no washes left for this car.", "Компания не оставила этой машине моек.")
         }
@@ -172,6 +173,7 @@ extension Words {
         case "no_washes": return pick("მანქანას რეცხვა აღარ დარჩა.", "The car has no washes left.", "У машины не осталось моек.")
         case "car_blocked": return pick("კომპანიის ეს მანქანა დაბლოკილია.", "This company car is blocked.", "Эта машина компании заблокирована.")
         case "company_blocked": return pick("კომპანია დაბლოკილია. რეცხვა ვერ დადასტურდება.", "The company is blocked. The wash can't be approved.", "Компания заблокирована. Мойку нельзя подтвердить.")
+        case "body_unconfirmed": return pick("მანქანის ძარის ტიპი დადასტურებული არ არის. რეცხვა ვერ დადასტურდება.", "The car's body type is not confirmed. The wash can't be approved.", "Тип кузова машины не подтверждён. Мойку нельзя подтвердить.")
         case "discount_not_ready": return pick("მანქანა ფასდაკლებით ირეცხება, მაგრამ კომპანიას ამ ძარის ტიპზე ფასდაკლება არ აქვს.", "The car washes at a discount, but the company has no discount for this body type.", "Машина моется со скидкой, но у компании нет скидки для этого типа кузова.")
         default: return fallback.isEmpty ? pick("რეცხვა ვერ დადასტურდება.", "The wash can't be approved.", "Мойку нельзя подтвердить.") : fallback
         }
