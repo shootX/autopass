@@ -61,3 +61,6 @@ Needs backend PR shootX/autopass#48. The server confirms a car's body type (one 
 ## 2026-10-27 — Add car asks generation and modification
 
 User rule: adding a car asks brand, model, year, generation and modification, all required; the photo comes on its own. The server refuses a geoapi.ge car without them (`generation_required`, `modification_required`) unless the catalog lists none for that year, so an app build without these steps can no longer add catalog cars. The body type comes from the modification's `body_type` (geoapi.ge added it 2026-10-27), else the generation's `body_type` or `body_types` list; several types still wait for the driver's pick on the car card.
+## 2026-10-27 — Discount packages
+
+App packages are washes or discount (`CatalogOffer.discount`, `WashPass.discount`, `PackageDiscount`). A discount package lasts 30 days at a percent off, unlimited or with a wash limit, and the driver pays the rest on site; the manager sees only that amount (`ScanHit.toPay`). "Has washes" is `WashPass.hasWashes` (an unlimited pass has `left` 0), never `left > 0`. The app must send `discount=1` to get them: older builds never see them.
