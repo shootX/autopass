@@ -41,6 +41,7 @@ final class AppModel {
     func setLang(_ code: String) {
         lang = code
         UserDefaults.standard.set(code, forKey: "autopass.lang")
+        if phase == .ready { Task { await PushRegistration.start() } }
     }
 
     func describe(_ error: Error) -> String {

@@ -69,7 +69,7 @@ Phase 2 done on `phase-2-design`. `xcodebuild` Debug iOS Simulator succeeded. Li
 - [ ] Not built here (no Xcode on Linux): check the macOS CI build, then buy a discount package on a device and scan it as a manager.
 
 ## 2026-10-28 — Missing controls (audit I1–I12) and points price / promo codes (backend autopass PR #52)
-- [x] Push: the app asks for permission once signed in and sends the raw APNs token to `POST device/apns`; the server makes the OneSignal subscription (no SDK). `Autopass.entitlements` adds `aps-environment`.
+- [x] Push: the app asks for permission once signed in and sends the raw APNs token to `POST device/apns`; the server sends to Apple itself (no SDK, no OneSignal). `Autopass.entitlements` adds `aps-environment`.
 - [x] Profile: phone change (SMS to the new number), email with code, password change (SMS to the signed-in number), three notification switches (`push_settings`), Help (FAQ + contacts from the admin).
 - [x] Points: price of 1 point with the admin discount, `points/quote` total, promo code at purchase, "Have a promo code?" activation (points code credits now, discount code opens the purchase).
 - [x] Auto-renewal hidden (owner, 2026-10-28): no switch on the purchase screen or package detail, no "Auto-renew" tag; purchases send `renewal: false`.
@@ -77,4 +77,7 @@ Phase 2 done on `phase-2-design`. `xcodebuild` Debug iOS Simulator succeeded. Li
 - [x] Cars: edit plate (not on a fleet car) and fuel.
 - [x] Manager: tap a booking to confirm, finish, move (date + time) or cancel; Stats screen from `manager/report`.
 - [x] Sign-up: invite code field, filled from a `geocar://ref?code=` or `/ref/CODE` link.
-- [ ] Not built here (no Xcode on Linux): check the macOS CI build. On a device: push arrives (needs APNs key in OneSignal and Push capability on the App ID), promo purchase, manager move.
+- [ ] Not built here (no Xcode on Linux): check the macOS CI build. On a device: push arrives (needs the Apple key in Admin > Push and Push capability on the App ID), promo purchase, manager move.
+
+## 2026-10-28 — Push language (backend: OneSignal removed)
+- [x] `device/apns` also sends the app language; changing the language in the profile uploads the token again, so pushes arrive in the language the app shows.
