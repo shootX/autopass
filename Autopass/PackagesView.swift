@@ -7,7 +7,6 @@ struct PackagesView: View {
     @State private var carID: Int?
     @State private var offerID: Int?
     @State private var priceID: Int?
-    @State private var renewal = false
     @State private var busy = false
     @State private var qr = ""
     @State private var qrPassID: Int?
@@ -80,20 +79,6 @@ struct PackagesView: View {
                         }
                     }
                 }
-                Toggle(isOn: $renewal) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(app.text(.renewal))
-                            .textBodyStrong()
-                            .foregroundStyle(Theme.ink)
-                        Text(w.renewalHint)
-                            .textSecondary()
-                            .foregroundStyle(Theme.muted)
-                    }
-                }
-                .tint(Theme.navy)
-                .padding(Theme.Space.s16)
-                .card(Theme.Radius.list)
-                .padding(.top, Theme.Space.s8)
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -228,7 +213,7 @@ struct PackagesView: View {
         Task {
             defer { busy = false }
             do {
-                let url = try await app.buyPackage(carID: carID, packageID: offer.id, month: price.month, renewal: renewal)
+                let url = try await app.buyPackage(carID: carID, packageID: offer.id, month: price.month, renewal: false)
                 checkout = CheckoutPage(url: url)
             } catch {
                 self.error = app.describe(error)
@@ -289,8 +274,6 @@ struct PackagesView: View {
                 Tag(text: app.text(.expired), kind: .bad)
             } else if !pass.hasWashes {
                 Tag(text: w.usedUpTag, kind: .bad)
-            } else if pass.renewal {
-                Tag(text: app.text(.renewal), kind: .accent)
             }
             HStack {
                 if !ended, pass.hasWashes {

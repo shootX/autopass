@@ -72,7 +72,7 @@ Phase 2 done on `phase-2-design`. `xcodebuild` Debug iOS Simulator succeeded. Li
 - [x] Push: the app asks for permission once signed in and sends the raw APNs token to `POST device/apns`; the server makes the OneSignal subscription (no SDK). `Autopass.entitlements` adds `aps-environment`.
 - [x] Profile: phone change (SMS to the new number), email with code, password change (SMS to the signed-in number), three notification switches (`push_settings`), Help (FAQ + contacts from the admin).
 - [x] Points: price of 1 point with the admin discount, `points/quote` total, promo code at purchase, "Have a promo code?" activation (points code credits now, discount code opens the purchase).
-- [x] Package detail: renewal switch (`packages/{id}/renewal`) when the server says `renewal_available`. It only controls the reminder; no recurring charge exists yet.
+- [x] Auto-renewal hidden (owner, 2026-10-28): no switch on the purchase screen or package detail, no "Auto-renew" tag; purchases send `renewal: false`.
 - [x] Branches: filter by service; rate a branch once (`myreviews/add`).
 - [x] Cars: edit plate (not on a fleet car) and fuel.
 - [x] Manager: tap a booking to confirm, finish, move (date + time) or cancel; Stats screen from `manager/report`.

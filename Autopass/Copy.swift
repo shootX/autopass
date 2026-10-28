@@ -301,7 +301,6 @@ struct Words {
     var countAndPeriod: String { pick("რეცხვების რაოდენობა და ვადა", "Number of washes and period", "Количество моек и срок") }
     var period: String { pick("ვადა", "Period", "Срок") }
     var washTitle: String { pick("რეცხვა", "Washes", "Мойки") }
-    var renewalHint: String { pick("ვადის ბოლოს ავტომატურად განახლდება", "Renews automatically when it ends", "Продлится автоматически в конце срока") }
     var voucherActive: String { pick("აქტიური", "Active", "Активен") }
     var voucherUsed: String { pick("გამოყენებული", "Used", "Использован") }
     var voucherUnavailable: String { pick("აღარ მოქმედებს", "No longer valid", "Больше не действует") }

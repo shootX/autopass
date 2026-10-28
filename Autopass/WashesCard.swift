@@ -28,7 +28,7 @@ struct WashesCard: View {
                 .foregroundStyle(Theme.surface)
             HStack(alignment: .center, spacing: Theme.Space.s16) {
                 SegmentedRing(left: plan.left, total: plan.total)
-                expiryColumn(onNavy: true, tag: plan.renewal ? w.key(.renewal) : nil, tagKind: .accent)
+                expiryColumn(onNavy: true, tag: nil, tagKind: .accent)
             }
         }
         .padding(Theme.Space.s22)
