@@ -3,7 +3,7 @@ import UIKit
 import UserNotifications
 
 /// Push without a vendor SDK: the app asks for permission, hands the raw APNs token to the server
-/// (`POST device/apns`), and the server turns it into a OneSignal subscription.
+/// (`POST device/apns`) with the app's language, and the server sends to Apple itself.
 final class PushAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
@@ -52,7 +52,9 @@ enum PushRegistration {
         #else
         let sandbox = false
         #endif
-        _ = try? await APIClient.shared.send("device/apns", method: "POST", body: ["token": token, "sandbox": sandbox])
+        // The server writes the push in this language, so a change of language uploads the token again.
+        let lang = UserDefaults.standard.string(forKey: "autopass.lang") ?? "ka"
+        _ = try? await APIClient.shared.send("device/apns", method: "POST", body: ["token": token, "sandbox": sandbox, "lang": lang])
     }
 
     /// Whether the system lets the app show notifications at all (the profile says so next to the switches).
