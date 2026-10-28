@@ -35,6 +35,9 @@ struct RootView: View {
         // The splash and the sign-in screen sit on navy, so their status bar text is white.
         .preferredColorScheme(splashVisible || app.phase == .restoring || app.phase == .signedOut ? .dark : .light)
         .task { await app.restore() }
+        .task(id: app.phase) {
+            if app.phase == .ready { await PushRegistration.start() }
+        }
     }
 
     private var splashBackdrop: some View {

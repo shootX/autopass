@@ -7,6 +7,7 @@ struct CarsView: View {
     @State private var error = ""
     @State private var removing: Int?
     @State private var adding = false
+    @State private var editing: Car?
 
     private var w: Words { Words(lang: lang) }
 
@@ -40,6 +41,7 @@ struct CarsView: View {
         }
         .task { error = await app.loadCars() ?? "" }
         .navigationDestination(isPresented: $adding) { CarAddView() }
+        .sheet(item: $editing) { car in CarEditSheet(car: car) }
         .confirmationDialog(
             app.text(.removeCarConfirm),
             isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
@@ -77,19 +79,20 @@ struct CarsView: View {
                 }
                 Spacer(minLength: Theme.Space.s8)
                 PlateView(plate: displayPlate(car.plate))
-                // The company removes its own cars; the backend refuses it from the driver.
-                if car.companyCar == nil {
-                    Menu {
+                Menu {
+                    Button(w.editCar) { editing = car }
+                    // The company removes its own cars; the backend refuses it from the driver.
+                    if car.companyCar == nil {
                         Button(app.text(.remove), role: .destructive) { removing = car.id }
-                    } label: {
-                        Image(systemName: "ellipsis")
-                            .appFont(size: 17, weight: .semibold)
-                            .foregroundStyle(Theme.muted)
-                            .frame(width: 32, height: 44)
-                            .contentShape(Rectangle())
                     }
-                    .accessibilityLabel(app.text(.remove))
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .appFont(size: 17, weight: .semibold)
+                        .foregroundStyle(Theme.muted)
+                        .frame(width: 32, height: 44)
+                        .contentShape(Rectangle())
                 }
+                .accessibilityLabel(w.carActions)
             }
             if car.bodyStatus != .confirmed {
                 CarBodyCard(car: car)
@@ -392,6 +395,79 @@ private enum PickStep: String, Identifiable, CaseIterable {
     case brand, model, year, generation, modification, fuel
 
     var id: String { rawValue }
+}
+
+/// Plate and fuel of a saved car. A fleet car keeps the plate the company gave it.
+private struct CarEditSheet: View {
+    let car: Car
+    @Environment(AppModel.self) private var app
+    @Environment(\.appLanguage) private var lang
+    @Environment(\.dismiss) private var dismiss
+    @State private var plate = ""
+    @State private var fuel: FuelType?
+    @State private var busy = false
+    @State private var error = ""
+
+    private var w: Words { Words(lang: lang) }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Theme.Space.s16) {
+                Text(w.editCar)
+                    .textHero()
+                    .foregroundStyle(Theme.ink)
+                if car.companyCar == nil {
+                    PlateField(text: $plate, label: app.text(.plate))
+                } else {
+                    PlateView(plate: displayPlate(car.plate))
+                        .frame(maxWidth: .infinity)
+                }
+                VStack(alignment: .leading, spacing: Theme.Space.s6) {
+                    Text(w.fuel)
+                        .textBadge()
+                        .foregroundStyle(Theme.muted)
+                    Picker(w.fuel, selection: $fuel) {
+                        Text("—").tag(FuelType?.none)
+                        ForEach(FuelType.allCases) { item in
+                            Text(item.title(w)).tag(FuelType?.some(item))
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .tint(Theme.navy)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fieldStyle()
+                }
+                if !error.isEmpty { Note(text: error, bad: true) }
+                PrimaryButton(title: app.text(.save), loading: busy, action: save)
+                TextButton(title: app.text(.cancel)) { dismiss() }
+                    .frame(maxWidth: .infinity)
+            }
+            .padding(Theme.Space.s22)
+        }
+        .presentationDetents([.medium, .large])
+        .onAppear {
+            plate = car.plate
+            fuel = car.fuel
+        }
+    }
+
+    private func save() {
+        let value = PlateInput.normalize(plate)
+        guard car.companyCar != nil || PlateInput.valid(value) else {
+            error = app.text(.invalidPlate)
+            return
+        }
+        busy = true
+        Task {
+            defer { busy = false }
+            do {
+                try await app.editCar(car.id, plate: car.companyCar == nil ? value : car.plate, fuel: fuel)
+                dismiss()
+            } catch {
+                self.error = app.describe(error)
+            }
+        }
+    }
 }
 
 /// The big Georgian plate the user types the number into.

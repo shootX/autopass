@@ -575,7 +575,7 @@ struct Entry: View {
     var kind: Kind = .text
     @FocusState private var focused: Bool
 
-    enum Kind { case text, phone, password, number, code }
+    enum Kind { case text, phone, password, number, code, email, promo }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.s6) {
@@ -589,7 +589,7 @@ struct Entry: View {
                     TextField("", text: $text)
                 }
             }
-            .textInputAutocapitalization(kind == .text ? .words : .never)
+            .textInputAutocapitalization(kind == .text ? .words : kind == .promo ? .characters : .never)
             .autocorrectionDisabled()
             .keyboardType(keyboard)
             .textContentType(contentType)
@@ -602,6 +602,8 @@ struct Entry: View {
         switch kind {
         case .phone: return .phonePad
         case .number, .code: return .numberPad
+        case .email: return .emailAddress
+        case .promo: return .asciiCapable
         default: return .default
         }
     }
@@ -611,6 +613,7 @@ struct Entry: View {
         case .phone: return .telephoneNumber
         case .password: return .password
         case .code: return .oneTimeCode
+        case .email: return .emailAddress
         default: return nil
         }
     }

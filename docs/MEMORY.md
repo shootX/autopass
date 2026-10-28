@@ -64,3 +64,7 @@ User rule: adding a car asks brand, model, year, generation and modification, al
 ## 2026-10-27 — Discount packages
 
 App packages are washes or discount (`CatalogOffer.discount`, `WashPass.discount`, `PackageDiscount`). A discount package lasts 30 days at a percent off, unlimited or with a wash limit, and the driver pays the rest on site; the manager sees only that amount (`ScanHit.toPay`). "Has washes" is `WashPass.hasWashes` (an unlimited pass has `left` 0), never `left > 0`. The app must send `discount=1` to get them: older builds never see them.
+
+## 2026-10-28 — Missing controls, points price, promo codes
+
+Push has no vendor SDK: `PushRegistration` sends the APNs token to `device/apns`, the server registers it with OneSignal. The package renewal switch only stops the "will renew" reminder; there is no recurring charge, so its copy must not promise one (`renewalSwitchHint`). Points are priced by the server (`points/price`, `points/quote`); the app never computes the charged total itself. New copy lives in `MoreWords.swift`.

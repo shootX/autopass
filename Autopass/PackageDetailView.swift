@@ -4,6 +4,10 @@ struct PackageDetailView: View {
     let plan: PackagePlan
     var onQR: () -> Void = {}
     @Environment(\.appLanguage) private var lang
+    @Environment(AppModel.self) private var app
+    @State private var renewal: Bool?
+    @State private var renewalBusy = false
+    @State private var renewalError = ""
     private var w: Words { Words(lang: lang) }
 
     var body: some View {
@@ -106,6 +110,7 @@ struct PackageDetailView: View {
             }
             SectionHeader(title: w.key(.history))
             historyList
+            if plan.renewalAvailable { renewRow }
         }
     }
 
@@ -207,19 +212,59 @@ struct PackageDetailView: View {
         }
     }
 
+    @ViewBuilder
     private var renewRow: some View {
-        // Read-only: there is no API to change `renewal` yet, so a switch here would lie to the user.
-        HStack(spacing: Theme.Space.s12) {
-            Text(w.key(.renewal))
-                .textBodyStrong()
-                .foregroundStyle(Theme.ink)
-            Spacer(minLength: Theme.Space.s8)
-            Tag(text: plan.renewal ? w.on : w.off, kind: plan.renewal ? .ok : .neutral)
+        let isOn = renewal ?? plan.renewal
+        VStack(alignment: .leading, spacing: Theme.Space.s8) {
+            if let id = plan.passID, plan.renewalAvailable {
+                Toggle(isOn: Binding(get: { isOn }, set: { save(id, $0) })) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(w.key(.renewal))
+                            .textBodyStrong()
+                            .foregroundStyle(Theme.ink)
+                        Text(w.renewalSwitchHint)
+                            .textSecondary()
+                            .foregroundStyle(Theme.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .tint(Theme.navy)
+                .disabled(renewalBusy)
+                .padding(.horizontal, Theme.Space.s16)
+                .padding(.vertical, Theme.Space.s12)
+                .frame(minHeight: Theme.Space.row)
+                .card(Theme.Radius.list)
+            } else {
+                HStack(spacing: Theme.Space.s12) {
+                    Text(w.key(.renewal))
+                        .textBodyStrong()
+                        .foregroundStyle(Theme.ink)
+                    Spacer(minLength: Theme.Space.s8)
+                    Tag(text: isOn ? w.on : w.off, kind: isOn ? .ok : .neutral)
+                }
+                .padding(.horizontal, Theme.Space.s16)
+                .frame(minHeight: Theme.Space.row)
+                .card(Theme.Radius.list)
+                .accessibilityElement(children: .combine)
+            }
+            if !renewalError.isEmpty { Note(text: renewalError, bad: true) }
         }
-        .padding(.horizontal, Theme.Space.s16)
-        .frame(minHeight: Theme.Space.row)
-        .card(Theme.Radius.list)
-        .accessibilityElement(children: .combine)
+    }
+
+    private func save(_ id: Int, _ on: Bool) {
+        let before = renewal ?? plan.renewal
+        renewal = on
+        renewalBusy = true
+        renewalError = ""
+        Task {
+            defer { renewalBusy = false }
+            do {
+                renewal = try await app.setRenewal(passID: id, on: on)
+            } catch {
+                renewal = before
+                renewalError = app.describe(error)
+            }
+        }
     }
 }
 
@@ -227,6 +272,7 @@ struct PackageDetailView: View {
     NavigationStack {
         PackageDetailView(plan: .previewCount())
     }
+    .environment(AppModel())
     .preferredColorScheme(.light)
 }
 
@@ -234,5 +280,6 @@ struct PackageDetailView: View {
     NavigationStack {
         PackageDetailView(plan: .previewUnlimited())
     }
+    .environment(AppModel())
     .preferredColorScheme(.light)
 }

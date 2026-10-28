@@ -65,6 +65,11 @@ struct Account: Equatable {
     var testPoints: Int
     var hasTestPoints: Bool
     var referralsCount: Int
+    var emailVerified: Bool
+    /// The three push switches the server keeps (`enable_push_*`); a missing field reads as on.
+    var pushBooking: Bool
+    var pushRenewal: Bool
+    var pushPromo: Bool
 
     var isManager: Bool { role == 1 }
     var spendable: Int { hasTestPoints ? max(0, points - testPoints) : points }
@@ -86,6 +91,17 @@ struct Account: Equatable {
         hasTestPoints = json["test_points"] != nil
         testPoints = json.int("test_points") ?? 0
         referralsCount = json.int("referrals_count") ?? 0
+        emailVerified = json["email_verified_at"] != nil
+        pushBooking = Self.flag(json["enable_push_wash_appointment"])
+        pushRenewal = Self.flag(json["enable_push_renewal_subscription"])
+        pushPromo = Self.flag(json["enable_push_special_promotions"])
+    }
+
+    /// The server sends these as booleans or as 0/1.
+    private static func flag(_ value: JSON?) -> Bool {
+        guard let value else { return true }
+        if let bool = value.bool { return bool }
+        return (value.int ?? 1) != 0
     }
 }
 
@@ -319,6 +335,8 @@ struct WashPass: Identifiable, Equatable {
     let start: String
     let end: String
     let renewal: Bool
+    /// A card is kept for this package, so the driver may switch renewal on or off.
+    let renewalAvailable: Bool
     /// A discount package: the driver pays `discount.toPay` on site at every wash.
     let discount: PackageDiscount?
     /// An unlimited discount package runs out of days only; `left` means nothing for it.
@@ -335,6 +353,7 @@ struct WashPass: Identifiable, Equatable {
         start = String((json.string("start_date") ?? "").prefix(10))
         end = String((json.string("end_date") ?? "").prefix(10))
         renewal = json.bool("renewal") ?? false
+        renewalAvailable = json.bool("renewal_available") ?? false
         discount = PackageDiscount(json["discount"])
         unlimited = json.bool("unlimited") ?? false
     }

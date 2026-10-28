@@ -15,6 +15,8 @@ struct AuthView: View {
     @State private var error: String
     @State private var busy: Bool
     @State private var showPassword: Bool
+    /// The inviter's code: from a referral link that opened the app, or typed by hand.
+    @State private var inviteCode = Referral.code ?? ""
     @FocusState private var focused: Field?
 
     fileprivate enum Step { case login, registerPhone, registerCode, registerPassword, resetPhone, resetCode, resetPassword }
@@ -220,6 +222,16 @@ struct AuthView: View {
             codeActions
         }
         if step == .registerPhone {
+            labeled(w.inviteCode) {
+                TextField("", text: $inviteCode, prompt: Text(w.inviteCodeHint).foregroundStyle(Theme.placeholder))
+                    .textInputAutocapitalization(.characters)
+                    .autocorrectionDisabled()
+                    .fieldStyle()
+                    .onChange(of: inviteCode) { _, value in
+                        let next = String(value.uppercased().filter { $0.isLetter || $0.isNumber }.prefix(5))
+                        if next != value { inviteCode = next }
+                    }
+            }
             consent
         }
     }
@@ -478,6 +490,7 @@ struct AuthView: View {
                 guard password.count >= 6 else { error = app.text(.shortPassword); return }
                 guard password == repeatPassword else { error = w.passwordsDiffer; return }
                 try await app.finishRegistration(setupToken: setupToken, password: password)
+                Referral.clear()
             case .resetPhone:
                 try await sendCode(path: "change_password", next: .resetCode)
             case .resetCode:
@@ -516,7 +529,9 @@ struct AuthView: View {
 
     private func sendCode(path: String, next: Step) async throws {
         guard let formatted = PhoneInput.api(phone) else { error = app.text(.invalidPhone); return }
-        let json = try await APIClient.shared.send(path, method: "POST", body: ["phone": formatted], authorized: false)
+        var body: [String: Any] = ["phone": formatted]
+        if path == "register", inviteCode.count == 5 { body["code"] = inviteCode }
+        let json = try await APIClient.shared.send(path, method: "POST", body: body, authorized: false)
         tempCode = json.string("temp_code") ?? ""
         guard !tempCode.isEmpty else { throw APIError.server(json.failureText ?? app.text(.errorGeneric)) }
         notice = json.string("delivery") == "simulated" ? app.text(.testSms) : app.text(.smsHint)
