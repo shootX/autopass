@@ -28,6 +28,8 @@ enum Theme {
     static let ghostStroke = Color(red: 213 / 255, green: 219 / 255, blue: 226 / 255)
     static let neutralFill = Color(red: 241 / 255, green: 244 / 255, blue: 247 / 255)
     static let chevron = Color(red: 180 / 255, green: 188 / 255, blue: 196 / 255)
+    /// Hint text inside a field: lighter than typed text so an empty field does not read as filled (4.6:1 on FieldFill).
+    static let placeholder = Color(red: 107 / 255, green: 116 / 255, blue: 128 / 255)
 
     /// Dark auth fields stay until phase 3. They are not the old forest/lime palette.
     static let panelField = Color(red: 26 / 255, green: 37 / 255, blue: 31 / 255)

@@ -228,6 +228,7 @@ struct Words {
         pick("\(n) რეცხვა", n == 1 ? "1 wash" : "\(n) washes", "\(n) \(Self.ru(n, "мойка", "мойки", "моек"))")
     }
 
+    func activePackages(_ n: Int) -> String { pick("\(n) აქტიური", "\(n) active", "Активных: \(n)") }
     func ofTotal(_ n: Int) -> String { pick("\(n)-დან", "of \(n)", "из \(n)") }
     func washesLeftOf(_ left: Int, _ total: Int) -> String { "\(washesLeft(left)) \(ofTotal(total))" }
 

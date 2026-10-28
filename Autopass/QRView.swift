@@ -34,6 +34,18 @@ struct QRScreen<Code: View>: View {
                         }
                     }
                     .frame(maxWidth: .infinity)
+                    // Pick the car before the code is shown, not after.
+                    if plates.count > 1 {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: Theme.Space.s8) {
+                                ForEach(plates, id: \.self) { item in
+                                    Chip(title: displayPlate(item), selected: item == selectedPlate) {
+                                        onSelect(item)
+                                    }
+                                }
+                            }
+                        }
+                    }
                     code()
                         .frame(width: 240, height: 240)
                         .frame(maxWidth: .infinity)
@@ -57,17 +69,6 @@ struct QRScreen<Code: View>: View {
                     } else if let plan {
                         CompactPlanCard(plan: plan)
                     }
-                    if plates.count > 1 {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: Theme.Space.s8) {
-                                ForEach(plates, id: \.self) { item in
-                                    Chip(title: displayPlate(item), selected: item == selectedPlate) {
-                                        onSelect(item)
-                                    }
-                                }
-                            }
-                        }
-                    }
                 } else {
                     EmptyState(
                         icon: "qrcode",
@@ -89,14 +90,17 @@ struct QRScreen<Code: View>: View {
             Text(w.pick("განახლდება", "Refreshes in", "Обновится через"))
                 .textSecondary()
                 .foregroundStyle(Theme.muted)
-            Text(clock)
-                .textBodyStrong()
-                .foregroundStyle(Theme.navy)
-                .monospacedDigit()
-            if lang != "en" && lang != "ru" {
-                Text("-ში")
-                    .textSecondary()
-                    .foregroundStyle(Theme.muted)
+            // The Georgian suffix sits on the time with no gap: "5:52-ში".
+            HStack(spacing: 0) {
+                Text(clock)
+                    .textBodyStrong()
+                    .foregroundStyle(Theme.navy)
+                    .monospacedDigit()
+                if lang != "en" && lang != "ru" {
+                    Text("-ში")
+                        .textSecondary()
+                        .foregroundStyle(Theme.muted)
+                }
             }
         }
         .accessibilityElement(children: .combine)

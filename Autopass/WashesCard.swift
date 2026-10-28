@@ -22,15 +22,10 @@ struct WashesCard: View {
 
     private var count: some View {
         VStack(alignment: .leading, spacing: Theme.Space.s16) {
-            HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s8) {
-                Text(w.washesLeft(plan.left))
-                    .textHero()
-                    .foregroundStyle(Theme.surface)
-                Spacer(minLength: Theme.Space.s8)
-                Text(w.ofTotal(plan.total))
-                    .textBadge()
-                    .foregroundStyle(Theme.onNavyMuted)
-            }
+            // The ring below already says "of N", so the headline does not repeat it.
+            Text(w.washesLeft(plan.left))
+                .textHero()
+                .foregroundStyle(Theme.surface)
             HStack(alignment: .center, spacing: Theme.Space.s16) {
                 SegmentedRing(left: plan.left, total: plan.total)
                 expiryColumn(onNavy: true, tag: plan.renewal ? w.key(.renewal) : nil, tagKind: .accent)
@@ -46,15 +41,10 @@ struct WashesCard: View {
 
     private var usedUp: some View {
         VStack(alignment: .leading, spacing: Theme.Space.s16) {
-            HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s8) {
-                Text(w.washesLeft(0))
-                    .textHero()
-                    .foregroundStyle(Theme.surface)
-                Spacer(minLength: Theme.Space.s8)
-                Text(w.ofTotal(plan.total))
-                    .textBadge()
-                    .foregroundStyle(Theme.onNavyMuted)
-            }
+            // The ring below already says "of N", so the headline does not repeat it.
+            Text(w.washesLeft(0))
+                .textHero()
+                .foregroundStyle(Theme.surface)
             HStack(alignment: .center, spacing: Theme.Space.s16) {
                 SegmentedRing(left: 0, total: max(plan.total, 1))
                 expiryColumn(onNavy: true, tag: w.usedUpTag, tagKind: .bad)
@@ -141,15 +131,9 @@ struct WashesCard: View {
                     .textSecondary()
                     .foregroundStyle(Theme.muted)
             } else {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(w.washesLeft(0))
-                        .textHero()
-                        .foregroundStyle(Theme.ink)
-                    Spacer()
-                    Text(w.ofTotal(plan.total))
-                        .textBadge()
-                        .foregroundStyle(Theme.muted)
-                }
+                Text(w.washesLeft(0))
+                    .textHero()
+                    .foregroundStyle(Theme.ink)
                 HStack(alignment: .center, spacing: Theme.Space.s16) {
                     SegmentedRing(
                         left: 0,
@@ -231,7 +215,8 @@ struct CompactPlanCard: View {
                 Text(w.washesLeft(plan.left))
                     .textBodyStrong()
                     .foregroundStyle(Theme.ink)
-                Text("\(w.ofTotal(plan.total)) · \(w.key(.packageEnds))")
+                // The ring already shows "of N"; this line only names the figure below it.
+                Text(w.key(.packageEnds))
                     .textBadge()
                     .foregroundStyle(Theme.muted)
                 HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s4) {

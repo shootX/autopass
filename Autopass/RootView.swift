@@ -32,7 +32,8 @@ struct RootView: View {
         .onChange(of: app.phase) { _, _ in leaveSplashIfReady() }
         .environment(\.appLanguage, app.lang)
         .environment(\.font, .custom(AppFont.postScriptName(lang: app.lang, weight: .regular), size: 17, relativeTo: .body))
-        .preferredColorScheme(.light)
+        // The splash and the sign-in screen sit on navy, so their status bar text is white.
+        .preferredColorScheme(splashVisible || app.phase == .restoring || app.phase == .signedOut ? .dark : .light)
         .task { await app.restore() }
     }
 
@@ -117,7 +118,7 @@ struct MainView: View {
         }
         return [
             ("house", app.text(.home)),
-            ("map", app.text(.branches)),
+            ("map", Words(lang: app.lang).branchesTitle),
             ("qrcode", "QR"),
             ("bag", app.text(.shop)),
             ("person", app.text(.profile)),

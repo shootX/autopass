@@ -302,7 +302,7 @@ struct AuthView: View {
                 .fill(Theme.hairline)
                 .frame(width: 1, height: 22)
                 .accessibilityHidden(true)
-            TextField("", text: $phone, prompt: Text("599 12 34 56").foregroundStyle(Theme.muted))
+            TextField("", text: $phone, prompt: Text("599 12 34 56").foregroundStyle(Theme.placeholder))
                 .keyboardType(.phonePad)
                 .textContentType(.telephoneNumber)
                 .focused($focused, equals: .phone)

@@ -174,7 +174,7 @@ struct HomeScreen: View {
                         .appFont(size: 14, weight: .bold)
                         .foregroundStyle(Theme.champagne)
                         .accessibilityHidden(true)
-                    Text("\(points)")
+                    Text(points.formatted())
                         .textBodyStrong()
                         .foregroundStyle(Theme.ink)
                 }

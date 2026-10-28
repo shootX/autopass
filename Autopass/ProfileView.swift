@@ -20,6 +20,11 @@ struct ProfileView: View {
     var body: some View {
         NavigationStack {
             Screen {
+                // Same title as the other tabs: large, on the left.
+                Text(app.text(.profile))
+                    .textLargeTitle()
+                    .foregroundStyle(Theme.ink)
+                    .padding(.top, Theme.Space.s16)
                 header
                 if !error.isEmpty { Note(text: error, bad: true) }
                 if !isManager {
@@ -114,6 +119,9 @@ struct ProfileView: View {
     }
 
     private var packageLine: String {
+        // With several live packages, count them instead of describing one car's.
+        let live = app.passes.filter { !PackagePlan.ended($0.end) }
+        if live.count > 1 { return w.activePackages(live.count) }
         guard let car = app.selectedCar, let pass = app.bestPass(plate: car.plate) else { return w.noPackage }
         let plate = displayPlate(pass.plate)
         let state = PackagePlan.ended(pass.end) ? app.text(.expired) : pass.unlimited ? w.unlimited : w.washesLeftOf(pass.left, pass.total)
