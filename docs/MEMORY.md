@@ -67,4 +67,4 @@ App packages are washes or discount (`CatalogOffer.discount`, `WashPass.discount
 
 ## 2026-10-28 — Missing controls, points price, promo codes
 
-Push has no vendor SDK: `PushRegistration` sends the APNs token to `device/apns`, the server registers it with OneSignal. The package renewal switch only stops the "will renew" reminder; there is no recurring charge, so its copy must not promise one (`renewalSwitchHint`). Points are priced by the server (`points/price`, `points/quote`); the app never computes the charged total itself. New copy lives in `MoreWords.swift`.
+Push has no vendor SDK: `PushRegistration` sends the APNs token to `device/apns`, the server registers it with OneSignal. Auto-renewal is hidden everywhere in the app (owner, 2026-10-28) and off on the server (`AUTO_RENEW_ENABLED`); bring it back only together with a real recurring charge. Points are priced by the server (`points/price`, `points/quote`); the app never computes the charged total itself. New copy lives in `MoreWords.swift`.

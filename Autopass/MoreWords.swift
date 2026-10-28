@@ -34,12 +34,6 @@ extension Words {
         pick("დაგერიცხა \(points) ქულა", "\(points) points added", "Начислено баллов: \(points)")
     }
 
-    // MARK: Package renewal
-
-    var renewalSwitchHint: String {
-        pick("ჩართულისას ვადის გასვლამდე ერთი დღით ადრე შეგახსენებთ", "When on, we remind you a day before it ends", "Если включено, напомним за день до конца срока")
-    }
-
     // MARK: Account
 
     var notifications: String { pick("შეტყობინებები", "Notifications", "Уведомления") }

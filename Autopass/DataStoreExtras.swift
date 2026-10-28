@@ -113,14 +113,6 @@ extension AppModel {
         return result
     }
 
-    // MARK: Packages
-
-    func setRenewal(passID: Int, on: Bool) async throws -> Bool {
-        let json = try await APIClient.shared.send("packages/\(passID)/renewal", method: "POST", body: ["renewal": on])
-        _ = await loadPasses()
-        return json.bool("renewal") ?? on
-    }
-
     // MARK: Account
 
     func savePushSettings(booking: Bool, renewal: Bool, promo: Bool) async throws {
