@@ -516,13 +516,13 @@ struct AppTabBar: View {
                 let active = selection == index
                 Button { select(index) } label: {
                     VStack(spacing: 3) {
+                        // One icon style for every tab; the active one is told apart by colour and weight.
                         Image(systemName: items[index].icon)
-                            .symbolVariant(active ? .fill : .none)
-                            .appFont(size: 22, weight: .regular)
+                            .appFont(size: 22, weight: active ? .semibold : .regular)
                             .frame(height: 26)
                             .accessibilityHidden(true)
                         Text(items[index].title)
-                            .appFont(size: 10, weight: .semibold, relativeTo: .caption2)
+                            .appFont(size: 11, weight: active ? .bold : .medium, relativeTo: .caption2)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                     }
@@ -671,7 +671,7 @@ struct LatinPasswordField: UIViewRepresentable {
         func apply(_ placeholder: String, to field: UITextField) {
             field.attributedPlaceholder = NSAttributedString(
                 string: placeholder,
-                attributes: [.foregroundColor: UIColor(Theme.muted)]
+                attributes: [.foregroundColor: UIColor(Theme.placeholder)]
             )
         }
 

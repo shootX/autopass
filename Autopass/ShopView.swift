@@ -15,17 +15,14 @@ struct ShopView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                Text(app.text(.shop))
-                    .appFont(size: 18, weight: .semibold)
-                    .foregroundStyle(Theme.navy)
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 8)
-                    .padding(.bottom, 12)
-                    .background(Color.white.ignoresSafeArea(edges: .top))
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
+                        // Same title as the other tabs: large, on the left.
+                        Text(app.text(.shop))
+                            .textLargeTitle()
+                            .foregroundStyle(Theme.ink)
+                            .padding(.top, Theme.Space.s16)
                         balance
-                        categories
                         if !error.isEmpty { Note(text: error, bad: true) }
                         section(app.text(.discounts), kind: "voucher", items: app.vouchers, empty: app.text(.empty))
                         section(app.text(.giveaway), kind: "ticket", items: app.tickets, empty: app.text(.empty))
@@ -80,49 +77,6 @@ struct ShopView: View {
             HeroBackground().clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card))
         }
         .floating()
-    }
-
-    private var categories: some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 8) {
-                category(app.text(.discounts), "percent", .catalog("voucher"))
-                category(app.text(.giveaway), "star.fill", .catalog("ticket"))
-            }
-            category(app.text(.myVouchers), "ticket", .ownedList("voucher"))
-        }
-    }
-
-    private func category(_ title: String, _ icon: String, _ link: ShopLink) -> some View {
-        NavigationLink(value: link) {
-            HStack(alignment: .bottom) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Image(systemName: icon)
-                        .appFont(size: 16, weight: .bold)
-                        .foregroundStyle(Theme.navy)
-                        .frame(width: 32, height: 32)
-                        .background(Theme.sageTint)
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
-                    Text(title)
-                        .appFont(size: 16)
-                        .foregroundStyle(Theme.navy)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                }
-                Spacer(minLength: 4)
-                Image(systemName: "chevron.right")
-                    .appFont(size: 14, weight: .semibold)
-                    .foregroundStyle(Theme.muted)
-            }
-            .padding(.leading, 16)
-            .padding(.trailing, 12)
-            .padding(.vertical, 16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.surface)
-            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card))
-            .hairline(Theme.Radius.card)
-            .sh1()
-        }
-        .buttonStyle(.plain)
     }
 
     private func section(_ title: String, kind: String, items: [ShopProduct], empty: String) -> some View {
@@ -998,12 +952,9 @@ struct ShopPhoto: View {
     }
 }
 
+/// Same grouping as points everywhere else in the app (Home, Profile, Points).
 private func shopAmount(_ value: Int) -> String {
-    let formatter = NumberFormatter()
-    formatter.numberStyle = .decimal
-    formatter.groupingSeparator = ","
-    formatter.locale = Locale(identifier: "en_US_POSIX")
-    return formatter.string(from: NSNumber(value: value)) ?? "\(value)"
+    value.formatted()
 }
 
 func voucherCode(_ raw: String) -> String {
