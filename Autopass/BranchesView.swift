@@ -9,6 +9,7 @@ struct BranchesView: View {
     @State private var error = ""
     @State private var showList = false
     @State private var picked: Int?
+    @State private var services: Set<String> = []
     @State private var camera: MapCameraPosition = .region(MKCoordinateRegion(
         center: CLLocationCoordinate2D(latitude: 41.7151, longitude: 44.8271),
         span: MKCoordinateSpan(latitudeDelta: 0.45, longitudeDelta: 0.45)
@@ -18,10 +19,17 @@ struct BranchesView: View {
 
     private var shown: [Branch] {
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).localizedLowercase
-        guard !needle.isEmpty else { return app.branches }
-        return app.branches.filter {
-            $0.name.localizedLowercase.contains(needle) || $0.address.localizedLowercase.contains(needle)
+        return app.branches.filter { branch in
+            let names = Set(branch.services.map(\.name))
+            guard services.isSubset(of: names) else { return false }
+            guard !needle.isEmpty else { return true }
+            return branch.name.localizedLowercase.contains(needle) || branch.address.localizedLowercase.contains(needle)
         }
+    }
+
+    /// Every service some branch offers, so the driver can look for one that does all they need.
+    private var serviceNames: [String] {
+        Array(Set(app.branches.flatMap { $0.services.map(\.name) }.filter { !$0.isEmpty })).sorted()
     }
 
     var body: some View {
@@ -32,6 +40,7 @@ struct BranchesView: View {
                     .foregroundStyle(Theme.ink)
                     .padding(.top, Theme.Space.s16)
                 searchField
+                if !serviceNames.isEmpty { serviceFilter }
                 modeSwitch
                 if !error.isEmpty { Note(text: error, bad: true) }
                 if !showList { map }
@@ -67,6 +76,20 @@ struct BranchesView: View {
         .frame(minHeight: Theme.Space.button)
         .background(Theme.fieldFill, in: RoundedRectangle(cornerRadius: Theme.Radius.field))
         .overlay(RoundedRectangle(cornerRadius: Theme.Radius.field).strokeBorder(Theme.fieldStroke, lineWidth: 1))
+    }
+
+    private var serviceFilter: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: Theme.Space.s8) {
+                ForEach(serviceNames, id: \.self) { name in
+                    Chip(title: name, selected: services.contains(name)) {
+                        if services.contains(name) { services.remove(name) } else { services.insert(name) }
+                    }
+                }
+            }
+            .padding(.vertical, Theme.Space.s4)
+        }
+        .accessibilityLabel(w.filterServices)
     }
 
     private var map: some View {
@@ -186,6 +209,9 @@ struct BranchDetail: View {
     let branch: Branch
     @State private var mapChoices = false
     @State private var mapOptions: [MapLink] = []
+    @State private var canReview = false
+    @State private var reviewing = false
+    @State private var reviewNotice = ""
 
     private var w: Words { Words(lang: lang) }
 
@@ -253,9 +279,24 @@ struct BranchDetail: View {
                     .foregroundStyle(Theme.ink)
                     .textSelection(.enabled)
             }
+            if !reviewNotice.isEmpty {
+                Note(text: reviewNotice)
+                    .padding(.top, Theme.Space.s8)
+            }
+            if canReview, app.user?.isManager != true {
+                GhostButton(title: w.rateBranch) { reviewing = true }
+                    .padding(.top, Theme.Space.s16)
+            }
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
+        .task { canReview = !(await app.reviewedBranches()).contains(branch.id) }
+        .sheet(isPresented: $reviewing) {
+            ReviewSheet(branch: branch) {
+                canReview = false
+                reviewNotice = w.reviewThanks
+            }
+        }
         .confirmationDialog(app.text(.chooseMap), isPresented: $mapChoices, titleVisibility: .visible) {
             ForEach(mapOptions) { option in
                 Button(option.title) { UIApplication.shared.open(option.url) }
@@ -382,4 +423,75 @@ private struct PinPointer: Shape {
     }
     .padding(40)
     .background(Theme.background)
+}
+
+/// One review per branch: stars and an optional comment.
+private struct ReviewSheet: View {
+    let branch: Branch
+    var onSent: () -> Void
+    @Environment(AppModel.self) private var app
+    @Environment(\.appLanguage) private var lang
+    @Environment(\.dismiss) private var dismiss
+    @State private var stars = 0
+    @State private var text = ""
+    @State private var busy = false
+    @State private var error = ""
+
+    private var w: Words { Words(lang: lang) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.s16) {
+            Text(w.rateBranch)
+                .textHero()
+                .foregroundStyle(Theme.ink)
+            Text(branch.name)
+                .textSecondary()
+                .foregroundStyle(Theme.ink2)
+            HStack(spacing: Theme.Space.s8) {
+                ForEach(1...5, id: \.self) { value in
+                    Button { stars = value } label: {
+                        Image(systemName: value <= stars ? "star.fill" : "star")
+                            .appFont(size: 30, weight: .regular)
+                            .foregroundStyle(value <= stars ? Theme.navy : Theme.muted)
+                            .frame(width: 44, height: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(w.starsSpoken(value))
+                    .accessibilityAddTraits(value == stars ? .isSelected : [])
+                }
+            }
+            VStack(alignment: .leading, spacing: Theme.Space.s6) {
+                Text(w.reviewComment)
+                    .textBadge()
+                    .foregroundStyle(Theme.muted)
+                TextField("", text: $text, axis: .vertical)
+                    .lineLimit(3...6)
+                    .fieldStyle()
+            }
+            if !error.isEmpty { Note(text: error, bad: true) }
+            PrimaryButton(title: w.sendReview, loading: busy, action: send)
+            TextButton(title: app.text(.cancel)) { dismiss() }
+                .frame(maxWidth: .infinity)
+        }
+        .padding(Theme.Space.s22)
+        .presentationDetents([.medium, .large])
+    }
+
+    private func send() {
+        guard stars > 0 else {
+            error = w.pickStars
+            return
+        }
+        busy = true
+        Task {
+            defer { busy = false }
+            do {
+                try await app.addReview(branchID: branch.id, stars: stars, text: text.trimmed)
+                onSent()
+                dismiss()
+            } catch {
+                self.error = app.describe(error)
+            }
+        }
+    }
 }

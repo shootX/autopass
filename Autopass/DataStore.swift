@@ -236,14 +236,6 @@ extension AppModel {
         return link
     }
 
-    func buyPoints(_ amount: Int) async throws -> URL {
-        let json = try await APIClient.shared.send("points/buy", method: "POST", body: ["amount": amount])
-        guard let raw = json.string("url"), let url = URL(string: raw), url.scheme?.lowercased() == "https" else {
-            throw APIError.server(text(.errorGeneric))
-        }
-        return url
-    }
-
     func buyTicket(_ id: Int, qty: Int) async throws {
         _ = try await APIClient.shared.send("tickets/buy", method: "POST", body: ["ticket_id": id, "qty": qty])
         await reloadMe()

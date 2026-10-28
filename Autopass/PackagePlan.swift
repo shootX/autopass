@@ -30,6 +30,9 @@ struct PackagePlan: Equatable {
     var history: [WashHistoryItem]
     /// A discount pass's terms; nil for a washes package.
     var discount: PackageDiscount?
+    /// The bought package behind the plan (nil in previews), and whether its renewal can be switched.
+    var passID: Int? = nil
+    var renewalAvailable = false
 
     var usedUp: Bool {
         if case .count = kind { return !isExpired && left <= 0 }
@@ -58,6 +61,8 @@ struct PackagePlan: Equatable {
         daysLeft = daysUntil(pass.end) ?? 0
         end = pass.end
         renewal = pass.renewal
+        passID = pass.id
+        renewalAvailable = pass.renewalAvailable
         plate = pass.plate
         isExpired = Self.ended(pass.end)
         history = []

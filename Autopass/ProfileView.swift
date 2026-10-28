@@ -1,7 +1,7 @@
 import SwiftUI
 
 private enum ProfileRoute: Hashable {
-    case cars, packages, points, vouchers, edit
+    case cars, packages, points, vouchers, edit, notifications, phone, email, password, help
 }
 
 struct ProfileView: View {
@@ -49,8 +49,23 @@ struct ProfileView: View {
                     ListRow(icon: "person", title: w.personalData, subtitle: personLine, showsDivider: true) {
                         route = .edit
                     }
+                    ListRow(icon: "phone", title: w.changePhone, subtitle: spokenPhone(app.user?.phone ?? ""), showsDivider: true) {
+                        route = .phone
+                    }
+                    ListRow(icon: "envelope", title: w.email, subtitle: emailLine, showsDivider: true) {
+                        route = .email
+                    }
+                    ListRow(icon: "key", title: w.changePassword, showsDivider: true) {
+                        route = .password
+                    }
+                    ListRow(icon: "bell", title: w.notifications, showsDivider: true) {
+                        route = .notifications
+                    }
                     ListRow(icon: "globe", title: app.text(.language), trailing: Words.languageName(app.lang), showsDivider: true) {
                         choosingLanguage = true
+                    }
+                    ListRow(icon: "questionmark.circle", title: w.help, showsDivider: true) {
+                        route = .help
                     }
                     ListRow(icon: "lock", title: app.text(.privacy)) {
                         openURL(Server.privacy)
@@ -75,6 +90,11 @@ struct ProfileView: View {
                 case .points: PointsView()
                 case .vouchers: VoucherHistoryView()
                 case .edit: ProfileEditView()
+                case .notifications: NotificationSettingsView()
+                case .phone: ChangePhoneView()
+                case .email: EmailView()
+                case .password: ChangePasswordView()
+                case .help: HelpView()
                 }
             }
             .confirmationDialog(app.text(.language), isPresented: $choosingLanguage, titleVisibility: .visible) {
@@ -126,6 +146,11 @@ struct ProfileView: View {
         let plate = displayPlate(pass.plate)
         let state = PackagePlan.ended(pass.end) ? app.text(.expired) : pass.unlimited ? w.unlimited : w.washesLeftOf(pass.left, pass.total)
         return plate.isEmpty ? state : "\(plate) · \(state)"
+    }
+
+    private var emailLine: String {
+        guard let email = app.user?.email, !email.isEmpty else { return w.noEmail }
+        return app.user?.emailVerified == true ? email : "\(email) · \(w.notVerified)"
     }
 
     private var pointsLine: String {

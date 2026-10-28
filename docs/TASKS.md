@@ -67,3 +67,14 @@ Phase 2 done on `phase-2-design`. `xcodebuild` Debug iOS Simulator succeeded. Li
 - [x] My packages: a discount pass shows a "−X% · Y ₾ on site" tag; an unlimited one says "Unlimited" and uses the designed unlimited plan (Home card, detail with the saved amount). Each pass keeps its own QR, so a driver with a washes and a discount package shows the one to use.
 - [x] Manager scan: a discount package shows only "To pay: X ₾" (user rule) and, when unlimited, no washes count.
 - [ ] Not built here (no Xcode on Linux): check the macOS CI build, then buy a discount package on a device and scan it as a manager.
+
+## 2026-10-28 — Missing controls (audit I1–I12) and points price / promo codes (backend autopass PR #52)
+- [x] Push: the app asks for permission once signed in and sends the raw APNs token to `POST device/apns`; the server makes the OneSignal subscription (no SDK). `Autopass.entitlements` adds `aps-environment`.
+- [x] Profile: phone change (SMS to the new number), email with code, password change (SMS to the signed-in number), three notification switches (`push_settings`), Help (FAQ + contacts from the admin).
+- [x] Points: price of 1 point with the admin discount, `points/quote` total, promo code at purchase, "Have a promo code?" activation (points code credits now, discount code opens the purchase).
+- [x] Package detail: renewal switch (`packages/{id}/renewal`) when the server says `renewal_available`. It only controls the reminder; no recurring charge exists yet.
+- [x] Branches: filter by service; rate a branch once (`myreviews/add`).
+- [x] Cars: edit plate (not on a fleet car) and fuel.
+- [x] Manager: tap a booking to confirm, finish, move (date + time) or cancel; Stats screen from `manager/report`.
+- [x] Sign-up: invite code field, filled from a `geocar://ref?code=` or `/ref/CODE` link.
+- [ ] Not built here (no Xcode on Linux): check the macOS CI build. On a device: push arrives (needs APNs key in OneSignal and Push capability on the App ID), promo purchase, manager move.

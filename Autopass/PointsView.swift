@@ -12,13 +12,29 @@ struct PointsView: View {
     @State private var buying = false
     @State private var busy = false
     @State private var checkout: CheckoutPage?
+    @State private var price: PointsPrice?
+    @State private var promo = ""
+    @State private var appliedPromo = ""
+    @State private var quote: PointsQuote?
+    @State private var promoError = ""
+    @State private var activating = false
+    @State private var activateCode = ""
+    @State private var activateBusy = false
+    @State private var activateError = ""
 
     private var w: Words { Words(lang: app.lang) }
 
     var body: some View {
         Screen {
             balance
+            if let price { priceLine(price) }
             PrimaryButton(title: app.text(.buyPoints), action: { buying = true })
+            TextButton(title: w.havePromo) {
+                activateCode = ""
+                activateError = ""
+                activating = true
+            }
+            .frame(maxWidth: .infinity)
             if !notice.isEmpty { Note(text: notice) }
             if !error.isEmpty { Note(text: error, bad: true) }
             if !link.isEmpty {
@@ -35,6 +51,7 @@ struct PointsView: View {
         .toolbar(.visible, for: .navigationBar)
         .task { await reload() }
         .sheet(isPresented: $buying) { buySheet }
+        .sheet(isPresented: $activating) { activateSheet }
         .fullScreenCover(item: $checkout) { page in
             InAppCheckout(url: page.url) {
                 checkout = nil
@@ -168,33 +185,168 @@ struct PointsView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private var buySheet: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.s16) {
-            Text(app.text(.buyPoints))
-                .textHero()
+    private func priceLine(_ price: PointsPrice) -> some View {
+        HStack(spacing: Theme.Space.s8) {
+            Text(w.pointPrice)
+                .textSecondary()
+                .foregroundStyle(Theme.muted)
+            Spacer(minLength: Theme.Space.s8)
+            if price.discountPercent > 0 {
+                Text(lariLabel(price.pointPrice))
+                    .textSecondary()
+                    .strikethrough()
+                    .foregroundStyle(Theme.muted)
+                Tag(text: "−\(price.discountPercent)%", kind: .accent)
+            }
+            Text(lariLabel(price.finalPrice))
+                .textBodyStrong()
                 .foregroundStyle(Theme.ink)
-            Entry(title: app.text(.amount), text: $amount, kind: .number)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var buySheet: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Theme.Space.s16) {
+                Text(app.text(.buyPoints))
+                    .textHero()
+                    .foregroundStyle(Theme.ink)
+                if let price { priceLine(price) }
+                Entry(title: app.text(.amount), text: $amount, kind: .number)
+                if let price {
+                    Text(w.pointsRange(price.min, price.max))
+                        .textSecondary()
+                        .foregroundStyle(Theme.muted)
+                }
+                HStack(alignment: .bottom, spacing: Theme.Space.s12) {
+                    Entry(title: w.promoCode, text: $promo, kind: .promo)
+                    GhostButton(title: appliedPromo.isEmpty || appliedPromo != promo.trimmed ? w.apply : w.applied) {
+                        promoError = ""
+                        appliedPromo = promo.trimmed
+                    }
+                    .fixedSize()
+                }
+                if !promoError.isEmpty { Note(text: promoError, bad: true) }
+                summary
+                if !error.isEmpty { Note(text: error, bad: true) }
+                PrimaryButton(title: app.text(.buy), loading: busy, action: pay)
+                TextButton(title: app.text(.cancel)) { buying = false }
+                    .frame(maxWidth: .infinity)
+            }
+            .padding(Theme.Space.s22)
+        }
+        .presentationDetents([.large])
+        .task(id: "\(amount)|\(appliedPromo)") { await requote() }
+    }
+
+    @ViewBuilder
+    private var summary: some View {
+        let count = Int(amount) ?? 0
+        let fallback = Double(count) * (price?.finalPrice ?? 1)
+        VStack(spacing: Theme.Space.s8) {
+            if let quote, quote.discount > 0 || quote.promoDiscount > 0 {
+                summaryRow(w.subtotal, lariLabel(quote.subtotal))
+                if quote.discount > 0 { summaryRow(w.priceDiscount, "−" + lariLabel(quote.discount)) }
+                if quote.promoDiscount > 0 { summaryRow(w.promoDiscount(quote.promoPercent), "−" + lariLabel(quote.promoDiscount)) }
+            }
             HStack {
                 Text(app.text(.toPay))
                     .textSecondary()
                     .foregroundStyle(Theme.muted)
                 Spacer()
-                Text(lariLabel(Double(Int(amount) ?? 0)))
+                Text(lariLabel(quote?.total ?? fallback))
                     .textHero()
                     .foregroundStyle(Theme.ink)
             }
-            if !error.isEmpty { Note(text: error, bad: true) }
-            PrimaryButton(title: app.text(.buy), loading: busy, action: pay)
-            TextButton(title: app.text(.cancel)) { buying = false }
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    private func summaryRow(_ title: String, _ value: String) -> some View {
+        HStack {
+            Text(title)
+                .textSecondary()
+                .foregroundStyle(Theme.muted)
+            Spacer()
+            Text(value)
+                .textBodyStrong()
+                .monospacedDigit()
+                .foregroundStyle(Theme.ink)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var activateSheet: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.s16) {
+            Text(w.activatePromo)
+                .textHero()
+                .foregroundStyle(Theme.ink)
+            Text(w.activatePromoHint)
+                .textSecondary()
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            Entry(title: w.promoCode, text: $activateCode, kind: .promo)
+            if !activateError.isEmpty { Note(text: activateError, bad: true) }
+            PrimaryButton(title: w.activate, loading: activateBusy, action: activate)
+            TextButton(title: app.text(.cancel)) { activating = false }
                 .frame(maxWidth: .infinity)
         }
         .padding(Theme.Space.s22)
         .presentationDetents([.medium])
     }
 
+    private func requote() async {
+        guard let count = Int(amount), count >= 1 else {
+            quote = nil
+            return
+        }
+        try? await Task.sleep(for: .milliseconds(350))
+        guard !Task.isCancelled else { return }
+        do {
+            quote = try await app.quotePoints(count, promo: appliedPromo)
+            promoError = ""
+        } catch {
+            guard !Task.isCancelled else { return }
+            if appliedPromo.isEmpty {
+                quote = nil
+            } else {
+                promoError = app.describe(error)
+                appliedPromo = ""
+            }
+        }
+    }
+
+    private func activate() {
+        let code = activateCode.trimmed
+        guard !code.isEmpty else {
+            activateError = w.promoCode
+            return
+        }
+        activateBusy = true
+        Task {
+            defer { activateBusy = false }
+            do {
+                let result = try await app.activatePromo(code)
+                activating = false
+                if result.isDiscount {
+                    promo = result.code
+                    appliedPromo = result.code
+                    notice = result.message.isEmpty ? w.promoForPurchase(result.value) : result.message
+                    buying = true
+                } else {
+                    notice = result.message.isEmpty ? w.promoPointsAdded(result.value) : result.message
+                    await reload()
+                }
+            } catch {
+                activateError = app.describe(error)
+            }
+        }
+    }
+
     private func reload() async {
         await app.reloadMe()
         link = (try? await app.referralLink()) ?? link
+        price = (try? await app.loadPointsPrice()) ?? price
         do {
             rows = try await app.loadTransactions().sorted { $0.created > $1.created }
             people = try await app.loadReferrals()
@@ -205,15 +357,15 @@ struct PointsView: View {
     }
 
     private func pay() {
-        guard let count = Int(amount), count >= 1 else {
-            error = app.text(.choose)
+        guard let count = Int(amount), count >= (price?.min ?? 1), count <= (price?.max ?? Int.max) else {
+            error = price.map { w.pointsRange($0.min, $0.max) } ?? app.text(.choose)
             return
         }
         busy = true
         Task {
             defer { busy = false }
             do {
-                let url = try await app.buyPoints(count)
+                let url = try await app.buyPoints(count, promo: appliedPromo)
                 buying = false
                 checkout = CheckoutPage(url: url)
             } catch {

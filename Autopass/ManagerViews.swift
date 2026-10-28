@@ -7,6 +7,8 @@ struct ManagerAgendaView: View {
     @Environment(\.appLanguage) private var lang
     @State private var error = ""
     @State private var day: String?
+    @State private var picked: Visit?
+    @State private var showStats = false
 
     private var w: Words { Words(lang: lang) }
     private var days: [String] { Array(Set(app.agenda.map(\.date))).sorted() }
@@ -18,10 +20,18 @@ struct ManagerAgendaView: View {
     var body: some View {
         NavigationStack {
             Screen {
-                Text(app.text(.agenda))
-                    .textLargeTitle()
-                    .foregroundStyle(Theme.ink)
-                    .padding(.top, Theme.Space.s16)
+                HStack(alignment: .firstTextBaseline) {
+                    Text(app.text(.agenda))
+                        .textLargeTitle()
+                        .foregroundStyle(Theme.ink)
+                    Spacer(minLength: Theme.Space.s8)
+                    Button(w.stats) { showStats = true }
+                        .buttonStyle(.plain)
+                        .textBodyStrong()
+                        .foregroundStyle(Theme.navy)
+                        .frame(minHeight: 44)
+                }
+                .padding(.top, Theme.Space.s16)
                 if !error.isEmpty { Note(text: error, bad: true) }
                 if app.agenda.isEmpty, error.isEmpty {
                     EmptyState(icon: "calendar", title: app.text(.empty))
@@ -47,10 +57,20 @@ struct ManagerAgendaView: View {
             .toolbar(.hidden, for: .navigationBar)
             .refreshable { error = await app.loadAgenda() ?? "" }
             .task { error = await app.loadAgenda() ?? "" }
+            .navigationDestination(isPresented: $showStats) { ManagerStatsView() }
+            .sheet(item: $picked) { visit in
+                VisitActionsSheet(visit: visit)
+            }
         }
     }
 
     private func row(_ visit: Visit, divider: Bool) -> some View {
+        Button { picked = visit } label: { rowLabel(visit, divider: divider).contentShape(Rectangle()) }
+            .buttonStyle(.plain)
+            .accessibilityHint(w.visitActionsHint)
+    }
+
+    private func rowLabel(_ visit: Visit, divider: Bool) -> some View {
         HStack(alignment: .center, spacing: Theme.Space.s12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text([visit.time, displayPlate(visit.plate)].filter { !$0.isEmpty }.joined(separator: " · "))
@@ -80,15 +100,7 @@ struct ManagerAgendaView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func statusKind(_ code: Int) -> Tag.Kind {
-        switch code {
-        case 1: return .ok
-        case 2, 4: return .bad
-        case 3: return .neutral
-        case 5: return .accent
-        default: return .warn
-        }
-    }
+    private func statusKind(_ code: Int) -> Tag.Kind { visitStatusKind(code) }
 
     private func dayTitle(_ raw: String) -> String {
         let today = ServiceDay.today
@@ -97,6 +109,16 @@ struct ManagerAgendaView: View {
             return w.tomorrow
         }
         return spokenDate(raw, lang: lang)
+    }
+}
+
+func visitStatusKind(_ code: Int) -> Tag.Kind {
+    switch code {
+    case 1: return .ok
+    case 2, 4: return .bad
+    case 3: return .neutral
+    case 5: return .accent
+    default: return .warn
     }
 }
 
