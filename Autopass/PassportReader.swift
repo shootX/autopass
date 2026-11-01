@@ -12,6 +12,10 @@ struct PassportScan: Equatable {
     /// D.1 and D.3, as printed ("SUBARU", "CROSSTREK SPORT").
     var make: String?
     var model: String?
+    /// The QR's third part, make and model together ("SUBARU CROSSTREK SPORT"); the catalog splits it.
+    var makeModel: String?
+    /// The plate came from the QR, which needs no second look.
+    var plateFromQR = false
     /// P.1: engine capacity in cm³, to narrow the modification.
     var engineCC: Int?
     /// P.3, when it names one of our fuel codes. Petrol leaves the grade (regular, premium, super) to the driver.
@@ -25,7 +29,7 @@ struct PassportScan: Equatable {
     var text: [String] = []
 
     var isEmpty: Bool {
-        plate == nil && year == nil && make == nil && model == nil && engineCC == nil && fuel == nil && !petrol && vin == nil && color == nil
+        plate == nil && year == nil && make == nil && model == nil && makeModel == nil && engineCC == nil && fuel == nil && !petrol && vin == nil && color == nil
     }
 
     /// A later photo (the other side, or a sharper one) fills what is still missing and keeps what was found.
@@ -35,6 +39,8 @@ struct PassportScan: Equatable {
         out.year = year ?? other.year
         out.make = make ?? other.make
         out.model = model ?? other.model
+        out.makeModel = makeModel ?? other.makeModel
+        out.plateFromQR = plate != nil ? plateFromQR : other.plateFromQR
         out.engineCC = engineCC ?? other.engineCC
         out.fuel = fuel ?? other.fuel
         out.petrol = petrol || other.petrol
@@ -52,25 +58,41 @@ enum PassportReader {
         let box: CGRect
     }
 
+    /// A photo from the library: the whole picture is read.
     static func read(_ image: UIImage) async throws -> PassportScan {
         guard let cgImage = image.cgImage else { return PassportScan() }
         let orientation = CGImagePropertyOrientation(image.imageOrientation)
-        let (rows, codes) = try await Task.detached(priority: .userInitiated) { () throws -> ([String], [String]) in
-            let text = VNRecognizeTextRequest()
-            text.recognitionLevel = .accurate
-            // Vision has no Georgian; every field we need is printed in Latin letters and digits.
-            text.recognitionLanguages = ["en-US"]
-            text.usesLanguageCorrection = false
-            let qr = VNDetectBarcodesRequest()
-            qr.symbologies = [.qr]
-            try VNImageRequestHandler(cgImage: cgImage, orientation: orientation).perform([text, qr])
-            let lines = (text.results ?? []).compactMap { item -> Line? in
-                guard let best = item.topCandidates(1).first else { return nil }
-                return Line(text: best.string, box: item.boundingBox)
-            }
-            return (PassportReader.rows(lines), (qr.results ?? []).compactMap(\.payloadStringValue))
+        return try await Task.detached(priority: .userInitiated) {
+            try PassportReader.recognize(VNImageRequestHandler(cgImage: cgImage, orientation: orientation), region: nil)
         }.value
-        return PassportParser.parse(rows: rows, codes: codes)
+    }
+
+    /// One camera frame, only inside the card frame drawn on screen (`region`, Vision's normalised coordinates).
+    static func read(frame: CVPixelBuffer, orientation: CGImagePropertyOrientation, region: CGRect?) throws -> PassportScan {
+        try recognize(VNImageRequestHandler(cvPixelBuffer: frame, orientation: orientation), region: region)
+    }
+
+    private static func recognize(_ handler: VNImageRequestHandler, region: CGRect?) throws -> PassportScan {
+        let text = VNRecognizeTextRequest()
+        text.recognitionLevel = .accurate
+        // Vision has no Georgian; every field we need is printed in Latin letters and digits.
+        text.recognitionLanguages = ["en-US"]
+        text.usesLanguageCorrection = false
+        let qr = VNDetectBarcodesRequest()
+        qr.symbologies = [.qr]
+        if let region {
+            text.regionOfInterest = region
+            qr.regionOfInterest = region
+        }
+        try handler.perform([text, qr])
+        let observations = text.results ?? []
+        let lines = observations.compactMap { item -> Line? in
+            guard let best = item.topCandidates(1).first else { return nil }
+            return Line(text: best.string, box: item.boundingBox)
+        }
+        // Vision's second and third guesses too: the VIN is often right in one of them.
+        let pieces = observations.flatMap { $0.topCandidates(3).map(\.string) }
+        return PassportParser.parse(rows: rows(lines), codes: (qr.results ?? []).compactMap(\.payloadStringValue), pieces: pieces)
     }
 
     /// Joins the pieces Vision found into printed rows, top to bottom and left to right, so a label ("D.1") and
@@ -91,14 +113,23 @@ enum PassportReader {
 
 /// Finds the tech passport fields in recognised rows. Pure, so it can be checked without a camera.
 enum PassportParser {
-    static func parse(rows: [String], codes: [String] = []) -> PassportScan {
+    static func parse(rows: [String], codes: [String] = [], pieces: [String] = []) -> PassportScan {
         let upper = rows.map { $0.uppercased() }
-        // The QR holds the plate, the certificate number (not used), the brand and the model.
-        let qr = codes.flatMap { $0.uppercased().components(separatedBy: CharacterSet(charactersIn: "\n\r;|,\t")) }
         var scan = PassportScan()
-        scan.text = qr + upper
-        scan.plate = (qr + upper).lazy.compactMap(plate).first
-        scan.vin = upper.lazy.compactMap(vin).first
+        // The QR reads "KX074XK/AJA8980191/SUBARU CROSSTREK SPORT": plate, certificate number (not used), make and model.
+        for code in codes {
+            let parts = code.uppercased().split(separator: "/", omittingEmptySubsequences: false)
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            guard parts.count >= 3, let plate = plate(parts[0]) else { continue }
+            scan.plate = plate
+            scan.plateFromQR = true
+            let rest = parts[2...].joined(separator: " ")
+            scan.makeModel = clean(rest)
+            break
+        }
+        scan.text = codes.map { $0.uppercased() } + upper
+        if scan.plate == nil { scan.plate = upper.lazy.compactMap(plate).first }
+        scan.vin = VinCode.find(in: codes + pieces.map { $0.uppercased() } + upper)
         scan.make = upper.lazy.compactMap { value(after: #"D\s?\.?\s?1"#, in: $0) }.first.flatMap(clean)
         scan.model = upper.lazy.compactMap { value(after: #"D\s?\.?\s?3"#, in: $0) }.first.flatMap(clean)
         scan.engineCC = upper.lazy.compactMap { value(after: #"P\s?\.?\s?1"#, in: $0) }.first
@@ -118,17 +149,6 @@ enum PassportParser {
         let digits = String(chars[2...4]).replacingOccurrences(of: "O", with: "0").replacingOccurrences(of: "I", with: "1")
         let plate = String(chars[0...1]) + digits + String(chars[5...6])
         return PlateInput.valid(plate) ? plate : nil
-    }
-
-    private static func vin(_ row: String) -> String? {
-        let compact = row.replacingOccurrences(of: " ", with: "")
-        guard let raw = first(#"(?<![A-Z0-9])[A-Z0-9]{17}(?![A-Z0-9])"#, in: row) ?? first(#"[A-Z0-9]{17}"#, in: compact) else { return nil }
-        // A VIN never holds I, O or Q: those are misread 1 and 0.
-        let fixed = raw.replacingOccurrences(of: "O", with: "0").replacingOccurrences(of: "Q", with: "0").replacingOccurrences(of: "I", with: "1")
-        // A VIN mixes letters and digits; a 17-letter word is not one.
-        guard fixed.contains(where: \.isNumber), fixed.contains(where: \.isLetter),
-              fixed.range(of: #"^[A-HJ-NPR-Z0-9]{17}$"#, options: .regularExpression) != nil else { return nil }
-        return fixed
     }
 
     /// B is on the front side. Without the label, a lone year counts only on the front (it says "manufacture"),

@@ -72,3 +72,7 @@ Push has no vendor SDK: `PushRegistration` sends the APNs token to `device/apns`
 ## 2026-11-01 — Tech passport scan
 
 Scanning is on the device only (owner's choice): `PassportReader` (Vision text + QR) → `PassportParser` (labels A, B, D.1, D.3, E, P.1, P.3, R; Vision has no Georgian, so only Latin text is used) → `PassportMatch` (catalog picks only when one answer is left). The photo stays in memory; never upload it. D.2 "type" on the card is a legal class, never a body type.
+
+## 2026-11-01 — Tech passport live scan
+
+The scan is a live camera now (`PassportCamera.swift`), not a photo; frames vote in `PassportVotes` and a field counts only when two frames agree (the QR, a library photo or a VIN with a passing check digit count double). The QR on Georgian cards is `PLATE/CERTIFICATE/MAKE MODEL`; never store or show the certificate number. Vision ROI math assumes a portrait UI and the back camera (`orientation: .right`).

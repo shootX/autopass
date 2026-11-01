@@ -87,3 +87,11 @@ Phase 2 done on `phase-2-design`. `xcodebuild` Debug iOS Simulator succeeded. Li
 - [x] Fills plate (A / QR), brand (D.1), model (D.3), year (B, front side), fuel (P.3; petrol leaves the grade to the driver), VIN (E), colour (R). Generation and modification only when the catalog leaves one (engine size P.1 and trim words narrow the modifications); body type rules unchanged.
 - [x] VIN and colour fields on the add and edit forms (optional); sent as `vin`, `color` (autopass backend, same date).
 - [ ] Not built here (no Xcode on Linux): check the macOS CI build, then try a real tech passport on a device (back, then front for the year).
+
+## 2026-11-01 — Tech passport scan: live camera, QR, VIN accuracy, review card (owner's spec)
+- [x] Add car opens with two cards: "Scan the tech passport" (recommended) and "Fill in by hand" (the old form).
+- [x] Live camera (`PassportCameraController`) with a card-shaped frame; Vision reads only inside the frame about three times a second; nothing is recorded or sent. Status line ("Looking…", "Reading the data…"), chips for plate / make and model / VIN, green check + haptic, then it closes by itself. "From a photo" and, after 8 s, "Continue with what was found".
+- [x] QR format (owner's card, 2026-11-01): `PLATE/CERTIFICATE/MAKE MODEL`, e.g. `KX074XK/AJA8980191/SUBARU CROSSTREK SPORT`. Certificate number unused; make and model split by the catalog brand. The QR has no VIN, year or colour.
+- [x] VIN: frames vote (`PassportVotes`, two agreeing frames), ISO 3779 check digit (`VinCode`), Vision's top 3 guesses, a VIN split in two words or glued to the label "E". Fixed: the old fallback could take "E" + 16 VIN characters.
+- [x] Review card (`PassportReviewView`): plate, make, model, year, VIN, colour all editable; catalog match and VIN check shown; "Scan the front (year)" when the year is missing.
+- [ ] Not built here (no Xcode on Linux): macOS CI build, then a device test with a real card.
