@@ -149,9 +149,16 @@ struct CarAddView: View {
     /// Read from the tech passport (E, R) or typed; both optional.
     @State private var vin = ""
     @State private var color = ""
-    @State private var scanning = false
     @State private var matching = false
     @State private var scanNote = ""
+    /// Scan or type: chosen first, the form follows.
+    @State private var mode = AddMode.choose
+    @State private var camera = false
+    @State private var cameraFront = false
+    @State private var scanned = PassportScan()
+    @State private var reviewing = false
+    @State private var afterCamera = false
+    @State private var afterReview = AfterReview.none
 
     var body: some View {
         Screen {
@@ -159,14 +166,57 @@ struct CarAddView: View {
                 Text(app.text(.addCar))
                     .textLargeTitle()
                     .foregroundStyle(Theme.ink)
-                Text(Words(lang: app.lang).plateHint)
+                Text(mode == .choose ? Words(lang: app.lang).scanPassportHint : Words(lang: app.lang).plateHint)
                     .textSecondary()
                     .foregroundStyle(Theme.ink2)
             }
-            GhostButton(title: Words(lang: app.lang).scanPassport) { scanning = true }
-                .disabled(matching)
+            if mode == .choose {
+                AddModeCards(onScan: { openCamera(front: false) }, onManual: { mode = .manual })
+            } else {
+                form
+            }
+        }
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
+        .onChange(of: plate) { _, value in
+            let next = PlateInput.formatted(PlateInput.normalize(value))
+            if next != value { plate = next }
+        }
+        .fullScreenCover(isPresented: $camera, onDismiss: { if afterCamera { afterCamera = false; reviewing = true } }) {
+            PassportCameraScreen(front: cameraFront) { scan in
+                scanned = cameraFront ? scanned.merged(with: scan) : scan
+                afterCamera = true
+            }
+        }
+        .sheet(isPresented: $reviewing, onDismiss: reviewClosed) {
+            PassportReviewView(scan: scanned,
+                               onFront: { afterReview = .front },
+                               onRescan: { afterReview = .rescan },
+                               onDone: { scan in
+                                   mode = .scan
+                                   Task { await apply(scan) }
+                               })
+        }
+        .sheet(item: $step, onDismiss: openPending) { current in
+            CatalogSheet(
+                title: title(current),
+                rows: rows,
+                loading: rowsLoading,
+                error: rowsError,
+                search: app.text(.search),
+                empty: app.text(.empty),
+                close: app.text(.cancel)
+            ) { row in
+                select(row, step: current)
+            }
+        }
+    }
+
+    @ViewBuilder private var form: some View {
             if matching { ProgressView().frame(maxWidth: .infinity) }
             if !scanNote.isEmpty { Note(text: scanNote) }
+            TextButton(title: mode == .scan ? Words(lang: app.lang).scanAgain : Words(lang: app.lang).scanPassport) { openCamera(front: false) }
+                .disabled(matching)
             PlateField(text: $plate, label: app.text(.plate))
                 .padding(.vertical, Theme.Space.s8)
             pick(.brand, value: brand?.name)
@@ -190,28 +240,21 @@ struct CarAddView: View {
             if !error.isEmpty { Note(text: error, bad: true) }
             PrimaryButton(title: app.text(.save), loading: busy, action: save)
                 .padding(.top, Theme.Space.s8)
-        }
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.visible, for: .navigationBar)
-        .onChange(of: plate) { _, value in
-            let next = PlateInput.formatted(PlateInput.normalize(value))
-            if next != value { plate = next }
-        }
-        .sheet(isPresented: $scanning) {
-            PassportScanView { scan in Task { await apply(scan) } }
-        }
-        .sheet(item: $step, onDismiss: openPending) { current in
-            CatalogSheet(
-                title: title(current),
-                rows: rows,
-                loading: rowsLoading,
-                error: rowsError,
-                search: app.text(.search),
-                empty: app.text(.empty),
-                close: app.text(.cancel)
-            ) { row in
-                select(row, step: current)
-            }
+    }
+
+    private func openCamera(front: Bool) {
+        cameraFront = front
+        camera = true
+    }
+
+    /// The review card asked for the front side or a new scan; the camera opens once the card has gone.
+    private func reviewClosed() {
+        let next = afterReview
+        afterReview = .none
+        switch next {
+        case .front: openCamera(front: true)
+        case .rescan: openCamera(front: false)
+        case .none: break
         }
     }
 
@@ -464,6 +507,14 @@ private struct CarTextField: View {
                 }
         }
     }
+}
+
+private enum AddMode {
+    case choose, scan, manual
+}
+
+private enum AfterReview {
+    case none, front, rescan
 }
 
 private enum PickStep: String, Identifiable, CaseIterable {

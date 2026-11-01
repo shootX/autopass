@@ -16,12 +16,10 @@ struct PassportPicks {
 enum PassportMatch {
     static func picks(for scan: PassportScan) async throws -> PassportPicks {
         var out = PassportPicks()
-        let brands = try await CarCatalog.brands()
-        guard let brand = best(brands, printed: scan.make, text: scan.text) else { return out }
+        let (brand, model) = try await brandModel(for: scan)
         out.brand = brand
-        let models = try await CarCatalog.models(brand: brand)
-        guard let model = best(models, printed: scan.model, text: scan.text) else { return out }
         out.model = model
+        guard let brand, let model else { return out }
         guard let year = scan.year,
               let row = try await CarCatalog.years(brand: brand, model: model).first(where: { $0.id == year }) else { return out }
         out.year = row
@@ -42,6 +40,41 @@ enum PassportMatch {
         }
         out.modification = modification(modifications, scan: scan, model: model)
         return out
+    }
+
+    /// The catalog brand and model for the printed make and model (D.1, D.3), or for the QR's "SUBARU CROSSTREK SPORT",
+    /// where the brand is the longest catalog name the text starts with and the model is what follows it.
+    static func brandModel(for scan: PassportScan) async throws -> (CatalogRow?, CatalogRow?) {
+        let printedMake = scan.make ?? scan.makeModel
+        let brands = try await cachedBrands()
+        guard let brand = best(brands, printed: printedMake, text: scan.text) else { return (nil, nil) }
+        let printedModel = scan.model ?? scan.makeModel.flatMap { remainder(of: $0, after: brand.name) }
+        let models = try await CarCatalog.models(brand: brand)
+        return (brand, best(models, printed: printedModel, text: scan.text))
+    }
+
+    /// "SUBARU CROSSTREK SPORT" after "Subaru" → "CROSSTREK SPORT".
+    static func remainder(of text: String, after brand: String) -> String? {
+        let words = text.split(separator: " ").map(String.init)
+        let target = key(brand)
+        var joined = ""
+        for (index, word) in words.enumerated() {
+            joined += key(word)
+            if joined == target {
+                let rest = words.dropFirst(index + 1).joined(separator: " ")
+                return rest.isEmpty ? nil : rest
+            }
+            if joined.count >= target.count { break }
+        }
+        return nil
+    }
+
+    @MainActor private static var brandList: [CatalogRow] = []
+
+    /// The brand list changes rarely; the review card asks again on every edit.
+    @MainActor private static func cachedBrands() async throws -> [CatalogRow] {
+        if brandList.isEmpty { brandList = try await CarCatalog.brands() }
+        return brandList
     }
 
     /// One modification left after the engine size (P.1) and the trim words printed after the model name.
