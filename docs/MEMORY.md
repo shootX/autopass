@@ -68,3 +68,7 @@ App packages are washes or discount (`CatalogOffer.discount`, `WashPass.discount
 ## 2026-10-28 — Missing controls, points price, promo codes
 
 Push has no vendor SDK: `PushRegistration` sends the APNs token to `device/apns`, the server sends to Apple itself (no OneSignal) in the language the app uploads with the token. Auto-renewal is hidden everywhere in the app (owner, 2026-10-28) and off on the server (`AUTO_RENEW_ENABLED`); bring it back only together with a real recurring charge. Points are priced by the server (`points/price`, `points/quote`); the app never computes the charged total itself. New copy lives in `MoreWords.swift`.
+
+## 2026-11-01 — Tech passport scan
+
+Scanning is on the device only (owner's choice): `PassportReader` (Vision text + QR) → `PassportParser` (labels A, B, D.1, D.3, E, P.1, P.3, R; Vision has no Georgian, so only Latin text is used) → `PassportMatch` (catalog picks only when one answer is left). The photo stays in memory; never upload it. D.2 "type" on the card is a legal class, never a body type.

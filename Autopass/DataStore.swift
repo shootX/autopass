@@ -159,7 +159,9 @@ extension AppModel {
 
     /// The backend maps the catalog pick (`source` + ids) to its own model row (`CarCatalog::resolveModelId`).
     /// The generation and modification the driver picked; the server reads the body type and photo from them.
-    func addCar(plate: String, brand: CatalogRow, model: CatalogRow, year: Int?, generation: Int? = nil, modification: Int? = nil, fuel: FuelType? = nil) async throws {
+    /// VIN and colour come from the tech passport scan or the driver; empty ones are not sent.
+    func addCar(plate: String, brand: CatalogRow, model: CatalogRow, year: Int?, generation: Int? = nil, modification: Int? = nil, fuel: FuelType? = nil,
+                vin: String = "", color: String = "") async throws {
         var body: [String: Any] = [
             "plate": plate,
             "source": model.source,
@@ -170,6 +172,10 @@ extension AppModel {
         if let generation { body["generation_id"] = generation }
         if let modification { body["modification_id"] = modification }
         if let fuel { body["fuel_type"] = fuel.rawValue }
+        let vin = vin.trimmingCharacters(in: .whitespaces)
+        let color = color.trimmingCharacters(in: .whitespaces)
+        if !vin.isEmpty { body["vin"] = vin }
+        if !color.isEmpty { body["color"] = color }
         _ = try await APIClient.shared.send("mycars/add", method: "POST", body: body)
         _ = await loadCars()
     }

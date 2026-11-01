@@ -149,9 +149,12 @@ extension AppModel {
 
     // MARK: Cars, reviews, help
 
-    func editCar(_ id: Int, plate: String, fuel: FuelType?) async throws {
+    func editCar(_ id: Int, plate: String, fuel: FuelType?, vin: String, color: String) async throws {
         var body: [String: Any] = ["plate": plate]
         body["fuel_type"] = fuel?.rawValue ?? ""
+        // Empty clears them on the server.
+        body["vin"] = vin.trimmingCharacters(in: .whitespaces)
+        body["color"] = color.trimmingCharacters(in: .whitespaces)
         _ = try await APIClient.shared.send("mycars/\(id)/edit", method: "POST", body: body)
         _ = await loadCars()
     }

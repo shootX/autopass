@@ -1,1 +1,1 @@
-"NSCameraUsageDescription" = "The camera reads the package QR code.";
+"NSCameraUsageDescription" = "The camera reads the package QR code and the tech passport. The photo is read on the phone and never sent.";
