@@ -34,6 +34,11 @@ struct PassportReviewView: View {
     @State private var color = ""
     @State private var match = ""
     @State private var matched = false
+    @State private var brandFound = false
+    @State private var pickingBrand = false
+    @State private var brands: [CatalogRow] = []
+    @State private var brandsLoading = false
+    @State private var brandsError = ""
 
     private var w: Words { Words(lang: app.lang) }
 
@@ -54,6 +59,10 @@ struct PassportReviewView: View {
                             .appFont(.footnote, weight: .semibold)
                             .foregroundStyle(matched ? Theme.success : Theme.muted)
                     }
+                    // Unsure about the make: the driver picks it from the catalog list.
+                    if !brandFound {
+                        TextButton(title: w.pickBrand) { openBrands() }
+                    }
                     field(app.text(.year), text: $year, caps: false, keyboard: .numberPad)
                     field(w.vin, text: $vin, caps: true, keyboard: .asciiCapable)
                     if !vin.isEmpty { vinState }
@@ -72,6 +81,13 @@ struct PassportReviewView: View {
         }
         .background(Theme.background)
         .onAppear(perform: fill)
+        .sheet(isPresented: $pickingBrand) {
+            CatalogSheet(title: w.make, rows: brands, loading: brandsLoading, error: brandsError,
+                         search: app.text(.search), empty: app.text(.empty), close: app.text(.cancel)) { row in
+                make = row.name.uppercased()
+                pickingBrand = false
+            }
+        }
         .task(id: make + "|" + model) { await findInCatalog() }
         .onChange(of: plate) { _, value in
             let next = PlateInput.formatted(PlateInput.normalize(value))
@@ -114,17 +130,23 @@ struct PassportReviewView: View {
         year = scan.year.map(String.init) ?? ""
         vin = scan.vin ?? ""
         color = scan.color ?? ""
-        if make.isEmpty, model.isEmpty, let both = scan.makeModel { make = both }
+        // The QR is exact: its "SUBARU CROSSTREK SPORT" wins over the printed text and is split by the catalog.
+        if let both = scan.makeModel {
+            make = both
+            model = ""
+        }
     }
 
     private func findInCatalog() async {
         // Typing settles first.
         try? await Task.sleep(nanoseconds: 400_000_000)
-        guard !Task.isCancelled, !make.isEmpty else { match = ""; return }
+        guard !Task.isCancelled else { return }
         var probe = PassportScan()
-        probe.make = make
+        probe.make = make.isEmpty ? nil : make
         probe.model = model.isEmpty ? nil : model
-        if model.isEmpty { probe.makeModel = make }
+        if model.isEmpty, !make.isEmpty { probe.makeModel = make }
+        // No make read at all: look for a catalog make anywhere in the card's text.
+        probe.text = make.isEmpty ? scan.text : []
         guard let pair = try? await PassportMatch.brandModel(for: probe), !Task.isCancelled else { return }
         let (brand, found) = pair
         if let brand, model.isEmpty, let rest = PassportMatch.remainder(of: make.uppercased(), after: brand.name) {
@@ -132,8 +154,28 @@ struct PassportReviewView: View {
             make = brand.name.uppercased()
             model = rest
         }
+        if let brand, make.isEmpty {
+            make = brand.name.uppercased()
+            if model.isEmpty, let found { model = found.name.uppercased() }
+        }
+        brandFound = brand != nil
         matched = brand != nil && found != nil
         match = matched ? "\(w.inCatalog): \(brand?.name ?? "") \(found?.name ?? "")" : w.notInCatalog
+    }
+
+    private func openBrands() {
+        pickingBrand = true
+        guard brands.isEmpty else { return }
+        brandsLoading = true
+        brandsError = ""
+        Task {
+            do {
+                brands = try await CarCatalog.brands()
+            } catch {
+                brandsError = app.describe(error)
+            }
+            brandsLoading = false
+        }
     }
 
     private func done() {

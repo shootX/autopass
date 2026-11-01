@@ -629,7 +629,7 @@ private struct PlateField: View {
     }
 }
 
-private struct CatalogSheet: View {
+struct CatalogSheet: View {
     let title: String
     let rows: [CatalogRow]
     let loading: Bool

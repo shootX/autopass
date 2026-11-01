@@ -6,8 +6,9 @@ import UIKit
 extension Words {
     var scanPassport: String { pick("ტექპასპორტის სკანირება", "Scan the tech passport", "Сканировать техпаспорт") }
     var scanPassportHint: String {
-        pick("კამერა QR-ს და VIN-ს თვითონ წაიკითხავს. ფოტო არსად იგზავნება.", "The camera reads the QR and the VIN itself. No photo is sent.",
-             "Камера сама прочитает QR и VIN. Фото никуда не отправляется.")
+        pick("ორი ნაბიჯი: ჯერ უკანა მხარე (QR და VIN), მერე წინა (წელი). ფოტო არსად იგზავნება.",
+             "Two steps: the back first (QR and VIN), then the front (year). No photo is sent.",
+             "Два шага: сначала оборотная сторона (QR и VIN), потом лицевая (год). Фото никуда не отправляется.")
     }
     var recommended: String { pick("რეკომენდებული", "Recommended", "Рекомендуем") }
     var fillByHand: String { pick("ხელით შევსება", "Fill in by hand", "Заполнить вручную") }
@@ -19,6 +20,22 @@ extension Words {
     var placeFront: String { pick("მოათავსე ტექპასპორტის წინა მხარე ჩარჩოში", "Fit the front of the tech passport in the frame", "Поместите лицевую сторону техпаспорта в рамку") }
     var backSide: String { pick("უკანა მხარე", "Back side", "Оборотная сторона") }
     var frontSide: String { pick("წინა მხარე", "Front side", "Лицевая сторона") }
+    func stepOf(_ step: Int, _ total: Int) -> String { pick("ნაბიჯი \(step) / \(total)", "Step \(step) of \(total)", "Шаг \(step) из \(total)") }
+    var backTitle: String { pick("ტექპასპორტის უკანა მხარე", "Back of the tech passport", "Оборотная сторона техпаспорта") }
+    var backWhy: String {
+        pick("მხარე, სადაც QR კოდი და VIN წერია. QR-იდან ვიღებთ ნომერს, მარკას და მოდელს, ტექსტიდან VIN-ს. ბარათი მთლიანად ჩარჩოში მოათავსე.",
+             "The side with the QR code and the VIN. The QR gives the plate, make and model; the text gives the VIN. Fit the whole card in the frame.",
+             "Сторона с QR-кодом и VIN. Из QR берём номер, марку и модель, из текста — VIN. Поместите карточку в рамку целиком.")
+    }
+    var frontTitle: String { pick("ახლა მოაბრუნე: წინა მხარე", "Now turn it over: front side", "Теперь переверните: лицевая сторона") }
+    var frontWhy: String {
+        pick("აქედან მხოლოდ გამოშვების წელს ვიღებთ (ველი B). პირად მონაცემებს არ ვკითხულობთ. თუ არ გინდა, გამოტოვე.",
+             "Only the year of manufacture is taken from here (field B). Personal data is not read. You can skip it.",
+             "Отсюда берём только год выпуска (поле B). Личные данные не читаем. Можно пропустить.")
+    }
+    var holdSteady: String { pick("დაიჭირე უძრავად, ბარათი ჩარჩოს შიგნით", "Hold still, card inside the frame", "Держите неподвижно, карточка в рамке") }
+    var skipYear: String { pick("წლის გარეშე გაგრძელება", "Continue without the year", "Продолжить без года") }
+    var pickBrand: String { pick("აირჩიე მარკა სიიდან", "Pick the make from the list", "Выбрать марку из списка") }
     var lookingForCard: String { pick("ვეძებ ტექპასპორტს…", "Looking for the tech passport…", "Ищу техпаспорт…") }
     var processing: String { pick("მონაცემები მუშავდება…", "Reading the data…", "Обрабатываю данные…") }
     var scanRead: String { pick("წაკითხულია", "Read", "Прочитано") }
@@ -42,16 +59,18 @@ extension Words {
     }
 }
 
-/// Full-screen live camera with a card-shaped frame. Frames vote (`PassportVotes`); once the needed fields agree,
-/// a green check shows and the screen closes by itself.
+/// Full-screen live camera with a card-shaped frame, in two named steps: 1) the back side (QR: plate, make, model;
+/// text: VIN), 2) the front side, only for the year. Frames vote (`PassportVotes`); each step ends with a green check.
 struct PassportCameraScreen: View {
-    /// Reading the front side, for the year.
+    /// Open straight on the front side (the review card asked only for the year).
     let front: Bool
     let onDone: (PassportScan) -> Void
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @State private var votes = PassportVotes()
+    @State private var onFront = false
     @State private var done = false
+    @State private var finished = false
     @State private var library: PhotosPickerItem?
     @State private var error = ""
     @State private var seconds = 0
@@ -66,7 +85,7 @@ struct PassportCameraScreen: View {
                     add(scan, sure: false)
                 }
                 CardMask(focus: focus)
-                    .fill(Color.black.opacity(0.55), style: FillStyle(eoFill: true))
+                    .fill(Color.black.opacity(0.6), style: FillStyle(eoFill: true))
                     .allowsHitTesting(false)
                 CardCorners(focus: focus)
                     .stroke(done ? Theme.success : Color.white, style: StrokeStyle(lineWidth: 4, lineCap: .round))
@@ -74,21 +93,18 @@ struct PassportCameraScreen: View {
                     .allowsHitTesting(false)
                 VStack(spacing: Theme.Space.s14) {
                     topBar
-                    Text(front ? w.placeFront : w.placeBack)
-                        .appFont(.subheadline, weight: .semibold)
-                        .foregroundStyle(.white)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, Theme.Space.s22)
+                    instructions
                     Spacer()
                     panel
                 }
-                .padding(.top, 56)
-                .padding(.bottom, 36)
+                .padding(.top, 52)
+                .padding(.bottom, 34)
                 if done { successBadge.position(x: focus.midX, y: focus.midY) }
             }
         }
         .ignoresSafeArea()
         .background(Color.black)
+        .onAppear { onFront = front }
         .task {
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
@@ -113,7 +129,7 @@ struct PassportCameraScreen: View {
             }
             .accessibilityLabel(app.text(.cancel))
             Spacer()
-            Text(front ? w.frontSide : w.backSide)
+            Text(front ? w.frontSide : w.stepOf(onFront ? 2 : 1, 2))
                 .appFont(.headline, weight: .semibold)
                 .foregroundStyle(.white)
             Spacer()
@@ -122,16 +138,42 @@ struct PassportCameraScreen: View {
         .padding(.horizontal, Theme.Space.s14)
     }
 
+    /// Which side to show and why, in one glance.
+    private var instructions: some View {
+        HStack(alignment: .top, spacing: Theme.Space.s10) {
+            Image(systemName: onFront ? "person.text.rectangle" : "qrcode")
+                .font(.system(size: 24, weight: .semibold))
+                .foregroundStyle(Theme.navy)
+                .frame(width: 44, height: 44)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Color.white))
+            VStack(alignment: .leading, spacing: 4) {
+                Text(onFront ? w.frontTitle : w.backTitle)
+                    .appFont(.headline, weight: .bold)
+                    .foregroundStyle(.white)
+                Text(onFront ? w.frontWhy : w.backWhy)
+                    .appFont(.footnote)
+                    .foregroundStyle(Color.white.opacity(0.85))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(Theme.Space.s14)
+        .background(RoundedRectangle(cornerRadius: 16).fill(Color.black.opacity(0.55)))
+        .padding(.horizontal, Theme.Space.s14)
+        .animation(.easeInOut(duration: 0.25), value: onFront)
+    }
+
     private var panel: some View {
         VStack(spacing: Theme.Space.s10) {
             HStack(spacing: Theme.Space.s8) {
                 if !done { ProgressView().tint(.white) }
-                Text(done ? w.scanRead : (votes.isEmpty ? w.lookingForCard : w.processing))
+                Text(done ? w.scanRead : (votes.isEmpty ? w.holdSteady : w.processing))
                     .appFont(.subheadline, weight: .semibold)
                     .foregroundStyle(.white)
+                    .multilineTextAlignment(.center)
             }
             HStack(spacing: Theme.Space.s6) {
-                if front {
+                if onFront {
                     chip(app.text(.year), votes.confirmed(.year))
                 } else {
                     chip(app.text(.plate), votes.confirmed(.plate))
@@ -151,18 +193,26 @@ struct PassportCameraScreen: View {
                         .frame(minHeight: 44)
                         .background(Capsule().fill(Color.white.opacity(0.18)))
                 }
-                // A card that never settles: take what was read and fix the rest by hand.
-                if !votes.isEmpty, seconds >= 8, !done {
-                    Button(w.continueWithFound) { finish() }
-                        .appFont(.subheadline, weight: .semibold)
-                        .foregroundStyle(Theme.navy)
-                        .padding(.horizontal, Theme.Space.s14)
-                        .frame(minHeight: 44)
-                        .background(Capsule().fill(Color.white))
+                if onFront {
+                    // The year is optional: the driver can pick it in the form.
+                    pill(w.skipYear) { finish() }
+                } else if !votes.isEmpty, seconds >= 8, !done {
+                    // A card that never settles: go on with what was read and fix the rest by hand.
+                    pill(w.continueWithFound) { backFinished() }
                 }
             }
         }
         .padding(.horizontal, Theme.Space.s14)
+    }
+
+    private func pill(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(title, action: action)
+            .appFont(.subheadline, weight: .semibold)
+            .foregroundStyle(Theme.navy)
+            .padding(.horizontal, Theme.Space.s14)
+            .frame(minHeight: 44)
+            .background(Capsule().fill(Color.white))
+            .disabled(done)
     }
 
     private func chip(_ title: String, _ ok: Bool) -> some View {
@@ -185,31 +235,57 @@ struct PassportCameraScreen: View {
             .accessibilityLabel(w.scanRead)
     }
 
-    /// The card's shape (85.6 × 54 mm), nearly the screen's width, a little above the middle.
+    /// The card's shape (85.6 × 54 mm), nearly the screen's width, a little below the instructions.
     private func cardRect(_ size: CGSize) -> CGRect {
         let width = size.width - 32
         let height = width / 1.586
-        return CGRect(x: 16, y: size.height * 0.4 - height / 2, width: width, height: height)
+        return CGRect(x: 16, y: size.height * 0.45 - height / 2, width: width, height: height)
     }
 
     private func add(_ scan: PassportScan, sure: Bool) {
-        guard !done else { return }
+        guard !done, !finished else { return }
         votes.add(scan, sure: sure)
-        if front ? votes.frontDone : votes.backDone { finish() }
+        if onFront {
+            if votes.frontDone { finish() }
+        } else if votes.backDone {
+            backFinished()
+        }
+    }
+
+    /// Back side read: a green check, then the front side (unless the year is already known).
+    private func backFinished() {
+        guard !done else { return }
+        flash()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+            if votes.frontDone {
+                complete()
+            } else {
+                withAnimation { done = false; onFront = true }
+                seconds = 0
+                error = ""
+            }
+        }
     }
 
     private func finish() {
         guard !done else { return }
-        withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { done = true }
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
-        let result = votes.result
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
-            onDone(result)
-            dismiss()
-        }
+        flash()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { complete() }
     }
 
-    /// A still photo is read once and trusted like two frames; it ends the scan with whatever it gave.
+    private func flash() {
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { done = true }
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+    }
+
+    private func complete() {
+        guard !finished else { return }
+        finished = true
+        onDone(votes.result)
+        dismiss()
+    }
+
+    /// A still photo is read once and trusted like two frames.
     private func readPhoto(_ item: PhotosPickerItem) async {
         error = ""
         guard let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data),
@@ -217,8 +293,8 @@ struct PassportCameraScreen: View {
             error = w.scanNothing
             return
         }
-        add(scan, sure: true)
-        finish()
+        votes.add(scan, sure: true)
+        if onFront { finish() } else { backFinished() }
     }
 }
 

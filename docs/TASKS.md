@@ -95,3 +95,8 @@ Phase 2 done on `phase-2-design`. `xcodebuild` Debug iOS Simulator succeeded. Li
 - [x] VIN: frames vote (`PassportVotes`, two agreeing frames), ISO 3779 check digit (`VinCode`), Vision's top 3 guesses, a VIN split in two words or glued to the label "E". Fixed: the old fallback could take "E" + 16 VIN characters.
 - [x] Review card (`PassportReviewView`): plate, make, model, year, VIN, colour all editable; catalog match and VIN check shown; "Scan the front (year)" when the year is missing.
 - [ ] Not built here (no Xcode on Linux): macOS CI build, then a device test with a real card.
+
+## 2026-11-01 — Tech passport scan: clearer steps, make always found
+- [x] Camera walks through named steps: "Step 1 of 2 — back of the tech passport" (why: QR gives plate, make, model; text gives VIN), then "Step 2 of 2 — turn it over: front side" (only the year, field B; personal data not read; can be skipped). Green check between the steps.
+- [x] Make: the system QR reader (AVCaptureMetadataOutput) runs next to Vision; the QR's make and model win over printed text in the review card; with no make read, the catalog make is searched in all the card's text; "Pick the make from the list" when unsure. Label OCR variants (D.l, D,1) accepted.
+- [ ] Device test with a real card.

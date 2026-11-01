@@ -130,9 +130,9 @@ enum PassportParser {
         scan.text = codes.map { $0.uppercased() } + upper
         if scan.plate == nil { scan.plate = upper.lazy.compactMap(plate).first }
         scan.vin = VinCode.find(in: codes + pieces.map { $0.uppercased() } + upper)
-        scan.make = upper.lazy.compactMap { value(after: #"D\s?\.?\s?1"#, in: $0) }.first.flatMap(clean)
-        scan.model = upper.lazy.compactMap { value(after: #"D\s?\.?\s?3"#, in: $0) }.first.flatMap(clean)
-        scan.engineCC = upper.lazy.compactMap { value(after: #"P\s?\.?\s?1"#, in: $0) }.first
+        scan.make = upper.lazy.compactMap { value(after: #"D\s?[.,]?\s?[1lI|]"#, in: $0) }.first.flatMap(clean)
+        scan.model = upper.lazy.compactMap { value(after: #"D\s?[.,]?\s?3"#, in: $0) }.first.flatMap(clean)
+        scan.engineCC = upper.lazy.compactMap { value(after: #"P\s?[.,]?\s?[1lI|]"#, in: $0) }.first
             .flatMap { first(#"^\d{3,5}"#, in: $0) }.flatMap { Int($0) }
         scan.year = year(upper)
         let all = upper.joined(separator: " ")

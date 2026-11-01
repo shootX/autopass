@@ -4,7 +4,7 @@ import UIKit
 
 /// Live camera for the tech passport. Frames are read on the phone a few times a second, only inside the card frame
 /// drawn on screen; nothing is recorded, saved or sent.
-final class PassportCameraController: UIViewController, AVCaptureVideoDataOutputSampleBufferDelegate {
+final class PassportCameraController: UIViewController, AVCaptureVideoDataOutputSampleBufferDelegate, AVCaptureMetadataOutputObjectsDelegate {
     var onScan: (PassportScan) -> Void = { _ in }
     var deniedText = ""
     var settingsText = ""
@@ -21,6 +21,8 @@ final class PassportCameraController: UIViewController, AVCaptureVideoDataOutput
     private var bufferSize: CGSize = .zero
     private var lastRead = Date.distantPast
     private var reading = false
+    /// Main thread only.
+    private var lastCode = Date.distantPast
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -69,6 +71,13 @@ final class PassportCameraController: UIViewController, AVCaptureVideoDataOutput
         output.setSampleBufferDelegate(self, queue: queue)
         guard session.canAddOutput(output) else { return }
         session.addOutput(output)
+        // The system QR reader, alongside Vision: it catches the code on frames where text recognition misses it.
+        let codes = AVCaptureMetadataOutput()
+        if session.canAddOutput(codes) {
+            session.addOutput(codes)
+            codes.setMetadataObjectsDelegate(self, queue: .main)
+            codes.metadataObjectTypes = [.qr]
+        }
         preview.session = session
         preview.videoGravity = .resizeAspectFill
         preview.frame = view.bounds
@@ -110,6 +119,15 @@ final class PassportCameraController: UIViewController, AVCaptureVideoDataOutput
         reading = false
         guard let scan, !scan.isEmpty else { return }
         DispatchQueue.main.async { self.onScan(scan) }
+    }
+
+    func metadataOutput(_ output: AVCaptureMetadataOutput, didOutput metadataObjects: [AVMetadataObject], from connection: AVCaptureConnection) {
+        let codes = metadataObjects.compactMap { ($0 as? AVMetadataMachineReadableCodeObject)?.stringValue }
+        // The reader fires on every frame; a few times a second is plenty.
+        guard !codes.isEmpty, Date().timeIntervalSince(lastCode) > 0.4 else { return }
+        lastCode = Date()
+        let scan = PassportParser.parse(rows: [], codes: codes)
+        if !scan.isEmpty { onScan(scan) }
     }
 
     private func showDenied() {
