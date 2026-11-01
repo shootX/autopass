@@ -146,6 +146,12 @@ struct CarAddView: View {
     @State private var loadID = 0
     @State private var error = ""
     @State private var busy = false
+    /// Read from the tech passport (E, R) or typed; both optional.
+    @State private var vin = ""
+    @State private var color = ""
+    @State private var scanning = false
+    @State private var matching = false
+    @State private var scanNote = ""
 
     var body: some View {
         Screen {
@@ -157,6 +163,10 @@ struct CarAddView: View {
                     .textSecondary()
                     .foregroundStyle(Theme.ink2)
             }
+            GhostButton(title: Words(lang: app.lang).scanPassport) { scanning = true }
+                .disabled(matching)
+            if matching { ProgressView().frame(maxWidth: .infinity) }
+            if !scanNote.isEmpty { Note(text: scanNote) }
             PlateField(text: $plate, label: app.text(.plate))
                 .padding(.vertical, Theme.Space.s8)
             pick(.brand, value: brand?.name)
@@ -175,6 +185,8 @@ struct CarAddView: View {
                 .accessibilityHidden(true)
             }
             pick(.fuel, value: fuel?.title(Words(lang: app.lang)))
+            CarTextField(title: Words(lang: app.lang).vin, text: $vin, capitals: true)
+            CarTextField(title: Words(lang: app.lang).carColor, text: $color, capitals: false)
             if !error.isEmpty { Note(text: error, bad: true) }
             PrimaryButton(title: app.text(.save), loading: busy, action: save)
                 .padding(.top, Theme.Space.s8)
@@ -184,6 +196,9 @@ struct CarAddView: View {
         .onChange(of: plate) { _, value in
             let next = PlateInput.formatted(PlateInput.normalize(value))
             if next != value { plate = next }
+        }
+        .sheet(isPresented: $scanning) {
+            PassportScanView { scan in Task { await apply(scan) } }
         }
         .sheet(item: $step, onDismiss: openPending) { current in
             CatalogSheet(
@@ -382,11 +397,71 @@ struct CarAddView: View {
             defer { busy = false }
             do {
                 try await app.addCar(plate: normalized, brand: brand, model: model, year: year?.id,
-                                     generation: generation?.id, modification: modification?.id, fuel: fuel)
+                                     generation: generation?.id, modification: modification?.id, fuel: fuel,
+                                     vin: vin, color: color)
                 dismiss()
             } catch {
                 self.error = app.describe(error)
             }
+        }
+    }
+}
+
+extension CarAddView {
+    /// Fills the form from the tech passport. Every pick the catalog cannot settle on its own stays empty, and the
+    /// driver checks the form before saving.
+    fileprivate func apply(_ scan: PassportScan) async {
+        let w = Words(lang: app.lang)
+        if let value = scan.plate { plate = PlateInput.formatted(value) }
+        if let value = scan.vin { vin = value }
+        if let value = scan.color { color = value }
+        if let value = scan.fuel { fuel = value }
+        error = ""
+        scanNote = ""
+        matching = true
+        defer { matching = false }
+        do {
+            let picks = try await PassportMatch.picks(for: scan)
+            // No brand found: whatever the driver already picked stays.
+            if picks.brand != nil {
+                brand = picks.brand
+                model = picks.model
+                year = picks.year
+                generation = picks.generation
+                modification = picks.modification
+                skipped = []
+                if picks.noGeneration { skipped.insert(.generation) }
+                if picks.noModification { skipped.insert(.modification) }
+            }
+        } catch {
+            self.error = app.describe(error)
+        }
+        var missing = PickStep.allCases.filter { shows($0) && value($0) == nil }.map { $0 == .fuel && scan.petrol ? w.petrolGrade : title($0) }
+        if !PlateInput.valid(PlateInput.normalize(plate)) { missing.insert(app.text(.plate), at: 0) }
+        scanNote = missing.isEmpty ? w.passportDone : w.passportCheck + " " + missing.joined(separator: ", ")
+    }
+}
+
+/// A plain optional text field of the car form (VIN, colour).
+private struct CarTextField: View {
+    let title: String
+    @Binding var text: String
+    let capitals: Bool
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.s6) {
+            Text(title).textBadge().foregroundStyle(Theme.muted)
+            TextField("", text: $text, prompt: Text(Words(lang: app.lang).optional).foregroundStyle(Theme.placeholder))
+                .textInputAutocapitalization(capitals ? .characters : .sentences)
+                .autocorrectionDisabled()
+                .fieldStyle()
+                .onChange(of: text) { _, value in
+                    guard capitals else { return }
+                    // A VIN: 17 Latin letters and digits, upper-case.
+                    let next = String(value.uppercased().filter { $0.isASCII && ($0.isLetter || $0.isNumber) }.prefix(17))
+                    if next != value { text = next }
+                }
         }
     }
 }
@@ -397,7 +472,7 @@ private enum PickStep: String, Identifiable, CaseIterable {
     var id: String { rawValue }
 }
 
-/// Plate and fuel of a saved car. A fleet car keeps the plate the company gave it.
+/// Plate, fuel, VIN and colour of a saved car. A fleet car keeps the plate the company gave it.
 private struct CarEditSheet: View {
     let car: Car
     @Environment(AppModel.self) private var app
@@ -405,6 +480,8 @@ private struct CarEditSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var plate = ""
     @State private var fuel: FuelType?
+    @State private var vin = ""
+    @State private var color = ""
     @State private var busy = false
     @State private var error = ""
 
@@ -437,6 +514,8 @@ private struct CarEditSheet: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .fieldStyle()
                 }
+                CarTextField(title: w.vin, text: $vin, capitals: true)
+                CarTextField(title: w.carColor, text: $color, capitals: false)
                 if !error.isEmpty { Note(text: error, bad: true) }
                 PrimaryButton(title: app.text(.save), loading: busy, action: save)
                 TextButton(title: app.text(.cancel)) { dismiss() }
@@ -448,6 +527,8 @@ private struct CarEditSheet: View {
         .onAppear {
             plate = car.plate
             fuel = car.fuel
+            vin = car.vin
+            color = car.color
         }
     }
 
@@ -461,7 +542,7 @@ private struct CarEditSheet: View {
         Task {
             defer { busy = false }
             do {
-                try await app.editCar(car.id, plate: car.companyCar == nil ? value : car.plate, fuel: fuel)
+                try await app.editCar(car.id, plate: car.companyCar == nil ? value : car.plate, fuel: fuel, vin: vin, color: color)
                 dismiss()
             } catch {
                 self.error = app.describe(error)

@@ -228,6 +228,9 @@ struct Car: Identifiable, Equatable {
     /// geoapi.ge left some variants of the year unnamed, so the list may miss the car's type.
     let bodyIncomplete: Bool
     let fuel: FuelType?
+    /// From the tech passport (E, R); empty when not given.
+    let vin: String
+    let color: String
     /// Set while the car belongs to a company fleet (`mycars` → `company`, `company_car`).
     let companyCar: CompanyCar?
 
@@ -251,6 +254,8 @@ struct Car: Identifiable, Equatable {
         // An older server has no body status: there the model's type is still the fallback.
         carType = json.string("car_type") ?? (json["body_status"] == nil ? json["model"]?.string("type") : nil) ?? ""
         fuel = json.string("fuel_type").flatMap(FuelType.init)
+        vin = json.string("vin") ?? ""
+        color = json.string("color") ?? ""
         companyCar = CompanyCar(json["company_car"], company: json.string("company"))
     }
 }

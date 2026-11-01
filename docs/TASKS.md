@@ -81,3 +81,9 @@ Phase 2 done on `phase-2-design`. `xcodebuild` Debug iOS Simulator succeeded. Li
 
 ## 2026-10-28 — Push language (backend: OneSignal removed)
 - [x] `device/apns` also sends the app language; changing the language in the profile uploads the token again, so pushes arrive in the language the app shows.
+
+## 2026-11-01 — Add a car by scanning the tech passport
+- [x] Add car: "Scan the tech passport" button. Camera or a photo from the library; Apple Vision reads text and the QR on the phone, the photo is never sent or kept, the owner's fields are not read.
+- [x] Fills plate (A / QR), brand (D.1), model (D.3), year (B, front side), fuel (P.3; petrol leaves the grade to the driver), VIN (E), colour (R). Generation and modification only when the catalog leaves one (engine size P.1 and trim words narrow the modifications); body type rules unchanged.
+- [x] VIN and colour fields on the add and edit forms (optional); sent as `vin`, `color` (autopass backend, same date).
+- [ ] Not built here (no Xcode on Linux): check the macOS CI build, then try a real tech passport on a device (back, then front for the year).
