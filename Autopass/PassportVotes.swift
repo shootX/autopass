@@ -9,6 +9,8 @@ struct PassportVotes {
 
     private var counts: [Field: [String: Int]] = [:]
     private var petrol = 0
+    /// Lines read so far (newest kept), so the catalog can still find the make in the text when no field label was read.
+    private var text: [String] = []
 
     var isEmpty: Bool { counts.values.allSatisfy(\.isEmpty) }
 
@@ -28,6 +30,8 @@ struct PassportVotes {
         vote(.fuel, scan.fuel?.rawValue, weight: weight)
         vote(.color, scan.color, weight: weight)
         if scan.petrol { petrol += weight }
+        for line in scan.text where !text.contains(line) { text.append(line) }
+        if text.count > 120 { text.removeFirst(text.count - 120) }
     }
 
     /// The most read value of a field.
@@ -61,6 +65,7 @@ struct PassportVotes {
         scan.fuel = top(.fuel).flatMap(FuelType.init)
         scan.petrol = petrol > 0
         scan.color = top(.color)
+        scan.text = text
         return scan
     }
 }
