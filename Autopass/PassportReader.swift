@@ -99,8 +99,8 @@ enum PassportParser {
         scan.text = qr + upper
         scan.plate = (qr + upper).lazy.compactMap(plate).first
         scan.vin = upper.lazy.compactMap(vin).first
-        scan.make = upper.lazy.compactMap { value(after: #"D\s?\.?\s?1"#, in: $0) }.first.map(clean)
-        scan.model = upper.lazy.compactMap { value(after: #"D\s?\.?\s?3"#, in: $0) }.first.map(clean)
+        scan.make = upper.lazy.compactMap { value(after: #"D\s?\.?\s?1"#, in: $0) }.first.flatMap(clean)
+        scan.model = upper.lazy.compactMap { value(after: #"D\s?\.?\s?3"#, in: $0) }.first.flatMap(clean)
         scan.engineCC = upper.lazy.compactMap { value(after: #"P\s?\.?\s?1"#, in: $0) }.first
             .flatMap { first(#"^\d{3,5}"#, in: $0) }.flatMap { Int($0) }
         scan.year = year(upper)
@@ -147,7 +147,7 @@ enum PassportParser {
         let has = { (words: String) in text.range(of: #"\b(\#(words))\b"#, options: .regularExpression) != nil }
         let petrol = has("GASOLINE|PETROL|BENZINE")
         if has("HYBRID") || (petrol && has("ELECTRIC")) { return (nil, false) }
-        if petrol { return (has("GAS|CNG|LPG|METHANE|PROPANE") ? .gasPetrol : nil, true) }
+        if petrol { return (has("GAS|CNG|LPG|METHANE|PROPANE") ? FuelType.gasPetrol : nil, true) }
         if has("DIESEL") { return (.diesel, false) }
         if has("ELECTRIC|ELECTRICITY") { return (.electric, false) }
         if has("CNG|METHANE") { return (.cng, false) }
@@ -160,7 +160,7 @@ enum PassportParser {
 
     private static func color(_ text: String) -> String? {
         guard let raw = first(#"\b((DARK|LIGHT)\s+)?(\#(colors))\b"#, in: text) else { return nil }
-        return raw.split(separator: " ").map { $0.prefix(1) + $0.dropFirst().lowercased() }.joined(separator: " ")
+        return raw.split(separator: " ").map { String($0.prefix(1)) + $0.dropFirst().lowercased() }.joined(separator: " ")
     }
 
     /// The text after a field label at the start of a word ("D.1 SUBARU" → "SUBARU").
@@ -174,7 +174,7 @@ enum PassportParser {
 
     /// A make or model as printed, without the Georgian half or OCR noise ("CROSSTREK SPORT").
     private static func clean(_ raw: String) -> String? {
-        let latin = raw.split(whereSeparator: { $0 == "\\" || $0 == "/" }).last.map(String.init) ?? raw
+        let latin = raw.split(whereSeparator: { $0 == "\\" || $0 == "/" }).last.map { String($0) } ?? raw
         let kept = latin.filter { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == " " || $0 == "-") }
         let out = kept.split(separator: " ").joined(separator: " ")
         return out.count >= 2 ? out : nil

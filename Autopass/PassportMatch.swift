@@ -52,7 +52,7 @@ enum PassportMatch {
             left = left.filter { row in engineCC(row).map { abs($0 - cc) <= 50 } ?? false }
         }
         if left.count > 1, let printed = scan.model {
-            let trim = printed.uppercased().split(separator: " ").map(String.init)
+            let trim = printed.uppercased().split(separator: " ").map { String($0) }
                 .filter { !key(model.name).contains(key($0)) }
             if !trim.isEmpty {
                 let named = left.filter { row in trim.allSatisfy { key(row.name).contains(key($0)) } }
