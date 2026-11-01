@@ -59,7 +59,7 @@ enum Net {
     private static let lock = NSLock()
     private static var replies: [String: [Reply]] = [:]
     private static var log: [URLRequest] = []
-    private static let base = "https://wash.socialsave.cc/api/"
+    private static let base = "https://autopass.ge/api/"
 
     private static let installed: Void = {
         let original = class_getClassMethod(URLSessionConfiguration.self, NSSelectorFromString("defaultSessionConfiguration"))!
@@ -443,8 +443,8 @@ final class ModelsTests: XCTestCase {
         XCTAssertNil(shopPhoto("  "))
         XCTAssertNil(shopPhoto("NULL"))
         XCTAssertEqual(shopPhoto("//cdn.ge/a.png")?.absoluteString, "https://cdn.ge/a.png")
-        XCTAssertEqual(shopPhoto("/img/a.png")?.absoluteString, "https://wash.socialsave.cc/img/a.png")
-        XCTAssertEqual(shopPhoto("img/a.png")?.absoluteString, "https://wash.socialsave.cc/img/a.png")
+        XCTAssertEqual(shopPhoto("/img/a.png")?.absoluteString, "https://autopass.ge/img/a.png")
+        XCTAssertEqual(shopPhoto("img/a.png")?.absoluteString, "https://autopass.ge/img/a.png")
         XCTAssertEqual(shopPhoto("https://x.ge/a.png")?.absoluteString, "https://x.ge/a.png")
     }
 
@@ -774,7 +774,7 @@ final class APIClientTests: XCTestCase {
 
     private func cookie(_ name: String, _ value: String) throws -> HTTPCookie {
         try XCTUnwrap(HTTPCookie(properties: [
-            .name: name, .value: value, .domain: "wash.socialsave.cc", .path: "/",
+            .name: name, .value: value, .domain: "autopass.ge", .path: "/",
         ]))
     }
 }
@@ -1054,7 +1054,7 @@ final class DataStoreTests: XCTestCase {
         let voucher = try XCTUnwrap(app.vouchers.first)
         XCTAssertEqual(voucher.badge, "-15%")
         XCTAssertEqual(voucher.category, "Food")
-        XCTAssertEqual(voucher.photo?.absoluteString, "https://wash.socialsave.cc/a.png")
+        XCTAssertEqual(voucher.photo?.absoluteString, "https://autopass.ge/a.png")
         XCTAssertEqual(voucher.owned, 2)
         XCTAssertEqual(voucher.left, 0)
         XCTAssertEqual(voucher.ends, "2030-01-01")

@@ -2,7 +2,7 @@ import Foundation
 
 /// The one place that knows the backend address.
 /// Debug builds can point at another server with the `AUTOPASS_SERVER` environment variable
-/// (Edit Scheme › Run › Arguments), for example `https://staging.socialsave.cc`.
+/// (Edit Scheme › Run › Arguments), for example `https://staging.autopass.ge`.
 enum Server {
     static let base: URL = {
         #if DEBUG
@@ -12,7 +12,7 @@ enum Server {
             return url
         }
         #endif
-        return URL(string: "https://wash.socialsave.cc")!
+        return URL(string: "https://autopass.ge")!
     }()
 
     static var origin: String { base.absoluteString }
