@@ -107,3 +107,8 @@ Phase 2 done on `phase-2-design`. `xcodebuild` Debug iOS Simulator succeeded. Li
 - [x] Step 2 of 2: VIN line (field E) in a narrow strip; the scanner highlights text, the found VIN shows with its check-digit state; tap it or press "Use", or "Without the VIN".
 - [x] Review card: plate, make, model, VIN (editable, catalog match). Then the form opens the year list by itself. No front-side scan, no photo picker.
 - [ ] Not built here (no Xcode on Linux): macOS CI build, then a device test with a real card.
+
+## 2026-11-02 — Tech passport review card came up empty (owner's device test)
+- [x] Cause: the review sheet was driven by a Bool, so it could show the values from before the scan. It now gets the scan as its item, and the fields start from it.
+- [x] The plate is typed by the driver (owner's rule); the scan fills make, model and VIN.
+- [ ] Device test again.
