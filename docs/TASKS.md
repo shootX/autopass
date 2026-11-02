@@ -100,3 +100,10 @@ Phase 2 done on `phase-2-design`. `xcodebuild` Debug iOS Simulator succeeded. Li
 - [x] Camera walks through named steps: "Step 1 of 2 — back of the tech passport" (why: QR gives plate, make, model; text gives VIN), then "Step 2 of 2 — turn it over: front side" (only the year, field B; personal data not read; can be skipped). Green check between the steps.
 - [x] Make: the system QR reader (AVCaptureMetadataOutput) runs next to Vision; the QR's make and model win over printed text in the review card; with no make read, the catalog make is searched in all the card's text; "Pick the make from the list" when unsure. Label OCR variants (D.l, D,1) accepted.
 - [ ] Device test with a real card.
+
+## 2026-11-02 — Tech passport scan rebuilt to the standard flow (owner's choice: QR + VIN with Apple's scanner)
+- [x] Replaced the custom camera, frame voting and whole-card text reading with Apple's system scanner (`DataScannerViewController`, the one in Camera and Notes).
+- [x] Step 1 of 2: QR code in a square frame → plate, make and model. A QR that is not the tech passport's says so.
+- [x] Step 2 of 2: VIN line (field E) in a narrow strip; the scanner highlights text, the found VIN shows with its check-digit state; tap it or press "Use", or "Without the VIN".
+- [x] Review card: plate, make, model, VIN (editable, catalog match). Then the form opens the year list by itself. No front-side scan, no photo picker.
+- [ ] Not built here (no Xcode on Linux): macOS CI build, then a device test with a real card.

@@ -3,25 +3,23 @@ import SwiftUI
 extension Words {
     var checkScan: String { pick("გადაამოწმე ამოკითხული", "Check what was read", "Проверьте прочитанное") }
     var checkScanHint: String {
-        pick("ყველა ველი შეგიძლია გაასწორო. შენახვამდე ფორმას კიდევ ნახავ.", "You can fix any field. You'll see the form again before saving.",
-             "Любое поле можно исправить. Перед сохранением вы ещё увидите форму.")
+        pick("ყველა ველი შეგიძლია გაასწორო. შემდეგ წელს სიიდან აირჩევ.", "You can fix any field. Next you pick the year from the list.",
+             "Любое поле можно исправить. Затем выберите год из списка.")
     }
     var inCatalog: String { pick("კატალოგში", "In the catalog", "В каталоге") }
     var notInCatalog: String { pick("კატალოგში ვერ ვიპოვე, ფორმაში აირჩევ", "Not found in the catalog, pick it in the form", "Не найдено в каталоге, выберите в форме") }
     var vinChecked: String { pick("VIN შემოწმებულია", "VIN checked", "VIN проверен") }
     var vinCompare: String { pick("შეადარე ბარათს", "Compare with the card", "Сверьте с карточкой") }
     var vinLength: String { pick("VIN 17 სიმბოლოა", "A VIN has 17 characters", "VIN — 17 символов") }
-    var scanFront: String { pick("წინა მხარის სკანირება (წელი)", "Scan the front (year)", "Сканировать лицевую сторону (год)") }
     var scanAgain: String { pick("თავიდან სკანირება", "Scan again", "Сканировать заново") }
     var continueTitle: String { pick("გაგრძელება", "Continue", "Продолжить") }
     var make: String { pick("მარკა", "Make", "Марка") }
 }
 
-/// The summary card after a scan: every field is a text field, the catalog match shows under the make and model,
-/// and the VIN says whether its check digit passed.
+/// The summary card after a scan: plate, make, model and VIN are text fields, the catalog match shows under the make
+/// and model, and the VIN says whether its check digit passed. The year is picked from the catalog list afterwards.
 struct PassportReviewView: View {
     let scan: PassportScan
-    let onFront: () -> Void
     let onRescan: () -> Void
     let onDone: (PassportScan) -> Void
     @Environment(AppModel.self) private var app
@@ -29,9 +27,7 @@ struct PassportReviewView: View {
     @State private var plate = ""
     @State private var make = ""
     @State private var model = ""
-    @State private var year = ""
     @State private var vin = ""
-    @State private var color = ""
     @State private var match = ""
     @State private var matched = false
     @State private var brandFound = false
@@ -63,17 +59,12 @@ struct PassportReviewView: View {
                     if !brandFound {
                         TextButton(title: w.pickBrand) { openBrands() }
                     }
-                    field(app.text(.year), text: $year, caps: false, keyboard: .numberPad)
                     field(w.vin, text: $vin, caps: true, keyboard: .asciiCapable)
                     if !vin.isEmpty { vinState }
-                    field(w.carColor, text: $color, caps: false)
                 }
                 .padding(Theme.Space.s14)
                 .background(RoundedRectangle(cornerRadius: 18).fill(Theme.surface))
                 PrimaryButton(title: w.continueTitle, action: done)
-                if year.isEmpty {
-                    GhostButton(title: w.scanFront) { dismiss(); onFront() }
-                }
                 TextButton(title: w.scanAgain) { dismiss(); onRescan() }
                     .frame(maxWidth: .infinity)
             }
@@ -97,10 +88,6 @@ struct PassportReviewView: View {
             let next = String(value.uppercased().filter { $0.isASCII && ($0.isLetter || $0.isNumber) }.prefix(17))
             if next != value { vin = next }
         }
-        .onChange(of: year) { _, value in
-            let next = String(value.filter(\.isNumber).prefix(4))
-            if next != value { year = next }
-        }
     }
 
     private var vinState: some View {
@@ -122,19 +109,12 @@ struct PassportReviewView: View {
         }
     }
 
-    /// Make and model as printed, else the QR's text split by the catalog brand.
+    /// The QR's "SUBARU CROSSTREK SPORT" goes in the make field first; the catalog splits it into make and model.
     private func fill() {
         plate = scan.plate.map(PlateInput.formatted) ?? ""
-        make = scan.make ?? ""
+        make = scan.make ?? scan.makeModel ?? ""
         model = scan.model ?? ""
-        year = scan.year.map(String.init) ?? ""
         vin = scan.vin ?? ""
-        color = scan.color ?? ""
-        // The QR is exact: its "SUBARU CROSSTREK SPORT" wins over the printed text and is split by the catalog.
-        if let both = scan.makeModel {
-            make = both
-            model = ""
-        }
     }
 
     private func findInCatalog() async {
@@ -145,7 +125,7 @@ struct PassportReviewView: View {
         probe.make = make.isEmpty ? nil : make
         probe.model = model.isEmpty ? nil : model
         if model.isEmpty, !make.isEmpty { probe.makeModel = make }
-        // No make read at all: look for a catalog make anywhere in the card's text.
+        // No make at all: look for a catalog make anywhere in the QR text.
         probe.text = make.isEmpty ? scan.text : []
         guard let pair = try? await PassportMatch.brandModel(for: probe), !Task.isCancelled else { return }
         let (brand, found) = pair
@@ -184,9 +164,7 @@ struct PassportReviewView: View {
         out.make = make.isEmpty ? nil : make
         out.model = model.isEmpty ? nil : model
         out.makeModel = nil
-        out.year = Int(year)
         out.vin = vin.isEmpty ? nil : vin
-        out.color = color.trimmingCharacters(in: .whitespaces).isEmpty ? nil : color.trimmingCharacters(in: .whitespaces)
         dismiss()
         onDone(out)
     }

@@ -154,11 +154,12 @@ struct CarAddView: View {
     /// Scan or type: chosen first, the form follows.
     @State private var mode = AddMode.choose
     @State private var camera = false
-    @State private var cameraFront = false
     @State private var scanned = PassportScan()
     @State private var reviewing = false
     @State private var afterCamera = false
-    @State private var afterReview = AfterReview.none
+    /// What the review card handed back, applied once the card has gone.
+    @State private var reviewed: PassportScan?
+    @State private var rescan = false
 
     var body: some View {
         Screen {
@@ -171,7 +172,7 @@ struct CarAddView: View {
                     .foregroundStyle(Theme.ink2)
             }
             if mode == .choose {
-                AddModeCards(onScan: { openCamera(front: false) }, onManual: { mode = .manual })
+                AddModeCards(onScan: openCamera, onManual: { mode = .manual })
             } else {
                 form
             }
@@ -183,19 +184,13 @@ struct CarAddView: View {
             if next != value { plate = next }
         }
         .fullScreenCover(isPresented: $camera, onDismiss: { if afterCamera { afterCamera = false; reviewing = true } }) {
-            PassportCameraScreen(front: cameraFront) { scan in
-                scanned = cameraFront ? scanned.merged(with: scan) : scan
+            PassportScannerScreen { scan in
+                scanned = scan
                 afterCamera = true
             }
         }
         .sheet(isPresented: $reviewing, onDismiss: reviewClosed) {
-            PassportReviewView(scan: scanned,
-                               onFront: { afterReview = .front },
-                               onRescan: { afterReview = .rescan },
-                               onDone: { scan in
-                                   mode = .scan
-                                   Task { await apply(scan) }
-                               })
+            PassportReviewView(scan: scanned, onRescan: { rescan = true }, onDone: { scan in reviewed = scan })
         }
         .sheet(item: $step, onDismiss: openPending) { current in
             CatalogSheet(
@@ -215,7 +210,7 @@ struct CarAddView: View {
     @ViewBuilder private var form: some View {
             if matching { ProgressView().frame(maxWidth: .infinity) }
             if !scanNote.isEmpty { Note(text: scanNote) }
-            TextButton(title: mode == .scan ? Words(lang: app.lang).scanAgain : Words(lang: app.lang).scanPassport) { openCamera(front: false) }
+            TextButton(title: mode == .scan ? Words(lang: app.lang).scanAgain : Words(lang: app.lang).scanPassport) { openCamera() }
                 .disabled(matching)
             PlateField(text: $plate, label: app.text(.plate))
                 .padding(.vertical, Theme.Space.s8)
@@ -242,19 +237,19 @@ struct CarAddView: View {
                 .padding(.top, Theme.Space.s8)
     }
 
-    private func openCamera(front: Bool) {
-        cameraFront = front
+    private func openCamera() {
         camera = true
     }
 
-    /// The review card asked for the front side or a new scan; the camera opens once the card has gone.
+    /// Once the review card has gone: fill the form (and open the year list), or open the scanner again.
     private func reviewClosed() {
-        let next = afterReview
-        afterReview = .none
-        switch next {
-        case .front: openCamera(front: true)
-        case .rescan: openCamera(front: false)
-        case .none: break
+        if let scan = reviewed {
+            reviewed = nil
+            mode = .scan
+            Task { await apply(scan) }
+        } else if rescan {
+            rescan = false
+            openCamera()
         }
     }
 
@@ -451,37 +446,32 @@ struct CarAddView: View {
 }
 
 extension CarAddView {
-    /// Fills the form from the tech passport. Every pick the catalog cannot settle on its own stays empty, and the
-    /// driver checks the form before saving.
+    /// Fills the form from the tech passport: plate and VIN, and the catalog make and model when the catalog has a
+    /// clear match. The year and the rest are picked from the lists; the year list opens by itself.
     fileprivate func apply(_ scan: PassportScan) async {
         let w = Words(lang: app.lang)
         if let value = scan.plate { plate = PlateInput.formatted(value) }
         if let value = scan.vin { vin = value }
-        if let value = scan.color { color = value }
-        if let value = scan.fuel { fuel = value }
         error = ""
         scanNote = ""
         matching = true
-        defer { matching = false }
         do {
-            let picks = try await PassportMatch.picks(for: scan)
-            // No brand found: whatever the driver already picked stays.
-            if picks.brand != nil {
-                brand = picks.brand
-                model = picks.model
-                year = picks.year
-                generation = picks.generation
-                modification = picks.modification
-                skipped = []
-                if picks.noGeneration { skipped.insert(.generation) }
-                if picks.noModification { skipped.insert(.modification) }
+            let (foundBrand, foundModel) = try await PassportMatch.brandModel(for: scan)
+            // No make found: whatever the driver already picked stays.
+            if let foundBrand {
+                brand = foundBrand
+                model = foundModel
+                year = nil
+                clearTrim()
             }
         } catch {
             self.error = app.describe(error)
         }
-        var missing = PickStep.allCases.filter { shows($0) && value($0) == nil }.map { $0 == .fuel && scan.petrol ? w.petrolGrade : title($0) }
+        matching = false
+        var missing = PickStep.allCases.filter { shows($0) && value($0) == nil }.map { title($0) }
         if !PlateInput.valid(PlateInput.normalize(plate)) { missing.insert(app.text(.plate), at: 0) }
         scanNote = missing.isEmpty ? w.passportDone : w.passportCheck + " " + missing.joined(separator: ", ")
+        if model != nil, year == nil { open(.year) }
     }
 }
 
@@ -511,10 +501,6 @@ private struct CarTextField: View {
 
 private enum AddMode {
     case choose, scan, manual
-}
-
-private enum AfterReview {
-    case none, front, rescan
 }
 
 private enum PickStep: String, Identifiable, CaseIterable {
