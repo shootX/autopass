@@ -18,9 +18,9 @@ extension Words {
     func stepOf(_ step: Int, _ total: Int) -> String { pick("ნაბიჯი \(step) / \(total)", "Step \(step) of \(total)", "Шаг \(step) из \(total)") }
     var qrTitle: String { pick("QR კოდი ტექპასპორტის უკანა მხარეზე", "The QR code on the back of the tech passport", "QR-код на обороте техпаспорта") }
     var qrWhy: String {
-        pick("QR კოდი ჩარჩოში მოათავსე. აქედან ვიღებთ ნომერს, მარკას და მოდელს.",
-             "Fit the QR code in the frame. It gives the plate, make and model.",
-             "Поместите QR-код в рамку. Из него берём номер, марку и модель.")
+        pick("QR კოდი ჩარჩოში მოათავსე. აქედან ვიღებთ მარკას და მოდელს.",
+             "Fit the QR code in the frame. It gives the make and model.",
+             "Поместите QR-код в рамку. Из него берём марку и модель.")
     }
     var vinTitle: String { pick("VIN კოდი (ველი E)", "The VIN (field E)", "VIN (поле E)") }
     var vinWhy: String {
@@ -167,9 +167,9 @@ struct PassportScannerScreen: View {
 
     @ViewBuilder private var panel: some View {
         VStack(spacing: Theme.Space.s10) {
-            if step == .vin, let plate = scan.plate {
+            if step == .vin, let makeModel = scan.makeModel {
                 // What the QR gave, so the driver sees step 1 worked.
-                Label([PlateInput.formatted(plate), scan.makeModel].compactMap { $0 }.joined(separator: " · "), systemImage: "checkmark.circle.fill")
+                Label(makeModel, systemImage: "checkmark.circle.fill")
                     .appFont(.footnote, weight: .semibold)
                     .foregroundStyle(Theme.success)
                     .padding(.horizontal, 12)

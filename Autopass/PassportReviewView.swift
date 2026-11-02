@@ -3,8 +3,9 @@ import SwiftUI
 extension Words {
     var checkScan: String { pick("გადაამოწმე ამოკითხული", "Check what was read", "Проверьте прочитанное") }
     var checkScanHint: String {
-        pick("ყველა ველი შეგიძლია გაასწორო. შემდეგ წელს სიიდან აირჩევ.", "You can fix any field. Next you pick the year from the list.",
-             "Любое поле можно исправить. Затем выберите год из списка.")
+        pick("ჩაწერე ავტომობილის ნომერი. დანარჩენი ტექპასპორტიდან შევავსე, საჭიროებისას გაასწორე. შემდეგ წელს სიიდან აირჩევ.",
+             "Type the car's plate. The rest is filled in from the tech passport; fix it if needed. Next you pick the year from the list.",
+             "Введите номер машины. Остальное заполнено из техпаспорта, при необходимости исправьте. Затем выберите год из списка.")
     }
     var inCatalog: String { pick("კატალოგში", "In the catalog", "В каталоге") }
     var notInCatalog: String { pick("კატალოგში ვერ ვიპოვე, ფორმაში აირჩევ", "Not found in the catalog, pick it in the form", "Не найдено в каталоге, выберите в форме") }
@@ -35,6 +36,17 @@ struct PassportReviewView: View {
     @State private var brands: [CatalogRow] = []
     @State private var brandsLoading = false
     @State private var brandsError = ""
+
+    /// The fields start from the scan itself, so they are filled on the very first frame. The plate is typed by
+    /// the driver (owner's rule, 2026-11-02); the QR's plate only proves it was a tech passport.
+    init(scan: PassportScan, onRescan: @escaping () -> Void, onDone: @escaping (PassportScan) -> Void) {
+        self.scan = scan
+        self.onRescan = onRescan
+        self.onDone = onDone
+        _make = State(initialValue: scan.make ?? scan.makeModel ?? "")
+        _model = State(initialValue: scan.model ?? "")
+        _vin = State(initialValue: scan.vin ?? "")
+    }
 
     private var w: Words { Words(lang: app.lang) }
 
@@ -71,7 +83,6 @@ struct PassportReviewView: View {
             .padding(Theme.Space.s22)
         }
         .background(Theme.background)
-        .onAppear(perform: fill)
         .sheet(isPresented: $pickingBrand) {
             CatalogSheet(title: w.make, rows: brands, loading: brandsLoading, error: brandsError,
                          search: app.text(.search), empty: app.text(.empty), close: app.text(.cancel)) { row in
@@ -107,14 +118,6 @@ struct PassportReviewView: View {
                 .keyboardType(keyboard)
                 .fieldStyle()
         }
-    }
-
-    /// The QR's "SUBARU CROSSTREK SPORT" goes in the make field first; the catalog splits it into make and model.
-    private func fill() {
-        plate = scan.plate.map(PlateInput.formatted) ?? ""
-        make = scan.make ?? scan.makeModel ?? ""
-        model = scan.model ?? ""
-        vin = scan.vin ?? ""
     }
 
     private func findInCatalog() async {

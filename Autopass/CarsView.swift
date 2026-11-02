@@ -154,9 +154,9 @@ struct CarAddView: View {
     /// Scan or type: chosen first, the form follows.
     @State private var mode = AddMode.choose
     @State private var camera = false
-    @State private var scanned = PassportScan()
-    @State private var reviewing = false
-    @State private var afterCamera = false
+    /// What the scanner read, shown on the review card once the scanner has closed.
+    @State private var caught: PassportScan?
+    @State private var review: ScanReview?
     /// What the review card handed back, applied once the card has gone.
     @State private var reviewed: PassportScan?
     @State private var rescan = false
@@ -183,14 +183,12 @@ struct CarAddView: View {
             let next = PlateInput.formatted(PlateInput.normalize(value))
             if next != value { plate = next }
         }
-        .fullScreenCover(isPresented: $camera, onDismiss: { if afterCamera { afterCamera = false; reviewing = true } }) {
-            PassportScannerScreen { scan in
-                scanned = scan
-                afterCamera = true
-            }
+        .fullScreenCover(isPresented: $camera, onDismiss: showReview) {
+            PassportScannerScreen { scan in caught = scan }
         }
-        .sheet(isPresented: $reviewing, onDismiss: reviewClosed) {
-            PassportReviewView(scan: scanned, onRescan: { rescan = true }, onDone: { scan in reviewed = scan })
+        // The scan travels in the item itself: a sheet driven by a Bool can show the values from before the scan.
+        .sheet(item: $review, onDismiss: reviewClosed) { item in
+            PassportReviewView(scan: item.scan, onRescan: { rescan = true }, onDone: { scan in reviewed = scan })
         }
         .sheet(item: $step, onDismiss: openPending) { current in
             CatalogSheet(
@@ -239,6 +237,12 @@ struct CarAddView: View {
 
     private func openCamera() {
         camera = true
+    }
+
+    private func showReview() {
+        guard let scan = caught else { return }
+        caught = nil
+        review = ScanReview(scan: scan)
     }
 
     /// Once the review card has gone: fill the form (and open the year list), or open the scanner again.
@@ -497,6 +501,12 @@ private struct CarTextField: View {
                 }
         }
     }
+}
+
+/// One scan on its way to the review card.
+private struct ScanReview: Identifiable {
+    let id = UUID()
+    let scan: PassportScan
 }
 
 private enum AddMode {
