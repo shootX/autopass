@@ -149,7 +149,7 @@
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = autopass;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
-				INFOPLIST_KEY_NSCameraUsageDescription = "კამერა საჭიროა პაკეტის QR-ის და ტექპასპორტის წასაკითხად. ფოტო ტელეფონზე იკითხება და არსად იგზავნება.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "კამერა საჭიროა პაკეტის QR-ის და ტექპასპორტის წასაკითხად. კითხვა ტელეფონზე ხდება, არაფერი ინახება და არსად იგზავნება.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
@@ -180,7 +180,7 @@
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = autopass;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
-				INFOPLIST_KEY_NSCameraUsageDescription = "კამერა საჭიროა პაკეტის QR-ის და ტექპასპორტის წასაკითხად. ფოტო ტელეფონზე იკითხება და არსად იგზავნება.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "კამერა საჭიროა პაკეტის QR-ის და ტექპასპორტის წასაკითხად. კითხვა ტელეფონზე ხდება, არაფერი ინახება და არსად იგზავნება.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;

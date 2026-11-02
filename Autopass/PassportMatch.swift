@@ -1,48 +1,9 @@
 import Foundation
 
-/// Turns a tech passport scan into the add-car picks. Each step is taken only when the catalog leaves one clear
-/// answer; otherwise it stays empty for the driver, so a body type, generation or modification is never guessed.
-struct PassportPicks {
-    var brand: CatalogRow?
-    var model: CatalogRow?
-    var year: CatalogRow?
-    var generation: CatalogRow?
-    var modification: CatalogRow?
-    /// The catalog has no generation (or modification) for this car in that year, so the step is not asked.
-    var noGeneration = false
-    var noModification = false
-}
-
+/// Finds the catalog brand and model for a tech passport scan. A pick is made only when the catalog has a clear
+/// answer; otherwise it stays empty for the driver, so nothing is guessed.
 enum PassportMatch {
-    static func picks(for scan: PassportScan) async throws -> PassportPicks {
-        var out = PassportPicks()
-        let (brand, model) = try await brandModel(for: scan)
-        out.brand = brand
-        out.model = model
-        guard let brand, let model else { return out }
-        guard let year = scan.year,
-              let row = try await CarCatalog.years(brand: brand, model: model).first(where: { $0.id == year }) else { return out }
-        out.year = row
-        // Generations and modifications exist only in the geoapi.ge catalog.
-        guard model.source == "carapi" else { return out }
-        let generations = try await CarCatalog.generations(brand: brand, model: model, year: year)
-        if generations.isEmpty {
-            out.noGeneration = true
-            out.noModification = true
-            return out
-        }
-        guard generations.count == 1, let generation = generations.first else { return out }
-        out.generation = generation
-        let modifications = try await CarCatalog.modifications(model: model, generation: generation, year: year)
-        if modifications.isEmpty {
-            out.noModification = true
-            return out
-        }
-        out.modification = modification(modifications, scan: scan, model: model)
-        return out
-    }
-
-    /// The catalog brand and model for the printed make and model (D.1, D.3), or for the QR's "SUBARU CROSSTREK SPORT",
+    /// The catalog brand and model for the make and model typed on the review card, or for the QR's "SUBARU CROSSTREK SPORT",
     /// where the brand is the longest catalog name the text starts with and the model is what follows it.
     static func brandModel(for scan: PassportScan) async throws -> (CatalogRow?, CatalogRow?) {
         let printedMake = scan.make ?? scan.makeModel
@@ -75,29 +36,6 @@ enum PassportMatch {
     @MainActor private static func cachedBrands() async throws -> [CatalogRow] {
         if brandList.isEmpty { brandList = try await CarCatalog.brands() }
         return brandList
-    }
-
-    /// One modification left after the engine size (P.1) and the trim words printed after the model name.
-    private static func modification(_ rows: [CatalogRow], scan: PassportScan, model: CatalogRow) -> CatalogRow? {
-        if rows.count == 1 { return rows.first }
-        var left = rows
-        if let cc = scan.engineCC {
-            left = left.filter { row in engineCC(row).map { abs($0 - cc) <= 50 } ?? false }
-        }
-        if left.count > 1, let printed = scan.model {
-            let trim = printed.uppercased().split(separator: " ").map { String($0) }
-                .filter { !key(model.name).contains(key($0)) }
-            if !trim.isEmpty {
-                let named = left.filter { row in trim.allSatisfy { key(row.name).contains(key($0)) } }
-                if !named.isEmpty { left = named }
-            }
-        }
-        return left.count == 1 ? left.first : nil
-    }
-
-    private static func engineCC(_ row: CatalogRow) -> Int? {
-        guard let range = row.detail.range(of: #"\d{3,5}(?= cm³)"#, options: .regularExpression) else { return nil }
-        return Int(row.detail[range])
     }
 
     /// The printed name first: an exact match, else the longest catalog name it starts with ("CROSSTREK SPORT" →

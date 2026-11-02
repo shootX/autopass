@@ -1,8 +1,8 @@
 import Foundation
 
-/// Reading a VIN off a photo: 17 characters without I, O or Q, and the ISO 3779 check digit (position 9) that North
-/// American VINs carry. Many cars in Georgia are US imports, so a passing check digit settles an OCR doubt; a VIN
-/// without one (most European cars) is still taken, and the camera only accepts it once several frames agree.
+/// Reading a VIN off the scanner's text: 17 characters without I, O or Q, and the ISO 3779 check digit (position 9)
+/// that North American VINs carry. Many cars in Georgia are US imports, so a passing check digit settles an OCR doubt;
+/// a VIN without one (most European cars) is still offered, and the driver confirms it against the card.
 enum VinCode {
     private static let weights = [8, 7, 6, 5, 4, 3, 2, 10, 0, 9, 8, 7, 6, 5, 4, 3, 2]
     private static let letters: [Character: Int] = [

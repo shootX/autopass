@@ -69,10 +69,6 @@ App packages are washes or discount (`CatalogOffer.discount`, `WashPass.discount
 
 Push has no vendor SDK: `PushRegistration` sends the APNs token to `device/apns`, the server sends to Apple itself (no OneSignal) in the language the app uploads with the token. `aps-environment` is not in `Autopass.entitlements` (2026-11-01): the free personal team cannot create a profile that includes Push, and putting it back breaks device signing. Add it only with a paid Apple Developer team. Auto-renewal is hidden everywhere in the app (owner, 2026-10-28) and off on the server (`AUTO_RENEW_ENABLED`); bring it back only together with a real recurring charge. Points are priced by the server (`points/price`, `points/quote`); the app never computes the charged total itself. New copy lives in `MoreWords.swift`.
 
-## 2026-11-01 — Tech passport scan
+## 2026-11-02 — Tech passport scan (standard flow)
 
-Scanning is on the device only (owner's choice): `PassportReader` (Vision text + QR) → `PassportParser` (labels A, B, D.1, D.3, E, P.1, P.3, R; Vision has no Georgian, so only Latin text is used) → `PassportMatch` (catalog picks only when one answer is left). The photo stays in memory; never upload it. D.2 "type" on the card is a legal class, never a body type.
-
-## 2026-11-01 — Tech passport live scan
-
-The scan is a live camera now (`PassportCamera.swift`), not a photo; frames vote in `PassportVotes` and a field counts only when two frames agree (the QR, a library photo or a VIN with a passing check digit count double). The QR on Georgian cards is `PLATE/CERTIFICATE/MAKE MODEL`; never store or show the certificate number. Vision ROI math assumes a portrait UI and the back camera (`orientation: .right`).
+The owner rejected the custom camera and whole-card OCR (2026-11-02) and chose the standard flow: Apple's system scanner (VisionKit `DataScannerViewController`) in two steps on the back side. Step 1 reads only the QR (`PassportParser.qr`): `PLATE/CERTIFICATE/MAKE MODEL`; never store or show the certificate number. Step 2 reads only text inside a narrow strip and offers a VIN (`VinCode`: 17 chars, ISO 3779 check digit); the driver confirms it (tap or "Use") or skips it. The year is picked from the catalog list, which opens by itself; there is no front-side scan. No photo is taken; the owner's fields are never read. Don't bring back frame voting or label parsing without the owner asking.

@@ -1,56 +1,51 @@
-import PhotosUI
+import AVFoundation
 import SwiftUI
 import UIKit
+import Vision
+import VisionKit
 
 /// Copy for scanning the tech passport.
 extension Words {
     var scanPassport: String { pick("ტექპასპორტის სკანირება", "Scan the tech passport", "Сканировать техпаспорт") }
     var scanPassportHint: String {
-        pick("ორი ნაბიჯი: ჯერ უკანა მხარე (QR და VIN), მერე წინა (წელი). ფოტო არსად იგზავნება.",
-             "Two steps: the back first (QR and VIN), then the front (year). No photo is sent.",
-             "Два шага: сначала оборотная сторона (QR и VIN), потом лицевая (год). Фото никуда не отправляется.")
+        pick("ორი ნაბიჯი უკანა მხარეზე: QR კოდი, მერე VIN. ფოტო არ იღება და არსად იგზავნება.",
+             "Two steps on the back side: the QR code, then the VIN. No photo is taken or sent.",
+             "Два шага на оборотной стороне: QR-код, затем VIN. Фото не делается и никуда не отправляется.")
     }
     var recommended: String { pick("რეკომენდებული", "Recommended", "Рекомендуем") }
     var fillByHand: String { pick("ხელით შევსება", "Fill in by hand", "Заполнить вручную") }
     var fillByHandHint: String { pick("აირჩიე მარკა, მოდელი და წელი სიიდან.", "Pick the make, model and year from the list.", "Выберите марку, модель и год из списка.") }
-    var placeBack: String {
-        pick("მოათავსე ტექპასპორტის უკანა მხარე ჩარჩოში, QR კოდიანად", "Fit the back of the tech passport, with its QR code, in the frame",
-             "Поместите оборотную сторону техпаспорта с QR-кодом в рамку")
-    }
-    var placeFront: String { pick("მოათავსე ტექპასპორტის წინა მხარე ჩარჩოში", "Fit the front of the tech passport in the frame", "Поместите лицевую сторону техпаспорта в рамку") }
-    var backSide: String { pick("უკანა მხარე", "Back side", "Оборотная сторона") }
-    var frontSide: String { pick("წინა მხარე", "Front side", "Лицевая сторона") }
     func stepOf(_ step: Int, _ total: Int) -> String { pick("ნაბიჯი \(step) / \(total)", "Step \(step) of \(total)", "Шаг \(step) из \(total)") }
-    var backTitle: String { pick("ტექპასპორტის უკანა მხარე", "Back of the tech passport", "Оборотная сторона техпаспорта") }
-    var backWhy: String {
-        pick("მხარე, სადაც QR კოდი და VIN წერია. QR-იდან ვიღებთ ნომერს, მარკას და მოდელს, ტექსტიდან VIN-ს. ბარათი მთლიანად ჩარჩოში მოათავსე.",
-             "The side with the QR code and the VIN. The QR gives the plate, make and model; the text gives the VIN. Fit the whole card in the frame.",
-             "Сторона с QR-кодом и VIN. Из QR берём номер, марку и модель, из текста — VIN. Поместите карточку в рамку целиком.")
+    var qrTitle: String { pick("QR კოდი ტექპასპორტის უკანა მხარეზე", "The QR code on the back of the tech passport", "QR-код на обороте техпаспорта") }
+    var qrWhy: String {
+        pick("QR კოდი ჩარჩოში მოათავსე. აქედან ვიღებთ ნომერს, მარკას და მოდელს.",
+             "Fit the QR code in the frame. It gives the plate, make and model.",
+             "Поместите QR-код в рамку. Из него берём номер, марку и модель.")
     }
-    var frontTitle: String { pick("ახლა მოაბრუნე: წინა მხარე", "Now turn it over: front side", "Теперь переверните: лицевая сторона") }
-    var frontWhy: String {
-        pick("აქედან მხოლოდ გამოშვების წელს ვიღებთ (ველი B). პირად მონაცემებს არ ვკითხულობთ. თუ არ გინდა, გამოტოვე.",
-             "Only the year of manufacture is taken from here (field B). Personal data is not read. You can skip it.",
-             "Отсюда берём только год выпуска (поле B). Личные данные не читаем. Можно пропустить.")
+    var vinTitle: String { pick("VIN კოდი (ველი E)", "The VIN (field E)", "VIN (поле E)") }
+    var vinWhy: String {
+        pick("იმავე მხარეზე 17-სიმბოლოიანი ხაზი მოათავსე ზოლში. მონიშნულ VIN-ს შეეხე ან დააჭირე „გამოყენება“.",
+             "On the same side, fit the 17-character line in the strip. Tap the highlighted VIN or press Use.",
+             "На той же стороне поместите строку из 17 символов в полосу. Нажмите на выделенный VIN или «Использовать».")
     }
-    var holdSteady: String { pick("დაიჭირე უძრავად, ბარათი ჩარჩოს შიგნით", "Hold still, card inside the frame", "Держите неподвижно, карточка в рамке") }
-    var skipYear: String { pick("წლის გარეშე გაგრძელება", "Continue without the year", "Продолжить без года") }
-    var pickBrand: String { pick("აირჩიე მარკა სიიდან", "Pick the make from the list", "Выбрать марку из списка") }
-    var lookingForCard: String { pick("ვეძებ ტექპასპორტს…", "Looking for the tech passport…", "Ищу техпаспорт…") }
-    var processing: String { pick("მონაცემები მუშავდება…", "Reading the data…", "Обрабатываю данные…") }
+    var lookingForQR: String { pick("ვეძებ QR კოდს…", "Looking for the QR code…", "Ищу QR-код…") }
+    var lookingForVin: String { pick("ვეძებ VIN-ს…", "Looking for the VIN…", "Ищу VIN…") }
+    var notPassportCode: String {
+        pick("ეს QR ტექპასპორტის არ არის. მოათავსე ტექპასპორტის უკანა მხარის QR.",
+             "This QR code is not the tech passport's. Use the QR on the back of the tech passport.",
+             "Это не QR техпаспорта. Наведите на QR на обороте техпаспорта.")
+    }
+    var useVin: String { pick("გამოყენება", "Use", "Использовать") }
+    var skipVin: String { pick("VIN-ის გარეშე", "Without the VIN", "Без VIN") }
     var scanRead: String { pick("წაკითხულია", "Read", "Прочитано") }
-    var fromPhoto: String { pick("ფოტოდან", "From a photo", "Из фото") }
-    var continueWithFound: String { pick("გაგრძელება ნაპოვნით", "Continue with what was found", "Продолжить с найденным") }
-    var scanNothing: String {
-        pick("ტექპასპორტი ვერ წავიკითხე. გადაუღე ახლოდან, კარგ სინათლეზე, ანარეკლის გარეშე.",
-             "Couldn't read the tech passport. Take it closer, in good light, without glare.",
-             "Не удалось прочитать техпаспорт. Снимите ближе, при хорошем свете, без бликов.")
+    var scannerUnsupported: String {
+        pick("ამ მოწყობილობაზე სკანერი არ მუშაობს. შეავსე ხელით.", "The scanner doesn't work on this device. Fill it in by hand.",
+             "Сканер не работает на этом устройстве. Заполните вручную.")
     }
-    var makeAndModel: String { pick("მარკა და მოდელი", "Make and model", "Марка и модель") }
+    var pickBrand: String { pick("აირჩიე მარკა სიიდან", "Pick the make from the list", "Выбрать марку из списка") }
     var vin: String { pick("VIN კოდი", "VIN", "VIN") }
     var carColor: String { pick("ფერი", "Colour", "Цвет") }
     var optional: String { pick("არასავალდებულო", "Optional", "Необязательно") }
-    var petrolGrade: String { pick("ბენზინის მარკა", "Petrol grade", "Марка бензина") }
     var passportCheck: String {
         pick("ტექპასპორტიდან შევავსე. აირჩიე დანარჩენი:", "Filled in from the tech passport. Pick the rest:", "Заполнено из техпаспорта. Выберите остальное:")
     }
@@ -59,62 +54,68 @@ extension Words {
     }
 }
 
-/// Full-screen live camera with a card-shaped frame, in two named steps: 1) the back side (QR: plate, make, model;
-/// text: VIN), 2) the front side, only for the year. Frames vote (`PassportVotes`); each step ends with a green check.
-struct PassportCameraScreen: View {
-    /// Open straight on the front side (the review card asked only for the year).
-    let front: Bool
+/// The two scan steps, both on the back side of the card.
+enum PassportScanStep {
+    case qr, vin
+}
+
+/// Apple's system scanner (VisionKit `DataScannerViewController`, the one the Camera and Notes apps use), in two
+/// steps: 1) the QR code → plate, make and model; 2) the VIN line in a narrow strip, which the driver confirms by
+/// tapping it or pressing Use. The scanner reads live video on the phone; nothing is recorded, saved or sent.
+struct PassportScannerScreen: View {
     let onDone: (PassportScan) -> Void
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
-    @State private var votes = PassportVotes()
-    @State private var onFront = false
-    @State private var done = false
+    @State private var step = PassportScanStep.qr
+    @State private var scan = PassportScan()
+    @State private var foundVin: String?
+    @State private var wrongCode = false
+    @State private var flash = false
+    @State private var ready = false
     @State private var finished = false
-    @State private var library: PhotosPickerItem?
-    @State private var error = ""
-    @State private var seconds = 0
 
     private var w: Words { Words(lang: app.lang) }
+    private var works: Bool { DataScannerViewController.isSupported && DataScannerViewController.isAvailable }
 
     var body: some View {
         GeometryReader { geo in
-            let focus = cardRect(geo.size)
+            let hole = holeRect(geo.size)
             ZStack {
-                PassportCameraPreview(focus: focus, denied: app.text(.cameraDenied), settings: app.text(.settings)) { scan in
-                    add(scan, sure: false)
+                Color.black
+                if ready {
+                    if works {
+                        PassportDataScanner(step: step, region: hole, onItems: found, onTap: tapped)
+                            .id(step)
+                        ScanMask(hole: hole)
+                            .fill(Color.black.opacity(0.55), style: FillStyle(eoFill: true))
+                            .allowsHitTesting(false)
+                        ScanCorners(hole: hole)
+                            .stroke(flash ? Theme.success : Color.white, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                            .animation(.easeOut(duration: 0.2), value: flash)
+                            .allowsHitTesting(false)
+                    } else {
+                        unavailable
+                    }
                 }
-                CardMask(focus: focus)
-                    .fill(Color.black.opacity(0.6), style: FillStyle(eoFill: true))
-                    .allowsHitTesting(false)
-                CardCorners(focus: focus)
-                    .stroke(done ? Theme.success : Color.white, style: StrokeStyle(lineWidth: 4, lineCap: .round))
-                    .animation(.easeOut(duration: 0.2), value: done)
-                    .allowsHitTesting(false)
                 VStack(spacing: Theme.Space.s14) {
                     topBar
-                    instructions
+                    if works { instructions }
                     Spacer()
-                    panel
+                    if works { panel }
                 }
                 .padding(.top, 52)
                 .padding(.bottom, 34)
-                if done { successBadge.position(x: focus.midX, y: focus.midY) }
+                if flash { badge.position(x: hole.midX, y: hole.midY) }
             }
         }
         .ignoresSafeArea()
         .background(Color.black)
-        .onAppear { onFront = front }
         .task {
-            while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 1_000_000_000)
-                seconds += 1
+            // Ask for the camera first, so the scanner reports it as available.
+            if AVCaptureDevice.authorizationStatus(for: .video) == .notDetermined {
+                _ = await AVCaptureDevice.requestAccess(for: .video)
             }
-        }
-        .onChange(of: library) { _, item in
-            guard let item else { return }
-            library = nil
-            Task { await readPhoto(item) }
+            ready = true
         }
     }
 
@@ -129,28 +130,29 @@ struct PassportCameraScreen: View {
             }
             .accessibilityLabel(app.text(.cancel))
             Spacer()
-            Text(front ? w.frontSide : w.stepOf(onFront ? 2 : 1, 2))
-                .appFont(.headline, weight: .semibold)
-                .foregroundStyle(.white)
+            if works {
+                Text(w.stepOf(step == .qr ? 1 : 2, 2))
+                    .appFont(.headline, weight: .semibold)
+                    .foregroundStyle(.white)
+            }
             Spacer()
             Color.clear.frame(width: 44, height: 44)
         }
         .padding(.horizontal, Theme.Space.s14)
     }
 
-    /// Which side to show and why, in one glance.
     private var instructions: some View {
         HStack(alignment: .top, spacing: Theme.Space.s10) {
-            Image(systemName: onFront ? "person.text.rectangle" : "qrcode")
+            Image(systemName: step == .qr ? "qrcode" : "barcode.viewfinder")
                 .font(.system(size: 24, weight: .semibold))
                 .foregroundStyle(Theme.navy)
                 .frame(width: 44, height: 44)
                 .background(RoundedRectangle(cornerRadius: 12).fill(Color.white))
             VStack(alignment: .leading, spacing: 4) {
-                Text(onFront ? w.frontTitle : w.backTitle)
+                Text(step == .qr ? w.qrTitle : w.vinTitle)
                     .appFont(.headline, weight: .bold)
                     .foregroundStyle(.white)
-                Text(onFront ? w.frontWhy : w.backWhy)
+                Text(step == .qr ? w.qrWhy : w.vinWhy)
                     .appFont(.footnote)
                     .foregroundStyle(Color.white.opacity(0.85))
                     .fixedSize(horizontal: false, vertical: true)
@@ -158,76 +160,85 @@ struct PassportCameraScreen: View {
             Spacer(minLength: 0)
         }
         .padding(Theme.Space.s14)
-        .background(RoundedRectangle(cornerRadius: 16).fill(Color.black.opacity(0.55)))
+        .background(RoundedRectangle(cornerRadius: 16).fill(Color.black.opacity(0.6)))
         .padding(.horizontal, Theme.Space.s14)
-        .animation(.easeInOut(duration: 0.25), value: onFront)
+        .animation(.easeInOut(duration: 0.25), value: step)
     }
 
-    private var panel: some View {
+    @ViewBuilder private var panel: some View {
         VStack(spacing: Theme.Space.s10) {
-            HStack(spacing: Theme.Space.s8) {
-                if !done { ProgressView().tint(.white) }
-                Text(done ? w.scanRead : (votes.isEmpty ? w.holdSteady : w.processing))
-                    .appFont(.subheadline, weight: .semibold)
-                    .foregroundStyle(.white)
-                    .multilineTextAlignment(.center)
+            if step == .vin, let plate = scan.plate {
+                // What the QR gave, so the driver sees step 1 worked.
+                Label([PlateInput.formatted(plate), scan.makeModel].compactMap { $0 }.joined(separator: " · "), systemImage: "checkmark.circle.fill")
+                    .appFont(.footnote, weight: .semibold)
+                    .foregroundStyle(Theme.success)
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 32)
+                    .background(Capsule().fill(Color.black.opacity(0.6)))
             }
-            HStack(spacing: Theme.Space.s6) {
-                if onFront {
-                    chip(app.text(.year), votes.confirmed(.year))
-                } else {
-                    chip(app.text(.plate), votes.confirmed(.plate))
-                    chip(w.makeAndModel, votes.confirmed(.makeModel) || votes.confirmed(.make))
-                    chip("VIN", votes.confirmed(.vin))
-                }
-            }
-            if !error.isEmpty {
-                Text(error).appFont(.footnote, weight: .semibold).foregroundStyle(.white).multilineTextAlignment(.center)
-            }
-            HStack(spacing: Theme.Space.s10) {
-                PhotosPicker(selection: $library, matching: .images) {
-                    Label(w.fromPhoto, systemImage: "photo")
+            if step == .vin, let vin = foundVin {
+                vinCard(vin)
+            } else if !flash {
+                HStack(spacing: Theme.Space.s8) {
+                    ProgressView().tint(.white)
+                    Text(step == .qr ? (wrongCode ? w.notPassportCode : w.lookingForQR) : w.lookingForVin)
                         .appFont(.subheadline, weight: .semibold)
                         .foregroundStyle(.white)
-                        .padding(.horizontal, Theme.Space.s14)
-                        .frame(minHeight: 44)
-                        .background(Capsule().fill(Color.white.opacity(0.18)))
+                        .multilineTextAlignment(.center)
                 }
-                if onFront {
-                    // The year is optional: the driver can pick it in the form.
-                    pill(w.skipYear) { finish() }
-                } else if !votes.isEmpty, seconds >= 8, !done {
-                    // A card that never settles: go on with what was read and fix the rest by hand.
-                    pill(w.continueWithFound) { backFinished() }
-                }
+                .padding(.horizontal, Theme.Space.s14)
+            }
+            if step == .vin {
+                Button(w.skipVin) { complete() }
+                    .appFont(.subheadline, weight: .semibold)
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, Theme.Space.s14)
+                    .frame(minHeight: 44)
+                    .background(Capsule().fill(Color.white.opacity(0.18)))
+                    .disabled(flash)
             }
         }
         .padding(.horizontal, Theme.Space.s14)
     }
 
-    private func pill(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(title, action: action)
-            .appFont(.subheadline, weight: .semibold)
-            .foregroundStyle(Theme.navy)
-            .padding(.horizontal, Theme.Space.s14)
-            .frame(minHeight: 44)
-            .background(Capsule().fill(Color.white))
-            .disabled(done)
-    }
-
-    private func chip(_ title: String, _ ok: Bool) -> some View {
-        HStack(spacing: 4) {
-            Image(systemName: ok ? "checkmark.circle.fill" : "circle.dotted")
-            Text(title).lineLimit(1)
+    private func vinCard(_ vin: String) -> some View {
+        let checked = VinCode.checkDigitOK(vin)
+        return VStack(spacing: Theme.Space.s10) {
+            Text(vin)
+                .font(.system(size: 22, weight: .bold, design: .monospaced))
+                .foregroundStyle(Theme.ink)
+                .minimumScaleFactor(0.6)
+                .lineLimit(1)
+            Label(checked ? w.vinChecked : w.vinCompare, systemImage: checked ? "checkmark.seal.fill" : "exclamationmark.circle")
+                .appFont(.footnote, weight: .semibold)
+                .foregroundStyle(checked ? Theme.success : Theme.muted)
+            PrimaryButton(title: w.useVin) { useVin() }
         }
-        .appFont(.footnote, weight: .semibold)
-        .foregroundStyle(ok ? Theme.success : Color.white.opacity(0.8))
-        .padding(.horizontal, 10)
-        .frame(minHeight: 30)
-        .background(Capsule().fill(Color.black.opacity(0.45)))
+        .padding(Theme.Space.s14)
+        .background(RoundedRectangle(cornerRadius: 18).fill(Theme.surface))
     }
 
-    private var successBadge: some View {
+    private var unavailable: some View {
+        VStack(spacing: Theme.Space.s14) {
+            Text(DataScannerViewController.isSupported ? app.text(.cameraDenied) : w.scannerUnsupported)
+                .appFont(.headline, weight: .semibold)
+                .foregroundStyle(.white)
+                .multilineTextAlignment(.center)
+            if DataScannerViewController.isSupported {
+                Button(app.text(.settings)) {
+                    guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+                    UIApplication.shared.open(url)
+                }
+                .appFont(.headline, weight: .semibold)
+            }
+            Button(w.fillByHand) { dismiss() }
+                .appFont(.subheadline, weight: .semibold)
+                .foregroundStyle(.white)
+        }
+        .padding(Theme.Space.s22)
+    }
+
+    private var badge: some View {
         Image(systemName: "checkmark.circle.fill")
             .font(.system(size: 72, weight: .bold))
             .foregroundStyle(Color.white, Theme.success)
@@ -235,88 +246,160 @@ struct PassportCameraScreen: View {
             .accessibilityLabel(w.scanRead)
     }
 
-    /// The card's shape (85.6 × 54 mm), nearly the screen's width, a little below the instructions.
-    private func cardRect(_ size: CGSize) -> CGRect {
-        let width = size.width - 32
-        let height = width / 1.586
-        return CGRect(x: 16, y: size.height * 0.45 - height / 2, width: width, height: height)
-    }
-
-    private func add(_ scan: PassportScan, sure: Bool) {
-        guard !done, !finished else { return }
-        votes.add(scan, sure: sure)
-        if onFront {
-            if votes.frontDone { finish() }
-        } else if votes.backDone {
-            backFinished()
+    /// A square for the QR, a narrow strip for the one VIN line, a little below the instructions.
+    private func holeRect(_ size: CGSize) -> CGRect {
+        let centerY = size.height * 0.5
+        switch step {
+        case .qr:
+            let side = min(size.width - 80, 280)
+            return CGRect(x: (size.width - side) / 2, y: centerY - side / 2, width: side, height: side)
+        case .vin:
+            let height: CGFloat = 84
+            return CGRect(x: 16, y: centerY - height / 2, width: size.width - 32, height: height)
         }
     }
 
-    /// Back side read: a green check, then the front side (unless the year is already known).
-    private func backFinished() {
-        guard !done else { return }
-        flash()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-            if votes.frontDone {
-                complete()
-            } else {
-                withAnimation { done = false; onFront = true }
-                seconds = 0
-                error = ""
+    private func found(_ items: [RecognizedItem]) {
+        guard !flash, !finished else { return }
+        switch step {
+        case .qr:
+            let codes = items.compactMap { item -> String? in
+                if case .barcode(let code) = item { return code.payloadStringValue }
+                return nil
             }
+            guard !codes.isEmpty else { return }
+            if let read = codes.lazy.compactMap({ PassportParser.qr($0) }).first {
+                qrRead(read)
+            } else {
+                wrongCode = true
+            }
+        case .vin:
+            let lines = items.compactMap { item -> String? in
+                if case .text(let text) = item { return text.transcript }
+                return nil
+            }
+            // The last VIN seen stays on screen until another one is read.
+            if let vin = VinCode.find(in: lines) { foundVin = vin }
         }
     }
 
-    private func finish() {
-        guard !done else { return }
-        flash()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { complete() }
+    /// Tapping a highlighted VIN takes it at once.
+    private func tapped(_ item: RecognizedItem) {
+        guard step == .vin, !flash, case .text(let text) = item, let vin = VinCode.find(in: [text.transcript]) else { return }
+        foundVin = vin
+        useVin()
     }
 
-    private func flash() {
-        withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { done = true }
+    private func qrRead(_ read: PassportScan) {
+        scan = read
+        wrongCode = false
+        succeed {
+            foundVin = nil
+            step = .vin
+        }
+    }
+
+    private func useVin() {
+        guard let foundVin, !flash else { return }
+        scan.vin = foundVin
+        succeed { complete() }
+    }
+
+    /// A green check and a haptic, then the next step.
+    private func succeed(then next: @escaping () -> Void) {
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { flash = true }
         UINotificationFeedbackGenerator().notificationOccurred(.success)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
+            withAnimation { flash = false }
+            next()
+        }
     }
 
     private func complete() {
         guard !finished else { return }
         finished = true
-        onDone(votes.result)
+        onDone(scan)
         dismiss()
-    }
-
-    /// A still photo is read once and trusted like two frames.
-    private func readPhoto(_ item: PhotosPickerItem) async {
-        error = ""
-        guard let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data),
-              let scan = try? await PassportReader.read(image), !scan.isEmpty else {
-            error = w.scanNothing
-            return
-        }
-        votes.add(scan, sure: true)
-        if onFront { finish() } else { backFinished() }
     }
 }
 
-/// Dark veil over the camera with a card-shaped hole.
-private struct CardMask: Shape {
-    let focus: CGRect
+/// The system scanner for one step: QR codes only, or English text only for the VIN, inside `region`.
+private struct PassportDataScanner: UIViewControllerRepresentable {
+    let step: PassportScanStep
+    let region: CGRect
+    let onItems: ([RecognizedItem]) -> Void
+    let onTap: (RecognizedItem) -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIViewController(context: Context) -> DataScannerViewController {
+        let types: Set<DataScannerViewController.RecognizedDataType> = step == .qr
+            ? [.barcode(symbologies: [.qr])]
+            // Vision has no Georgian; the VIN is Latin letters and digits.
+            : [.text(languages: ["en-US"])]
+        let scanner = DataScannerViewController(
+            recognizedDataTypes: types,
+            qualityLevel: .accurate,
+            recognizesMultipleItems: step == .vin,
+            isHighFrameRateTrackingEnabled: false,
+            isPinchToZoomEnabled: true,
+            isGuidanceEnabled: true,
+            isHighlightingEnabled: true
+        )
+        scanner.delegate = context.coordinator
+        // The scanner starts once its view is on screen; the update below retries if this is too early.
+        DispatchQueue.main.async { try? scanner.startScanning() }
+        return scanner
+    }
+
+    func updateUIViewController(_ scanner: DataScannerViewController, context: Context) {
+        context.coordinator.onItems = onItems
+        context.coordinator.onTap = onTap
+        if region.width > 0, scanner.regionOfInterest != region { scanner.regionOfInterest = region }
+        if !scanner.isScanning { try? scanner.startScanning() }
+    }
+
+    static func dismantleUIViewController(_ scanner: DataScannerViewController, coordinator: Coordinator) {
+        scanner.stopScanning()
+    }
+
+    @MainActor final class Coordinator: NSObject, DataScannerViewControllerDelegate {
+        var onItems: ([RecognizedItem]) -> Void = { _ in }
+        var onTap: (RecognizedItem) -> Void = { _ in }
+
+        func dataScanner(_ dataScanner: DataScannerViewController, didAdd addedItems: [RecognizedItem], allItems: [RecognizedItem]) {
+            onItems(allItems)
+        }
+
+        func dataScanner(_ dataScanner: DataScannerViewController, didUpdate updatedItems: [RecognizedItem], allItems: [RecognizedItem]) {
+            onItems(allItems)
+        }
+
+        func dataScanner(_ dataScanner: DataScannerViewController, didTapOn item: RecognizedItem) {
+            onTap(item)
+        }
+    }
+}
+
+/// Dark veil over the camera with a hole for the QR or the VIN strip.
+private struct ScanMask: Shape {
+    let hole: CGRect
 
     func path(in rect: CGRect) -> Path {
         var path = Path(rect)
-        path.addRoundedRect(in: focus, cornerSize: CGSize(width: 14, height: 14))
+        path.addRoundedRect(in: hole, cornerSize: CGSize(width: 14, height: 14))
         return path
     }
 }
 
-/// Corner brackets of the card frame.
-private struct CardCorners: Shape {
-    let focus: CGRect
+/// Corner brackets of the hole.
+private struct ScanCorners: Shape {
+    let hole: CGRect
 
     func path(in rect: CGRect) -> Path {
-        let arm: CGFloat = 30
+        let arm = min(30, hole.height / 3)
         var path = Path()
-        let f = focus
+        let f = hole
         path.move(to: CGPoint(x: f.minX, y: f.minY + arm)); path.addLine(to: CGPoint(x: f.minX, y: f.minY)); path.addLine(to: CGPoint(x: f.minX + arm, y: f.minY))
         path.move(to: CGPoint(x: f.maxX - arm, y: f.minY)); path.addLine(to: CGPoint(x: f.maxX, y: f.minY)); path.addLine(to: CGPoint(x: f.maxX, y: f.minY + arm))
         path.move(to: CGPoint(x: f.maxX, y: f.maxY - arm)); path.addLine(to: CGPoint(x: f.maxX, y: f.maxY)); path.addLine(to: CGPoint(x: f.maxX - arm, y: f.maxY))
