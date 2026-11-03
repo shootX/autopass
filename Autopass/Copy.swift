@@ -17,7 +17,7 @@ enum CopyKey {
     case myPoints, history, referrals, share, buyPoints, amount, toPay
     case noHistory, yourLink, copyLink, copied, how
     case refEarn
-    case discounts, giveaway, myTickets, qty, total, notEnough, limitReached, maxEach, all
+    case discounts, giveaway, myTickets, qty, total, notEnough, limitReached, all
     case balance, coins, daysLeft, buyMore, joinGiveaway, noVouchers, noTickets
     case yourCode, termsTitle, take, currentBalance, newBalance, bought, join
     case qrExpired
@@ -147,7 +147,6 @@ enum Copy {
         case .total: return pick(lang, "სულ", "Total", "Итого")
         case .notEnough: return pick(lang, "ქულა არ გყოფნით", "Not enough points", "Не хватает баллов")
         case .limitReached: return pick(lang, "ამ შეთავაზებაზე ლიმიტი ამოწურულია", "Limit reached for this offer", "Лимит по этому предложению исчерпан")
-        case .maxEach: return pick(lang, "მაქსიმუმ ერთ მომხმარებელზე", "Max per person", "Максимум на человека")
         case .all: return pick(lang, "ყველა", "All", "Все")
         case .balance: return pick(lang, "ბალანსი", "Balance", "Баланс")
         case .coins: return pick(lang, "ქულები", "points", "баллы")
@@ -309,6 +308,15 @@ struct Words {
     var voucherUsed: String { pick("გამოყენებული", "Used", "Использован") }
     var voucherUnavailable: String { pick("აღარ მოქმედებს", "No longer valid", "Больше не действует") }
     var voucherExpired: String { pick("ვადაგასული", "Expired", "Срок истёк") }
+    /// The owner's rule shown before buying a voucher.
+    func voucherLimit(_ n: Int) -> String {
+        pick(
+            "ერთ მომხმარებელზე გაიცემა მხოლოდ \(n) ვაუჩერი",
+            n == 1 ? "Only 1 voucher per person" : "Only \(n) vouchers per person",
+            "Не более \(n) \(Self.ru(n, "ваучера", "ваучеров", "ваучеров")) на человека"
+        )
+    }
+    var offerOver: String { pick("ამ შეთავაზებას ვადა გაუვიდა", "This offer has ended", "Срок предложения истёк") }
     var activeVouchers: String { pick("აქტიური", "Active", "Активные") }
     var noActiveVouchers: String { pick("აქტიური ვაუჩერი არ გაქვს.", "You have no active vouchers.", "Активных ваучеров нет.") }
     var noVoucherHistory: String { pick("გამოყენებული ვაუჩერები ჯერ არ არის.", "No used vouchers yet.", "Использованных ваучеров пока нет.") }

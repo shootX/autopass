@@ -24,8 +24,8 @@ struct ShopView: View {
                             .padding(.top, Theme.Space.s16)
                         balance
                         if !error.isEmpty { Note(text: error, bad: true) }
-                        section(app.text(.discounts), kind: "voucher", items: app.vouchers, empty: app.text(.empty))
-                        section(app.text(.giveaway), kind: "ticket", items: app.tickets, empty: app.text(.empty))
+                        section(app.text(.discounts), kind: "voucher", items: app.vouchers.filter { !$0.isOver }, empty: app.text(.empty))
+                        section(app.text(.giveaway), kind: "ticket", items: app.tickets.filter { !$0.isOver }, empty: app.text(.empty))
                         mineVouchers
                         mineTickets
                     }
@@ -194,7 +194,7 @@ private struct ShopCatalogView: View {
     @Environment(AppModel.self) private var app
     let kind: String
 
-    private var items: [ShopProduct] { kind == "ticket" ? app.tickets : app.vouchers }
+    private var items: [ShopProduct] { (kind == "ticket" ? app.tickets : app.vouchers).filter { !$0.isOver } }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -263,6 +263,7 @@ private struct ShopDetailView: View {
                     if !notice.isEmpty { Note(text: notice) }
                     if !code.isEmpty { codeCard }
                     summary(item)
+                    if ownedID == nil, let item { limitNote(item) }
                     if let item { terms(item) }
                     if let item { footer(item) }
                     if kind == "ticket" {
@@ -443,11 +444,25 @@ private struct ShopDetailView: View {
         }
     }
 
+    /// How many of this voucher one person can get, shown before buying (the owner's rule).
+    @ViewBuilder
+    private func limitNote(_ item: ShopProduct) -> some View {
+        if item.kind == "voucher", item.limit > 0 {
+            Label(Words(lang: app.lang).voucherLimit(item.limit), systemImage: "exclamationmark.circle")
+                .appFont(.subheadline, weight: .semibold)
+                .foregroundStyle(Theme.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(Theme.Space.s14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Theme.warningTint, in: RoundedRectangle(cornerRadius: Theme.Radius.list))
+        }
+    }
+
     @ViewBuilder
     private func buyBar(_ item: ShopProduct) -> some View {
         Group {
-            if item.left < 1 {
-                Note(text: app.text(.limitReached), bad: true)
+            if item.isOver || item.left < 1 {
+                Note(text: item.isOver ? Words(lang: app.lang).offerOver : app.text(.limitReached), bad: true)
                     .padding(Theme.Space.s14)
                     .background(Theme.dangerTint, in: RoundedRectangle(cornerRadius: Theme.Radius.field))
             } else {
@@ -496,11 +511,7 @@ private struct ShopDetailView: View {
                     }
                 }
             }
-            if item.limit > 0 {
-                Text("\(app.text(.maxEach)): \(item.limit)")
-                    .appFont(size: 13, weight: .semibold)
-                    .foregroundStyle(Theme.muted)
-            }
+            limitNote(item)
             Divider()
             balanceLine(app.text(.currentBalance), balance, emphasize: false)
             balanceLine(app.text(.newBalance), next, emphasize: true)
@@ -573,6 +584,7 @@ private struct ShopDetailView: View {
         let text = app.describe(error).lowercased()
         if text.contains("not enough") { return app.text(.notEnough) }
         if text.contains("limit") { return app.text(.limitReached) }
+        if text.contains("expired") { return Words(lang: app.lang).offerOver }
         return app.describe(error)
     }
 }

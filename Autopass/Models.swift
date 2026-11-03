@@ -423,6 +423,12 @@ struct ShopProduct: Identifiable, Equatable {
         guard !ends.isEmpty else { return nil }
         return daysUntil(ends)
     }
+
+    /// Past its last day. The server stops listing it that day; this also drops it from a list loaded before.
+    var isOver: Bool {
+        guard let end = ServiceDay.date(ends) else { return false }
+        return end < ServiceDay.today
+    }
 }
 
 struct OwnedVoucher: Identifiable, Equatable {

@@ -512,7 +512,7 @@ final class CopyTests: XCTestCase {
         .myPoints, .history, .referrals, .people, .share, .buyPoints, .amount, .toPay,
         .noHistory, .yourLink, .copyLink, .copied, .how,
         .pointBuy, .pointRefer, .pointSwap, .refShare, .refEarn,
-        .discounts, .giveaway, .myTickets, .qty, .total, .notEnough, .limitReached, .maxEach, .all,
+        .discounts, .giveaway, .myTickets, .qty, .total, .notEnough, .limitReached, .all,
         .balance, .coins, .daysLeft, .buyMore, .joinGiveaway, .noVouchers, .noTickets,
         .yourCode, .termsTitle, .take, .currentBalance, .newBalance, .bought, .join,
     ]
