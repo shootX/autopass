@@ -113,6 +113,7 @@ struct QRView: View {
     @State private var plate: String?
     @State private var qr = ""
     @State private var expires = Date.distantFuture
+    @State private var codeID: String?
     @State private var captured = UIScreen.main.isCaptured
     @State private var ticket = UUID()
 
@@ -241,15 +242,23 @@ struct QRView: View {
         while !Task.isCancelled {
             try? await Task.sleep(for: .seconds(5))
             guard !Task.isCancelled, qr.contains("<svg"), usable == source, expires > Date() else { return }
-            let live: Bool?
+            let state: CodeState?
             switch source {
-            case .pass(let id): live = await app.qrLive(passID: id)
-            case .company(let id): live = await app.companyQRLive(carID: id)
+            case .pass(let id): state = await app.qrLive(passID: id, codeID: codeID)
+            case .company(let id): state = await app.companyQRLive(carID: id, codeID: codeID)
             }
-            // nil: a server without this check; the code still renews when it expires.
-            guard !Task.isCancelled, let live else { return }
-            guard !live else { continue }
+            // nil: a server without this check; the code still renews when it expires. A dropped connection
+            // comes back as live, so one bad moment on the network doesn't end the watch.
+            guard !Task.isCancelled, let state else { return }
+            if state == .live { continue }
             qr = ""
+            if state == .replaced {
+                // Taking a code back here would end the other phone's code in turn: the driver asks for it
+                // (Try again), and the expiry doesn't take one either.
+                expires = .distantFuture
+                error = Words(lang: app.lang).qrOpenedElsewhere
+                return
+            }
             switch source {
             case .pass: _ = await app.loadPasses()
             case .company: _ = await app.loadCars()
@@ -264,7 +273,7 @@ struct QRView: View {
         let mark = UUID()
         ticket = mark
         do {
-            let code: (svg: String, expires: Date)
+            let code: QRCodeImage
             switch source {
             case .pass(let id): code = try await app.qrSVG(passID: id)
             case .company(let id): code = try await app.companyQRSVG(carID: id)
@@ -272,10 +281,12 @@ struct QRView: View {
             guard ticket == mark else { return }
             qr = code.svg
             expires = code.expires
+            codeID = code.id
             error = ""
         } catch {
             guard ticket == mark else { return }
             qr = ""
+            codeID = nil
             self.error = app.describe(error)
             // The server gives no code for a package past its end time or used up: show its real state.
             if case .pass = source { _ = await app.loadPasses() }

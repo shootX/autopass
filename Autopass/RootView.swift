@@ -78,6 +78,14 @@ struct RootView: View {
 
 struct MainView: View {
     @Environment(AppModel.self) private var app
+    /// Company invites the driver swiped away; the next app start asks again.
+    @State private var postponed: Set<Int> = []
+
+    /// A company car waiting for the driver's yes (never for a manager).
+    private var invite: FleetInvite? {
+        guard app.user?.isManager != true else { return nil }
+        return app.fleetInvites.first { !postponed.contains($0.id) }
+    }
 
     var body: some View {
         // The bar sits below the screen, not over it: pinned bottom buttons inside a
@@ -93,6 +101,10 @@ struct MainView: View {
             isPresented: Binding(get: { app.accountRestored }, set: { app.accountRestored = $0 })
         ) {
             Button("OK", role: .cancel) {}
+        }
+        // Closes by itself once answered: the invite leaves the list.
+        .sheet(item: Binding(get: { invite }, set: { _ in })) { item in
+            FleetInviteSheet(invite: item) { _ = postponed.insert(item.id) }
         }
     }
 

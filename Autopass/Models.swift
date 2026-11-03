@@ -307,6 +307,27 @@ struct CompanyPrice: Equatable {
     }
 }
 
+/// A company named a car the driver already has in the app (`fleet_invites` in `me`, `GET fleet-invites`).
+/// The car and the packages on it join the company only after the driver's yes.
+struct FleetInvite: Identifiable, Equatable {
+    let id: Int
+    let company: String
+    let plate: String
+    /// Brand, model and year, as the company typed them.
+    let car: String
+
+    init?(_ json: JSON) {
+        guard let id = json.int("id") else { return nil }
+        self.id = id
+        company = json.string("company") ?? ""
+        plate = json.string("plate") ?? ""
+        car = [json.string("brand"), json.string("model"), json.int("year").map { String($0) }]
+            .compactMap { $0 }
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+    }
+}
+
 struct Visit: Identifiable, Equatable {
     let id: Int
     let branchID: Int

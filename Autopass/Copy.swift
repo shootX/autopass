@@ -283,6 +283,9 @@ struct Words {
     var consentNeeded: String { pick("გასაგრძელებლად დაეთანხმე კონფიდენციალურობის პოლიტიკას", "To continue, agree to the privacy policy", "Чтобы продолжить, примите политику конфиденциальности") }
     var today: String { pick("დღეს", "Today", "Сегодня") }
     var tomorrow: String { pick("ხვალ", "Tomorrow", "Завтра") }
+    var qrOpenedElsewhere: String {
+        pick("ეს QR კოდი სხვა ტელეფონზე გაიხსნა და აქ აღარ მუშაობს.", "This QR code was opened on another phone and no longer works here.", "Этот QR-код открыли на другом телефоне, здесь он больше не работает.")
+    }
     var qrFailed: String { pick("QR კოდი არ მუშაობს", "This QR code didn't work", "QR-код не сработал") }
     func afterApproval(_ n: Int) -> String { pick("დადასტურების შემდეგ — \(n)", "after approval: \(n)", "после подтверждения: \(n)") }
     var branchesTitle: String { pick("ფილიალები", "Branches", "Филиалы") }
