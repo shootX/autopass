@@ -90,7 +90,7 @@ struct VisitActionsSheet: View {
     }
 }
 
-/// Bookings at the manager's branch over a period, with a count per status.
+/// Bookings at the manager's branch over a period, with a count per status, and the washes approved by QR.
 struct ManagerStatsView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.appLanguage) private var lang
@@ -124,6 +124,15 @@ struct ManagerStatsView: View {
             if !error.isEmpty { Note(text: error, bad: true) }
             if let report {
                 totals(report)
+                if !report.qrWashes.isEmpty {
+                    SectionHeader(title: w.qrWashes)
+                        .padding(.top, Theme.Space.s8)
+                    ListGroup {
+                        ForEach(Array(report.qrWashes.enumerated()), id: \.element.id) { index, wash in
+                            qrRow(wash, divider: index < report.qrWashes.count - 1)
+                        }
+                    }
+                }
                 if !report.rows.isEmpty {
                     SectionHeader(title: w.bookings)
                         .padding(.top, Theme.Space.s8)
@@ -147,6 +156,8 @@ struct ManagerStatsView: View {
         let counts = Dictionary(grouping: report.rows, by: \.status).mapValues(\.count)
         let columns = [GridItem(.flexible(), spacing: Theme.Space.s12), GridItem(.flexible(), spacing: Theme.Space.s12)]
         return LazyVGrid(columns: columns, spacing: Theme.Space.s12) {
+            // Walk-ins included: what the branch really washed.
+            tile(w.qrWashes, report.qrTotal)
             tile(w.allBookings, report.total)
             ForEach(Self.order.filter { counts[$0] != nil }, id: \.self) { status in
                 tile(app.statusText(Self.code(status)), counts[status] ?? 0)
@@ -166,6 +177,35 @@ struct ManagerStatsView: View {
         .padding(Theme.Space.s16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .card()
+        .accessibilityElement(children: .combine)
+    }
+
+    private func qrRow(_ wash: ManagerQrWash, divider: Bool) -> some View {
+        HStack(alignment: .center, spacing: Theme.Space.s12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text([wash.date, wash.time, displayPlate(wash.plate)].filter { !$0.isEmpty }.joined(separator: " · "))
+                    .textBodyStrong()
+                    .foregroundStyle(Theme.ink)
+                if !wash.client.isEmpty {
+                    Text(wash.client)
+                        .textSecondary()
+                        .foregroundStyle(Theme.ink2)
+                }
+            }
+            Spacer(minLength: Theme.Space.s8)
+            Tag(text: wash.corporate ? w.companyCar : (wash.walkIn ? w.walkIn : w.booked), kind: wash.corporate ? .accent : .neutral)
+        }
+        .padding(.horizontal, Theme.Space.s16)
+        .padding(.vertical, Theme.Space.s12)
+        .frame(minHeight: Theme.Space.row)
+        .overlay(alignment: .bottom) {
+            if divider {
+                Rectangle()
+                    .fill(Theme.hairline)
+                    .frame(height: 1)
+                    .padding(.horizontal, Theme.Space.s16)
+            }
+        }
         .accessibilityElement(children: .combine)
     }
 

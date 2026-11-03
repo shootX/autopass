@@ -99,6 +99,10 @@ extension Words {
     var to: String { pick("მდე", "To", "По") }
     var allBookings: String { pick("სულ ჯავშანი", "All bookings", "Всего записей") }
     var bookings: String { pick("ჯავშნები", "Bookings", "Записи") }
+    var qrWashes: String { pick("QR რეცხვები", "QR washes", "Мойки по QR") }
+    var walkIn: String { pick("ჯავშნის გარეშე", "Walk-in", "Без записи") }
+    var booked: String { pick("ჯავშნით", "Booked", "По записи") }
+    var companyCar: String { pick("კომპანიის", "Company", "Компания") }
     var visitActionsHint: String { pick("დადასტურება, გადატანა ან გაუქმება", "Confirm, move or cancel", "Подтвердить, перенести или отменить") }
     var confirmVisit: String { pick("დადასტურება", "Confirm", "Подтвердить") }
     var completeVisit: String { pick("შესრულებულია", "Mark as done", "Выполнено") }

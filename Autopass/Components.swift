@@ -812,11 +812,21 @@ final class CheckoutController: UIViewController, WKNavigationDelegate, WKUIDele
         return nil
     }
 
+    // A server redirect (the return page sending the bank's answer on to the result page) is checked here too.
+    func webView(_ webView: WKWebView, didReceiveServerRedirectForProvisionalNavigation navigation: WKNavigation!) {
+        if let url = webView.url, leavesApp(url) {
+            webView.stopLoading()
+            finish()
+        }
+    }
+
+    /// The server's /payment/return page must load: it asks the bank and grants what was paid. Only the result
+    /// page it redirects to (/payment-success, paid or not) ends the checkout.
     private func leavesApp(_ url: URL) -> Bool {
         if url == start { return false }
         let host = url.host?.lowercased() ?? ""
         if host == "geocar.ge" || host.hasSuffix(".geocar.ge") { return true }
-        return url.path.contains("/payment/return")
+        return url.path.hasSuffix("/payment-success")
     }
 
     private func finish() {
