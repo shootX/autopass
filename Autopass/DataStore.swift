@@ -21,7 +21,7 @@ extension AppModel {
     /// Ties go to the pass that ends last, so a renewed package wins over the old one.
     func bestPass(plate: String) -> WashPass? {
         func rank(_ pass: WashPass) -> Int {
-            if PackagePlan.ended(pass.end) { return 2 }
+            if pass.isOver { return 2 }
             return pass.hasWashes ? 0 : 1
         }
         return passes.filter { $0.plate == plate }.min { a, b in
@@ -141,6 +141,16 @@ extension AppModel {
     /// The rotating code of a company car; the server replaces it on every call.
     func companyQRSVG(carID: Int) async throws -> (svg: String, expires: Date) {
         try await svgCode("mycars/\(carID)/company-qr")
+    }
+
+    /// Whether the package code on screen still works (a wash spends it); nil when the server can't tell.
+    func qrLive(passID: Int) async -> Bool? {
+        try? await APIClient.shared.send("packages/\(passID)/qr/live").bool("live")
+    }
+
+    /// Whether the company car code on screen still works; nil when the server can't tell.
+    func companyQRLive(carID: Int) async -> Bool? {
+        try? await APIClient.shared.send("mycars/\(carID)/company-qr/live").bool("live")
     }
 
     private func svgCode(_ path: String) async throws -> (svg: String, expires: Date) {
@@ -282,7 +292,8 @@ extension AppModel {
             ends: item.ends,
             terms: item.terms,
             footer: item.footer,
-            map: item.map
+            map: item.map,
+            available: item.available
         )
     }
 
@@ -296,7 +307,8 @@ extension AppModel {
                 name: item.string("name") ?? "",
                 price: item.int("price") ?? 0,
                 kind: kind,
-                limit: item.int("count") ?? 0,
+                // A voucher's limit per user; `count` is the stock in all, not what one person may buy.
+                limit: item.int("user_limit") ?? 0,
                 owned: item.int("owned") ?? 0,
                 detail: item.string("description") ?? "",
                 category: category,
@@ -305,7 +317,8 @@ extension AppModel {
                 ends: item.string("date_to") ?? "",
                 terms: item.string("conditions") ?? "",
                 footer: item.string("footer_text") ?? "",
-                map: item.string("footer_geo") ?? ""
+                map: item.string("footer_geo") ?? "",
+                available: item.int("left")
             )
         } ?? []
     }

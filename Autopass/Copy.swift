@@ -70,7 +70,10 @@ enum Copy {
         case .smsHint: return pick(lang, "შეიყვანეთ კოდი, როცა SMS მოგივათ.", "Enter the code when the SMS arrives.", "Введите код, когда придёт SMS.")
         case .testSms: return pick(lang, "სატესტო რეჟიმი. შეიყვანეთ მიღებული კოდი.", "Test mode. Enter the code you received.", "Тестовый режим. Введите полученный код.")
         case .passwordChanged: return pick(lang, "პაროლი შეიცვალა. შედით.", "Password changed. Sign in.", "Пароль изменён. Войдите.")
-        case .deleteConfirm: return pick(lang, "ანგარიში წაიშლება და ნომერი გათავისუფლდება.", "The account will be erased and the number released.", "Аккаунт будет стёрт, номер освободится.")
+        case .deleteConfirm: return pick(lang,
+            "ანგარიში 90 დღე შენახული იქნება ქულებით, პაკეტებითა და ვაუჩერებით. ამ დროში იმავე ნომრით შესვლისას აღდგება. 90 დღის შემდეგ ყველაფერი საბოლოოდ წაიშლება და ნომერი გათავისუფლდება.",
+            "The account is kept for 90 days with its points, packages and vouchers. Sign in with the same number in that time to restore it. After 90 days everything is erased for good and the number is released.",
+            "Аккаунт хранится 90 дней с баллами, пакетами и ваучерами. Войдите с тем же номером в течение этого срока, чтобы восстановить его. Через 90 дней всё будет удалено навсегда, номер освободится.")
         case .noCars: return pick(lang, "ჯერ დაამატეთ მანქანა.", "Add a car first.", "Сначала добавьте машину.")
         case .remaining: return pick(lang, "დარჩა", "Left", "Осталось")
         case .renewal: return pick(lang, "ავტოგანახლება", "Auto-renew", "Автопродление")
@@ -264,7 +267,8 @@ struct Words {
     }
     var noPackage: String { pick("აქტიური პაკეტი არ გაქვთ", "No active package", "Нет активного пакета") }
     var personalData: String { pick("სახელი, გვარი, სქესი", "Name, surname, sex", "Имя, фамилия, пол") }
-    var numberReleased: String { pick("ნომერი გათავისუფლდება", "Your number will be released", "Номер освободится") }
+    var numberReleased: String { pick("90 დღე შეგიძლია აღადგინო", "You can restore it for 90 days", "Можно восстановить 90 дней") }
+    var accountRestored: String { pick("ანგარიში აღდგა. ქულები, პაკეტები და ვაუჩერები ადგილზეა.", "Your account is restored, with its points, packages and vouchers.", "Аккаунт восстановлен вместе с баллами, пакетами и ваучерами.") }
     var repeatPassword: String { pick("გაიმეორე პაროლი", "Repeat password", "Повторите пароль") }
     var passwordsDiffer: String { pick("პაროლები არ ემთხვევა", "Passwords don't match", "Пароли не совпадают") }
     var resend: String { pick("კოდის ხელახლა გაგზავნა", "Send the code again", "Отправить код снова") }
@@ -304,6 +308,7 @@ struct Words {
     var voucherActive: String { pick("აქტიური", "Active", "Активен") }
     var voucherUsed: String { pick("გამოყენებული", "Used", "Использован") }
     var voucherUnavailable: String { pick("აღარ მოქმედებს", "No longer valid", "Больше не действует") }
+    var voucherExpired: String { pick("ვადაგასული", "Expired", "Срок истёк") }
     var activeVouchers: String { pick("აქტიური", "Active", "Активные") }
     var noActiveVouchers: String { pick("აქტიური ვაუჩერი არ გაქვს.", "You have no active vouchers.", "Активных ваучеров нет.") }
     var noVoucherHistory: String { pick("გამოყენებული ვაუჩერები ჯერ არ არის.", "No used vouchers yet.", "Использованных ваучеров пока нет.") }

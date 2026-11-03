@@ -88,6 +88,12 @@ struct MainView: View {
             AppTabBar(items: items, selection: app.tab) { app.tab = $0 }
         }
         .background(Theme.background)
+        .alert(
+            Words(lang: app.lang).accountRestored,
+            isPresented: Binding(get: { app.accountRestored }, set: { app.accountRestored = $0 })
+        ) {
+            Button("OK", role: .cancel) {}
+        }
     }
 
     @ViewBuilder

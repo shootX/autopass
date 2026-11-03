@@ -27,6 +27,8 @@ final class AppModel {
     var ownedVouchers: [OwnedVoucher] = []
     var ownedTickets: [OwnedTicket] = []
     var agenda: [Visit] = []
+    /// The sign-in brought back an account deleted less than 90 days ago; the main screen says so once.
+    var accountRestored = false
     private var started = false
 
     init() {
@@ -107,6 +109,7 @@ final class AppModel {
             authorized: false
         )
         try await adopt(json)
+        accountRestored = json.bool("restored") == true
     }
 
     func finishRegistration(setupToken: String, password: String) async throws {

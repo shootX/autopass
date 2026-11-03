@@ -151,6 +151,7 @@ private struct VoucherRecordCard: View {
         switch item.status {
         case .active: w.voucherActive
         case .used: w.voucherUsed
+        case .expired: w.voucherExpired
         case .unavailable: w.voucherUnavailable
         }
     }
@@ -159,7 +160,7 @@ private struct VoucherRecordCard: View {
         switch item.status {
         case .active: .ok
         case .used: .neutral
-        case .unavailable: .bad
+        case .expired, .unavailable: .bad
         }
     }
 

@@ -243,7 +243,7 @@ struct PackagesView: View {
     }
 
     private func passCard(_ pass: WashPass) -> some View {
-        let ended = PackagePlan.ended(pass.end)
+        let ended = pass.isOver
         return VStack(alignment: .leading, spacing: Theme.Space.s12) {
             HStack(alignment: .center, spacing: Theme.Space.s12) {
                 SegmentedRing(
