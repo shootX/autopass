@@ -72,3 +72,11 @@ Push has no vendor SDK: `PushRegistration` sends the APNs token to `device/apns`
 ## 2026-11-02 — Tech passport scan (standard flow)
 
 The owner rejected the custom camera and whole-card OCR (2026-11-02) and chose the standard flow: Apple's system scanner (VisionKit `DataScannerViewController`) in two steps on the back side. Step 1 reads only the QR (`PassportParser.qr`): `PLATE/CERTIFICATE/MAKE MODEL`; never store or show the certificate number. Step 2 reads only text inside a narrow strip and offers a VIN (`VinCode`: 17 chars, ISO 3779 check digit); the driver confirms it (tap or "Use") or skips it. The year is picked from the catalog list, which opens by itself; there is no front-side scan. No photo is taken; the owner's fields are never read. Don't bring back frame voting or label parsing without the owner asking.
+
+
+## 2026-11-03 — Confirmed audit fixes (Codex)
+
+- Fleet-invite 429/5xx and unknown failures remain retryable. Only explicit final invite codes (`invite_gone`, `body_conflict`, `plate_taken`, `model_missing`) dismiss the answer controls. `reloadMe` updates pending invites too; the backend invites endpoint discovers new invitations without requiring a separate `/me` first.
+- Tickets use the server's stock and a hard 20-per-request cap (also with older server responses). `my_tickets` supplies archived product detail in the companion backend; `ticketArchive` supplies detail when an offer leaves the catalog, with no purchase action (`left=0`). Signing out clears it.
+- CI resolves SwiftPM in an isolated runner directory and retries only the observed “already exists in file system” artifact collision after clearing that task-owned directory. Other dependency/build errors still fail the run.
+- Release this app before backend corrective migrations require consent on legacy fleet links. Body confirmation remains server-enforced; unconfirmed or category-mismatched paid packages are preserved but cannot generate a usable QR until resolved.

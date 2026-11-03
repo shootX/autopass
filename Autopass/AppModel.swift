@@ -24,6 +24,7 @@ final class AppModel {
     var offersCarID: Int?
     var vouchers: [ShopProduct] = []
     var tickets: [ShopProduct] = []
+    var ticketArchive: [ShopProduct] = []
     var ownedVouchers: [OwnedVoucher] = []
     var ownedTickets: [OwnedTicket] = []
     var agenda: [Visit] = []
@@ -60,7 +61,7 @@ final class AppModel {
             return text(.conflict)
         case APIError.resetRequired:
             return text(.resetRequired)
-        case APIError.server(let message):
+        case APIError.server(let message), APIError.inviteUnavailable(let message):
             if message == "expired" { return text(.qrExpired) }
             return message.isEmpty ? text(.errorGeneric) : message
         default:
@@ -141,6 +142,7 @@ final class AppModel {
         do {
             let json = try await APIClient.shared.send("me")
             user = Account(json["user"])
+            fleetInvites = json["fleet_invites"]?.array.compactMap(FleetInvite.init) ?? []
         } catch {
             _ = describe(error)
         }
@@ -167,6 +169,7 @@ final class AppModel {
         offers = []
         vouchers = []
         tickets = []
+        ticketArchive = []
         ownedVouchers = []
         ownedTickets = []
         agenda = []

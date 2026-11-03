@@ -183,7 +183,7 @@ struct FleetInviteSheet: View {
             defer { sending = nil }
             do {
                 try await app.answerFleetInvite(invite.id, accept: accept)
-            } catch APIError.server(let message) {
+            } catch APIError.inviteUnavailable(let message) {
                 // The server's answer is final for this invite; a network error can be tried again.
                 self.error = app.describe(APIError.server(message))
                 self.over = true

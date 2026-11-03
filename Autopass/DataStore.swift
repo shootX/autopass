@@ -96,6 +96,7 @@ extension AppModel {
             let json = try await APIClient.shared.send("shop/home")
             vouchers = products(json["vouchers"], kind: "voucher")
             tickets = products(json["tickets"], kind: "ticket")
+            ticketArchive = products(json["my_tickets"], kind: "ticket")
             ownedVouchers = json["my_vouchers"]?.array.enumerated().compactMap { index, item -> OwnedVoucher? in
                 let name = item.string("name") ?? ""
                 let code = item.string("code") ?? ""

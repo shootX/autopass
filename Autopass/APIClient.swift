@@ -6,6 +6,7 @@ enum APIError: Error {
     case conflict
     case resetRequired
     case server(String)
+    case inviteUnavailable(String)
 }
 
 actor APIClient {
@@ -60,6 +61,12 @@ actor APIClient {
             throw APIError.unauthorized
         }
         if http.statusCode == 409 { throw APIError.conflict }
+        if path.hasPrefix("fleet-invites/"),
+           let code = json.string("error_code"),
+           (http.statusCode == 404 && code == "invite_gone") ||
+           (http.statusCode == 422 && ["body_conflict", "plate_taken", "model_missing"].contains(code)) {
+            throw APIError.inviteUnavailable(json.failureText ?? "")
+        }
         if http.statusCode >= 400 || json.bool("success") == false {
             throw APIError.server(json.failureText ?? "")
         }
