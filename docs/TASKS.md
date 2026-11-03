@@ -117,3 +117,11 @@ Phase 2 done on `phase-2-design`. `xcodebuild` Debug iOS Simulator succeeded. Li
 - [x] Review card after the scan: the plate field is the GE plate field (letters, then the number pad, then letters: AA-123-AA) and its keyboard opens by itself.
 - [x] Colour: `ColorField` on the add and edit forms. 21 common colours (owner's list) in the app's language, with a swatch; three typed letters bring suggestions ("თეთ" → თეთრი, "whi" → White); a list button opens all colours plus "Other" to type any colour. A listed colour is stored by its English name (`CarColors`), so the admin reads one value.
 - [ ] Device test.
+
+
+## 2026-11-03 — Confirmed audit fixes (Codex)
+- [x] Preserve retry controls on temporary fleet-consent failures; refresh pending invites with `/me`.
+- [x] Cap ticket quantity at 20 and honor server stock; open archived owned-ticket detail using the history payload.
+- [x] Isolate SwiftPM resolution and retry only its known artifact collision.
+- [ ] Verify simulator CI and on-device consent accept/decline, a temporary server error followed by retry, archived ticket details, and ticket stock.
+- [ ] Distribute the updated app before the accompanying backend consent/body corrective migrations.

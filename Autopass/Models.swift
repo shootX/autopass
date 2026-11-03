@@ -436,6 +436,7 @@ struct ShopProduct: Identifiable, Equatable {
     var available: Int? = nil
 
     var left: Int {
+        if kind == "ticket" { return max(0, min(20, available ?? 20)) }
         if let available { return max(0, available) }
         return limit > 0 ? max(0, limit - owned) : 99
     }

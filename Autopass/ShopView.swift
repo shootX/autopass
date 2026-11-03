@@ -241,6 +241,7 @@ private struct ShopDetailView: View {
     private var product: ShopProduct? {
         let list = kind == "ticket" ? app.tickets : app.vouchers
         return list.first { $0.id == productID }
+            ?? (kind == "ticket" ? app.ticketArchive.first { $0.id == productID } : nil)
     }
 
     private var owned: OwnedVoucher? {
