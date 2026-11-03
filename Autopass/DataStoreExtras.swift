@@ -70,10 +70,24 @@ struct ManagerReportRow: Identifiable, Equatable {
     let car: String
 }
 
+/// A wash approved at this branch by QR (a driver's package or a company car), booked or walk-in.
+struct ManagerQrWash: Identifiable, Equatable {
+    /// "package-12" or "corporate-3": the two kinds are numbered apart, so the kind is part of the id.
+    let id: String
+    let date: String
+    let time: String
+    let corporate: Bool
+    let client: String
+    let plate: String
+    let walkIn: Bool
+}
+
 struct ManagerReport: Equatable {
     let branch: String
     let total: Int
     let rows: [ManagerReportRow]
+    let qrTotal: Int
+    let qrWashes: [ManagerQrWash]
 }
 
 extension AppModel {
@@ -215,7 +229,25 @@ extension AppModel {
                 car: item.string("car") ?? ""
             )
         } ?? []
-        return ManagerReport(branch: json["wash"]?.string("name") ?? "", total: json.int("total") ?? rows.count, rows: rows)
+        let qrWashes = json["qr_washes"]?.array.compactMap { item -> ManagerQrWash? in
+            guard let id = item.string("id") else { return nil }
+            return ManagerQrWash(
+                id: id,
+                date: item.string("date") ?? "",
+                time: item.string("time") ?? "",
+                corporate: item.string("kind") == "corporate",
+                client: item.string("client") ?? "",
+                plate: item.string("plate") ?? "",
+                walkIn: item.bool("walk_in") ?? false
+            )
+        } ?? []
+        return ManagerReport(
+            branch: json["wash"]?.string("name") ?? "",
+            total: json.int("total") ?? rows.count,
+            rows: rows,
+            qrTotal: json.int("qr_total") ?? qrWashes.count,
+            qrWashes: qrWashes
+        )
     }
 }
 
