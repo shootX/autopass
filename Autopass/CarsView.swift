@@ -229,7 +229,7 @@ struct CarAddView: View {
             }
             pick(.fuel, value: fuel?.title(Words(lang: app.lang)))
             CarTextField(title: Words(lang: app.lang).vin, text: $vin, capitals: true)
-            CarTextField(title: Words(lang: app.lang).carColor, text: $color, capitals: false)
+            ColorField(title: Words(lang: app.lang).carColor, value: $color)
             if !error.isEmpty { Note(text: error, bad: true) }
             PrimaryButton(title: app.text(.save), loading: busy, action: save)
                 .padding(.top, Theme.Space.s8)
@@ -562,7 +562,7 @@ private struct CarEditSheet: View {
                     .fieldStyle()
                 }
                 CarTextField(title: w.vin, text: $vin, capitals: true)
-                CarTextField(title: w.carColor, text: $color, capitals: false)
+                ColorField(title: w.carColor, value: $color)
                 if !error.isEmpty { Note(text: error, bad: true) }
                 PrimaryButton(title: app.text(.save), loading: busy, action: save)
                 TextButton(title: app.text(.cancel)) { dismiss() }
@@ -599,9 +599,11 @@ private struct CarEditSheet: View {
 }
 
 /// The big Georgian plate the user types the number into.
-private struct PlateField: View {
+struct PlateField: View {
     @Binding var text: String
     let label: String
+    /// Open the keyboard as soon as the field shows (the review card after a scan).
+    var autoFocus = false
     @State private var focused = false
 
     var body: some View {
@@ -613,7 +615,7 @@ private struct PlateField: View {
                 .frame(maxHeight: .infinity)
                 .background(Theme.navy)
                 .accessibilityHidden(true)
-            PlateTextField(text: $text, focused: $focused, label: label)
+            PlateTextField(text: $text, focused: $focused, label: label, autoFocus: autoFocus)
                 .padding(.horizontal, Theme.Space.s12)
         }
         .frame(height: 64)

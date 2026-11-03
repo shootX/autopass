@@ -9,6 +9,7 @@ struct PlateTextField: UIViewRepresentable {
     @Binding var text: String
     @Binding var focused: Bool
     var label: String
+    var autoFocus = false
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -38,6 +39,10 @@ struct PlateTextField: UIViewRepresentable {
         field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         field.text = text
         field.keyboardType = Coordinator.keyboard(for: text)
+        if autoFocus {
+            // After the sheet has slid up, so the keyboard opens with it in place.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { field.becomeFirstResponder() }
+        }
         return field
     }
 
