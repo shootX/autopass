@@ -109,14 +109,19 @@ actor APIClient {
         if http.statusCode == 409 {
             (data, http) = try await raw("refresh", method: "POST", body: nil, authorized: false, cookie: true)
         }
+        // Only the server saying the session is over (401) signs out. A busy server (429), a server error (5xx)
+        // or a refresh still racing another one (409) keeps the saved session for the next try.
+        if http.statusCode == 401 {
+            accessToken = nil
+            KeychainStore.clear()
+            throw APIError.unauthorized
+        }
         let json = (try? JSON.parse(data)) ?? JSON([:])
         guard (200..<300).contains(http.statusCode),
               json.bool("success") != false,
               let token = json.string("access_token"),
               !token.isEmpty else {
-            accessToken = nil
-            KeychainStore.clear()
-            throw APIError.unauthorized
+            throw APIError.network
         }
         accessToken = token
     }

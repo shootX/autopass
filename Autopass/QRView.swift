@@ -188,6 +188,7 @@ struct QRView: View {
             Task { await load(source) }
         }
         .task(id: expires) { await waitForExpiry() }
+        .task(id: qr) { await watchForWash() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.userDidTakeScreenshotNotification)) { _ in
             guard let source = usable else { return }
             qr = ""
@@ -233,6 +234,32 @@ struct QRView: View {
         await load(source)
     }
 
+    /// While a code is on screen, asks every few seconds whether it still works. A wash spends it at once, so the
+    /// screen takes the new count and a new code instead of showing a spent one until it expires.
+    private func watchForWash() async {
+        guard qr.contains("<svg"), let source = usable else { return }
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(5))
+            guard !Task.isCancelled, qr.contains("<svg"), usable == source, expires > Date() else { return }
+            let live: Bool?
+            switch source {
+            case .pass(let id): live = await app.qrLive(passID: id)
+            case .company(let id): live = await app.companyQRLive(carID: id)
+            }
+            // nil: a server without this check; the code still renews when it expires.
+            guard !Task.isCancelled, let live else { return }
+            guard !live else { continue }
+            qr = ""
+            switch source {
+            case .pass: _ = await app.loadPasses()
+            case .company: _ = await app.loadCars()
+            }
+            // Used up now: the screen shows that instead (onChange of usable); otherwise the next code.
+            if usable == source { await load(source) }
+            return
+        }
+    }
+
     private func load(_ source: Source) async {
         let mark = UUID()
         ticket = mark
@@ -250,6 +277,8 @@ struct QRView: View {
             guard ticket == mark else { return }
             qr = ""
             self.error = app.describe(error)
+            // The server gives no code for a package past its end time or used up: show its real state.
+            if case .pass = source { _ = await app.loadPasses() }
         }
     }
 }

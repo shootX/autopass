@@ -339,6 +339,8 @@ struct WashPass: Identifiable, Equatable {
     let used: Int
     let start: String
     let end: String
+    /// The exact moment the package stops working (`ends_at`); the server refuses a wash after it, even on that day.
+    let endsAt: Date?
     let renewal: Bool
     /// A card is kept for this package, so the driver may switch renewal on or off.
     let renewalAvailable: Bool
@@ -348,6 +350,8 @@ struct WashPass: Identifiable, Equatable {
     let unlimited: Bool
     var left: Int { max(0, total - used) }
     var hasWashes: Bool { unlimited || left > 0 }
+    /// Past its end: the exact time when the server sent it, else the whole end day (an older server).
+    var isOver: Bool { endsAt.map { $0 <= Date() } ?? PackagePlan.ended(end) }
 
     init?(_ json: JSON) {
         guard let id = json.int("id") else { return nil }
@@ -357,6 +361,7 @@ struct WashPass: Identifiable, Equatable {
         used = json.int("used_washes") ?? 0
         start = String((json.string("start_date") ?? "").prefix(10))
         end = String((json.string("end_date") ?? "").prefix(10))
+        endsAt = json.string("ends_at").flatMap { ISO8601DateFormatter().date(from: $0) }
         renewal = json.bool("renewal") ?? false
         renewalAvailable = json.bool("renewal_available") ?? false
         discount = PackageDiscount(json["discount"])
@@ -406,8 +411,13 @@ struct ShopProduct: Identifiable, Equatable {
     let terms: String
     let footer: String
     let map: String
+    /// How many more this user may buy, as the server counts it (their limit and the stock); nil when it sends none.
+    var available: Int? = nil
 
-    var left: Int { limit > 0 ? max(0, limit - owned) : 99 }
+    var left: Int {
+        if let available { return max(0, available) }
+        return limit > 0 ? max(0, limit - owned) : 99
+    }
 
     var daysLeft: Int? {
         guard !ends.isEmpty else { return nil }
@@ -425,7 +435,7 @@ struct OwnedVoucher: Identifiable, Equatable {
 
 /// One voucher the user bought, from `vouchers/history`.
 struct VoucherRecord: Identifiable, Equatable {
-    enum Status: String { case active, used, unavailable }
+    enum Status: String { case active, used, expired, unavailable }
 
     let id: Int
     let voucherID: Int

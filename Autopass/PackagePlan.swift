@@ -64,7 +64,7 @@ struct PackagePlan: Equatable {
         passID = pass.id
         renewalAvailable = pass.renewalAvailable
         plate = pass.plate
-        isExpired = Self.ended(pass.end)
+        isExpired = pass.isOver
         history = []
     }
 

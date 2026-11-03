@@ -140,11 +140,11 @@ struct ProfileView: View {
 
     private var packageLine: String {
         // With several live packages, count them instead of describing one car's.
-        let live = app.passes.filter { !PackagePlan.ended($0.end) }
+        let live = app.passes.filter { !$0.isOver }
         if live.count > 1 { return w.activePackages(live.count) }
         guard let car = app.selectedCar, let pass = app.bestPass(plate: car.plate) else { return w.noPackage }
         let plate = displayPlate(pass.plate)
-        let state = PackagePlan.ended(pass.end) ? app.text(.expired) : pass.unlimited ? w.unlimited : w.washesLeftOf(pass.left, pass.total)
+        let state = pass.isOver ? app.text(.expired) : pass.unlimited ? w.unlimited : w.washesLeftOf(pass.left, pass.total)
         return plate.isEmpty ? state : "\(plate) · \(state)"
     }
 
