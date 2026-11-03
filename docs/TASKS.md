@@ -112,3 +112,8 @@ Phase 2 done on `phase-2-design`. `xcodebuild` Debug iOS Simulator succeeded. Li
 - [x] Cause: the review sheet was driven by a Bool, so it could show the values from before the scan. It now gets the scan as its item, and the fields start from it.
 - [x] The plate is typed by the driver (owner's rule); the scan fills make, model and VIN.
 - [ ] Device test again.
+
+## 2026-11-03 — Plate keyboard after the scan, colour list (owner)
+- [x] Review card after the scan: the plate field is the GE plate field (letters, then the number pad, then letters: AA-123-AA) and its keyboard opens by itself.
+- [x] Colour: `ColorField` on the add and edit forms. 21 common colours (owner's list) in the app's language, with a swatch; three typed letters bring suggestions ("თეთ" → თეთრი, "whi" → White); a list button opens all colours plus "Other" to type any colour. A listed colour is stored by its English name (`CarColors`), so the admin reads one value.
+- [ ] Device test.

@@ -59,7 +59,11 @@ struct PassportReviewView: View {
                 }
                 Text(w.checkScanHint).textSecondary().foregroundStyle(Theme.ink2)
                 VStack(alignment: .leading, spacing: Theme.Space.s14) {
-                    field(app.text(.plate), text: $plate, caps: true, keyboard: .asciiCapable)
+                    VStack(alignment: .leading, spacing: Theme.Space.s6) {
+                        Text(app.text(.plate)).textBadge().foregroundStyle(Theme.muted)
+                        // Letters, then the number pad, then letters again (AA-123-AA); opens by itself.
+                        PlateField(text: $plate, label: app.text(.plate), autoFocus: true)
+                    }
                     field(w.make, text: $make, caps: true)
                     field(app.text(.model), text: $model, caps: true)
                     if !match.isEmpty {
@@ -91,10 +95,6 @@ struct PassportReviewView: View {
             }
         }
         .task(id: make + "|" + model) { await findInCatalog() }
-        .onChange(of: plate) { _, value in
-            let next = PlateInput.formatted(PlateInput.normalize(value))
-            if next != value { plate = next }
-        }
         .onChange(of: vin) { _, value in
             let next = String(value.uppercased().filter { $0.isASCII && ($0.isLetter || $0.isNumber) }.prefix(17))
             if next != value { vin = next }
