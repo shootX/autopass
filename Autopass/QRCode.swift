@@ -1,6 +1,23 @@
 import SwiftUI
 import UIKit
 
+/// A code as the server sends it: the SVG, when it ends (`X-QR-Expires`) and which code it is (`X-QR-Id`,
+/// sent back to the live check so it asks about this code, not any code of the package).
+struct QRCodeImage {
+    let svg: String
+    let expires: Date
+    let id: String?
+}
+
+/// What the server says about the code on screen.
+enum CodeState {
+    case live
+    /// A wash used it, or it ended: the screen takes the next one.
+    case spent
+    /// Another phone of this account took a newer code; this one no longer works.
+    case replaced
+}
+
 /// Draws the QR the backend sends as SVG. Unknown path commands draw a warning sign instead of a broken code.
 struct SVGCode: View, Equatable {
     let svg: String

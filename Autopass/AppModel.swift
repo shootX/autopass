@@ -27,6 +27,8 @@ final class AppModel {
     var ownedVouchers: [OwnedVoucher] = []
     var ownedTickets: [OwnedTicket] = []
     var agenda: [Visit] = []
+    /// Company cars waiting for the driver's yes; the main screen asks about the first one.
+    var fleetInvites: [FleetInvite] = []
     /// The sign-in brought back an account deleted less than 90 days ago; the main screen says so once.
     var accountRestored = false
     private var started = false
@@ -88,6 +90,7 @@ final class AppModel {
         do {
             let json = try await APIClient.shared.send("me")
             user = Account(json["user"])
+            fleetInvites = json["fleet_invites"]?.array.compactMap(FleetInvite.init) ?? []
         } catch APIError.unauthorized {
             await forceSignOut()
             return
@@ -167,6 +170,7 @@ final class AppModel {
         ownedVouchers = []
         ownedTickets = []
         agenda = []
+        fleetInvites = []
         draftBranchID = nil
         selectedCarID = nil
     }

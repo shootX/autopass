@@ -48,8 +48,33 @@ extension AppModel {
         async let carError = loadCars()
         async let visitError = loadVisits()
         async let passError = loadPasses()
+        async let invites: Void = loadFleetInvites()
         let errors = await [branchError, carError, visitError, passError]
+        await invites
         return errors.compactMap { $0 }.first
+    }
+
+    /// Company cars waiting for the driver's yes. Quiet on failure: the next load asks again.
+    func loadFleetInvites() async {
+        guard user?.isManager != true,
+              let json = try? await APIClient.shared.send("fleet-invites") else { return }
+        fleetInvites = json["invites"]?.array.compactMap(FleetInvite.init) ?? []
+    }
+
+    /// The driver's answer about a company car. A yes makes their car a company car, so cars and passes reload.
+    func answerFleetInvite(_ id: Int, accept: Bool) async throws {
+        _ = try await APIClient.shared.send("fleet-invites/\(id)/\(accept ? "accept" : "decline")", method: "POST")
+        dropFleetInvite(id)
+        if accept {
+            async let cars = loadCars()
+            async let passes = loadPasses()
+            _ = await (cars, passes)
+        }
+    }
+
+    /// Answered, or nothing left to ask (answered elsewhere, or an administrator has to fix the car first).
+    func dropFleetInvite(_ id: Int) {
+        fleetInvites.removeAll { $0.id == id }
     }
 
     func loadOffers(carID: Int) async -> String? {
@@ -134,26 +159,42 @@ extension AppModel {
         return url
     }
 
-    func qrSVG(passID: Int) async throws -> (svg: String, expires: Date) {
+    func qrSVG(passID: Int) async throws -> QRCodeImage {
         try await svgCode("packages/\(passID)/qr")
     }
 
     /// The rotating code of a company car; the server replaces it on every call.
-    func companyQRSVG(carID: Int) async throws -> (svg: String, expires: Date) {
+    func companyQRSVG(carID: Int) async throws -> QRCodeImage {
         try await svgCode("mycars/\(carID)/company-qr")
     }
 
-    /// Whether the package code on screen still works (a wash spends it); nil when the server can't tell.
-    func qrLive(passID: Int) async -> Bool? {
-        try? await APIClient.shared.send("packages/\(passID)/qr/live").bool("live")
+    /// Whether the package code on screen (`codeID`) still works: a wash, or a newer code on another phone, ends it.
+    func qrLive(passID: Int, codeID: String?) async -> CodeState? {
+        await liveCheck("packages/\(passID)/qr/live", codeID: codeID)
     }
 
-    /// Whether the company car code on screen still works; nil when the server can't tell.
-    func companyQRLive(carID: Int) async -> Bool? {
-        try? await APIClient.shared.send("mycars/\(carID)/company-qr/live").bool("live")
+    /// Whether the company car code on screen still works.
+    func companyQRLive(carID: Int, codeID: String?) async -> CodeState? {
+        await liveCheck("mycars/\(carID)/company-qr/live", codeID: codeID)
     }
 
-    private func svgCode(_ path: String) async throws -> (svg: String, expires: Date) {
+    /// A dropped connection counts as still live, so the next check asks again; nil when the server can't tell
+    /// (an older server), and the code then only renews when it expires.
+    private func liveCheck(_ path: String, codeID: String?) async -> CodeState? {
+        let query = codeID.map { "?code=\($0)" } ?? ""
+        do {
+            let json = try await APIClient.shared.send(path + query)
+            guard let live = json.bool("live") else { return nil }
+            if live { return .live }
+            return json.bool("replaced") == true ? .replaced : .spent
+        } catch APIError.network {
+            return .live
+        } catch {
+            return nil
+        }
+    }
+
+    private func svgCode(_ path: String) async throws -> QRCodeImage {
         let (data, http) = try await APIClient.shared.bytes(path)
         guard let text = String(data: data, encoding: .utf8), text.contains("<svg") else {
             throw APIError.server(text(.errorGeneric))
@@ -164,7 +205,11 @@ extension AppModel {
         } else {
             expires = Date().addingTimeInterval(6 * 60)
         }
-        return (text, expires)
+        // Which code this is, for the live check; only a short hex id is taken.
+        let id = http.value(forHTTPHeaderField: "X-QR-Id").flatMap { raw in
+            !raw.isEmpty && raw.count <= 64 && raw.allSatisfy(\.isHexDigit) ? raw : nil
+        }
+        return QRCodeImage(svg: text, expires: expires, id: id)
     }
 
     /// The backend maps the catalog pick (`source` + ids) to its own model row (`CarCatalog::resolveModelId`).

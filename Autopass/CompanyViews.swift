@@ -124,7 +124,93 @@ struct CompanyScanResult: View {
     }
 }
 
+/// A company named a car the driver already has in the app. The car, and the packages on it, join the company only
+/// after this yes; a no keeps them the driver's. Swiping it away asks again on the next app start.
+struct FleetInviteSheet: View {
+    let invite: FleetInvite
+    var onPostpone: () -> Void
+    @Environment(AppModel.self) private var app
+    @Environment(\.appLanguage) private var lang
+    /// The answer being sent: true for yes, false for no.
+    @State private var sending: Bool?
+    @State private var error = ""
+    /// The server takes no answer any more: answered on another phone, or an administrator has to fix the car first.
+    @State private var over = false
+
+    private var w: Words { Words(lang: lang) }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Theme.Space.s16) {
+                Text(w.fleetInviteTitle(invite.company))
+                    .textHero()
+                    .foregroundStyle(Theme.ink)
+                HStack(spacing: Theme.Space.s12) {
+                    PlateView(plate: displayPlate(invite.plate))
+                    if !invite.car.isEmpty {
+                        Text(invite.car)
+                            .textBodyStrong()
+                            .foregroundStyle(Theme.ink2)
+                    }
+                }
+                Text(w.fleetInviteBody)
+                    .textSecondary()
+                    .foregroundStyle(Theme.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+                if !error.isEmpty { Note(text: error, bad: true) }
+                if over {
+                    PrimaryButton(title: "OK") { app.dropFleetInvite(invite.id) }
+                } else {
+                    PrimaryButton(title: w.fleetInviteAccept, loading: sending == true) { answer(true) }
+                    GhostButton(title: w.fleetInviteDecline) { answer(false) }
+                        .disabled(sending != nil)
+                }
+            }
+            .padding(Theme.Space.s22)
+        }
+        .presentationDetents([.medium, .large])
+        .interactiveDismissDisabled(sending != nil)
+        .onDisappear {
+            // Swiped away without an answer: not again on this run.
+            if app.fleetInvites.contains(where: { $0.id == invite.id }) { onPostpone() }
+        }
+    }
+
+    private func answer(_ accept: Bool) {
+        guard sending == nil else { return }
+        sending = accept
+        Task {
+            defer { sending = nil }
+            do {
+                try await app.answerFleetInvite(invite.id, accept: accept)
+            } catch APIError.server(let message) {
+                // The server's answer is final for this invite; a network error can be tried again.
+                self.error = app.describe(APIError.server(message))
+                self.over = true
+            } catch {
+                self.error = app.describe(error)
+            }
+        }
+    }
+}
+
 extension Words {
+    func fleetInviteTitle(_ company: String) -> String {
+        let name = company.isEmpty ? pick("კომპანია", "A company", "Компания") : company
+        return pick("\(name) ამ მანქანას თავის ავტოპარკში ამატებს", "\(name) wants to add this car to its fleet", "\(name) добавляет эту машину в свой автопарк")
+    }
+
+    var fleetInviteBody: String {
+        pick(
+            "ეს მანქანა აპში უკვე გაქვს. თუ დაეთანხმები, ის კომპანიის მანქანა გახდება: მას კომპანია მართავს, სანამ კომპანიისაა, აპიდან ვერ წაშლი, და თუ კომპანია მძღოლს შეცვლის, მანქანა და მასზე ნაყიდი პაკეტები ახალ მძღოლთან გადავა. თუ უარს იტყვი, მანქანა და პაკეტები შენთან რჩება.",
+            "You already have this car in the app. If you agree, it becomes a company car: the company manages it, you can't remove it from the app while it's theirs, and if the company changes the driver, the car and the packages bought for it move to the new driver. If you say no, the car and its packages stay yours.",
+            "Эта машина уже есть у вас в приложении. Если согласитесь, она станет машиной компании: ею управляет компания, удалить её из приложения, пока она у компании, нельзя, а если компания сменит водителя, машина и купленные для неё пакеты перейдут к новому водителю. Если откажетесь, машина и пакеты останутся у вас."
+        )
+    }
+
+    var fleetInviteAccept: String { pick("ვეთანხმები", "I agree", "Согласен") }
+    var fleetInviteDecline: String { pick("არ ვეთანხმები", "No, keep it mine", "Не согласен") }
+
     func companyCar(_ name: String) -> String {
         let label = pick("კომპანიის მანქანა", "Company car", "Машина компании")
         return name.isEmpty ? label : "\(label) · \(name)"
