@@ -30,6 +30,12 @@ final class PushAppDelegate: NSObject, UIApplicationDelegate, UNUserNotification
 }
 
 enum PushRegistration {
+    static let tokenKey = "autopass.apnsToken"
+
+    /// This phone's APNs token, if the system gave one.
+    static var deviceToken: String? {
+        UserDefaults.standard.string(forKey: tokenKey).flatMap { $0.isEmpty ? nil : $0 }
+    }
     /// Called once the user is signed in: asks the first time, re-registers on later launches.
     @MainActor
     static func start() async {
@@ -54,6 +60,8 @@ enum PushRegistration {
         #endif
         // The server writes the push in this language, so a change of language uploads the token again.
         let lang = UserDefaults.standard.string(forKey: "autopass.lang") ?? "ka"
+        // Kept so signing out on this phone can tell the server to stop pushing here (other phones keep theirs).
+        UserDefaults.standard.set(token, forKey: tokenKey)
         _ = try? await APIClient.shared.send("device/apns", method: "POST", body: ["token": token, "sandbox": sandbox, "lang": lang])
     }
 

@@ -138,7 +138,8 @@ extension AppModel {
 
     func cancelVisit(_ id: Int) async throws {
         _ = try await APIClient.shared.send("appointments/\(id)/remove", method: "DELETE")
-        visits.removeAll { $0.id == id }
+        // The booking stays in the history as cancelled.
+        _ = await loadVisits()
     }
 
     func removePass(_ id: Int) async throws {

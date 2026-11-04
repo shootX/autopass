@@ -93,7 +93,9 @@ actor APIClient {
 
     func endSession() async {
         if accessToken != nil || KeychainStore.read() != nil {
-            _ = try? await raw("refresh/logout", method: "POST", body: nil, authorized: accessToken != nil, cookie: true)
+            // This phone stops getting the account's pushes; the account's other phones keep theirs.
+            let device: [String: Any]? = PushRegistration.deviceToken.map { ["apns_token": $0] }
+            _ = try? await raw("refresh/logout", method: "POST", body: device, authorized: accessToken != nil, cookie: true)
         }
         accessToken = nil
         KeychainStore.clear()
@@ -146,6 +148,11 @@ actor APIClient {
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        // The server answers in the language picked in the app, not the phone's.
+        let lang = UserDefaults.standard.string(forKey: "autopass.lang") ?? "ka"
+        let appLang = ["ka", "en", "ru"].contains(lang) ? lang : "ka"
+        request.setValue(appLang, forHTTPHeaderField: "X-App-Lang")
+        request.setValue(appLang, forHTTPHeaderField: "Accept-Language")
         if let body {
             do {
                 request.httpBody = try JSONSerialization.data(withJSONObject: body)
