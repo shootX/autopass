@@ -11,6 +11,9 @@ struct PackagesView: View {
     @State private var qr = ""
     @State private var qrPassID: Int?
     @State private var qrExpires = Date.distantFuture
+    @State private var qrCodeID: String?
+    @State private var qrError = ""
+    @State private var qrTicket = UUID()
     @State private var qrCaptured = UIScreen.main.isCaptured
     @State private var showQR = false
     @State private var checkout: CheckoutPage?
@@ -155,6 +158,12 @@ struct PackagesView: View {
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     } else if qr.contains("<svg") {
                         SVGCode(svg: qr)
+                    } else if !qrError.isEmpty {
+                        Image(systemName: "qrcode")
+                            .appFont(size: 64, weight: .regular)
+                            .foregroundStyle(Theme.hairline)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .accessibilityHidden(true)
                     } else {
                         ProgressView()
                     }
@@ -170,6 +179,12 @@ struct PackagesView: View {
                         .foregroundStyle(Theme.muted)
                 }
             }
+            if !qrError.isEmpty {
+                Note(text: qrError, bad: true)
+                if let qrPassID {
+                    TextButton(title: w.retry) { Task { await refreshQR(qrPassID) } }
+                }
+            }
             TextButton(title: app.text(.cancel)) { showQR = false }
         }
         .padding(24)
@@ -179,12 +194,13 @@ struct PackagesView: View {
             guard showQR, wait > 0, wait < 400, let qrPassID else { return }
             try? await Task.sleep(for: .seconds(wait))
             guard !Task.isCancelled, showQR else { return }
-            await openQR(qrPassID)
+            await refreshQR(qrPassID)
         }
+        .task(id: qr) { await watchForWash() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.userDidTakeScreenshotNotification)) { _ in
             guard showQR, let qrPassID else { return }
             qr = ""
-            Task { await openQR(qrPassID) }
+            Task { await refreshQR(qrPassID) }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIScreen.capturedDidChangeNotification)) { _ in
             qrCaptured = UIScreen.main.isCaptured
@@ -221,15 +237,71 @@ struct PackagesView: View {
         }
     }
 
+    /// Opens the code sheet for a package. A failure before the sheet is up shows on the page.
     private func openQR(_ id: Int) async {
         do {
             let code = try await app.qrSVG(passID: id)
             qrPassID = id
-            qr = code.svg
-            qrExpires = code.expires
+            show(code)
             showQR = true
         } catch {
             self.error = app.describe(error)
+        }
+    }
+
+    /// A new code while the sheet is up (expiry, screenshot, Try again). A failure clears the old code and
+    /// shows in the sheet with Try again, so a spent or ended code is never left on screen.
+    private func refreshQR(_ id: Int) async {
+        let mark = UUID()
+        qrTicket = mark
+        do {
+            let code = try await app.qrSVG(passID: id)
+            guard qrTicket == mark, showQR else { return }
+            show(code)
+        } catch {
+            guard qrTicket == mark else { return }
+            qr = ""
+            qrCodeID = nil
+            qrExpires = .distantFuture
+            qrError = app.describe(error)
+            // The server gives no code for a package past its end or used up: the page shows its real state.
+            _ = await app.loadPasses()
+        }
+    }
+
+    private func show(_ code: QRCodeImage) {
+        qr = code.svg
+        qrExpires = code.expires
+        qrCodeID = code.id
+        qrError = ""
+    }
+
+    /// Same check as the QR tab: every few seconds asks whether the code on screen still works, so a wash
+    /// takes it off at once instead of leaving a spent code until it expires.
+    private func watchForWash() async {
+        guard showQR, qr.contains("<svg"), let id = qrPassID else { return }
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(5))
+            guard !Task.isCancelled, showQR, qr.contains("<svg"), qrPassID == id, qrExpires > Date() else { return }
+            // nil: a server without this check; the code still renews when it expires.
+            guard let state = await app.qrLive(passID: id, codeID: qrCodeID), !Task.isCancelled else { return }
+            if state == .live { continue }
+            qr = ""
+            qrCodeID = nil
+            if state == .replaced {
+                // Taking the code back here would end the other phone's code: the driver taps Try again.
+                qrExpires = .distantFuture
+                qrError = w.qrOpenedElsewhere
+                return
+            }
+            _ = await app.loadPasses()
+            if let pass = app.passes.first(where: { $0.id == id }), !pass.isOver, pass.hasWashes {
+                await refreshQR(id)
+            } else {
+                // Used up or ended with this wash: nothing more to show.
+                showQR = false
+            }
+            return
         }
     }
 
