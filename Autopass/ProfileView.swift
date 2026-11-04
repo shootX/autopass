@@ -220,6 +220,17 @@ struct ProfileEditView: View {
     }
 
     private func save() {
+        // The server keeps a name it has and refuses an empty one: clearing a filled field is said here,
+        // instead of a "saved" over the old name that stays.
+        let pairs: [(typed: String, saved: String)] = [(name, app.user?.name ?? ""), (surname, app.user?.surname ?? "")]
+        let cleared = pairs.contains { pair in
+            pair.typed.trimmingCharacters(in: .whitespaces).isEmpty && !pair.saved.trimmingCharacters(in: .whitespaces).isEmpty
+        }
+        if cleared {
+            notice = ""
+            error = Words(lang: lang).nameRequired
+            return
+        }
         busy = true
         Task {
             defer { busy = false }

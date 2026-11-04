@@ -286,6 +286,9 @@ struct Words {
     var qrOpenedElsewhere: String {
         pick("ეს QR კოდი სხვა ტელეფონზე გაიხსნა და აქ აღარ მუშაობს.", "This QR code was opened on another phone and no longer works here.", "Этот QR-код открыли на другом телефоне, здесь он больше не работает.")
     }
+    var nameRequired: String {
+        pick("სახელი და გვარი ცარიელი ვერ დარჩება. ჩაწერე ან დატოვე როგორც იყო.", "Name and surname can't be left empty. Type them in or keep them as they were.", "Имя и фамилия не могут быть пустыми. Введите их или оставьте как было.")
+    }
     var qrFailed: String { pick("QR კოდი არ მუშაობს", "This QR code didn't work", "QR-код не сработал") }
     func afterApproval(_ n: Int) -> String { pick("დადასტურების შემდეგ — \(n)", "after approval: \(n)", "после подтверждения: \(n)") }
     var branchesTitle: String { pick("ფილიალები", "Branches", "Филиалы") }
