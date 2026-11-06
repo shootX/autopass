@@ -109,6 +109,7 @@ struct QRScreen<Code: View>: View {
 
 struct QRView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.scenePhase) private var scenePhase
     @State private var error = ""
     @State private var plate: String?
     @State private var qr = ""
@@ -182,6 +183,10 @@ struct QRView: View {
         .task { await prepare() }
         .onAppear(perform: ScreenBrightness.raise)
         .onDisappear(perform: ScreenBrightness.restore)
+        // Leaving the app doesn't call onDisappear, and iOS keeps the app's brightness in other apps until the lock.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { ScreenBrightness.raise() } else { ScreenBrightness.restore() }
+        }
         .onChange(of: usable) { _, _ in
             qr = ""
             error = ""
@@ -259,14 +264,20 @@ struct QRView: View {
                 error = Words(lang: app.lang).qrOpenedElsewhere
                 return
             }
-            switch source {
-            case .pass: _ = await app.loadPasses()
-            case .company: _ = await app.loadCars()
-            }
-            // Used up now: the screen shows that instead (onChange of usable); otherwise the next code.
-            if usable == source { await load(source) }
+            // Clearing `qr` above cancels this task (its id), and with it any request still running in it,
+            // so the new count and the next code load in a task of their own.
+            Task { await renewAfterWash(source) }
             return
         }
+    }
+
+    private func renewAfterWash(_ source: Source) async {
+        switch source {
+        case .pass: _ = await app.loadPasses()
+        case .company: _ = await app.loadCars()
+        }
+        // Used up now: the screen shows that instead (onChange of usable); otherwise the next code.
+        if usable == source { await load(source) }
     }
 
     private func load(_ source: Source) async {

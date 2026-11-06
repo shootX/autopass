@@ -203,7 +203,10 @@ extension AppModel {
         }
         let expires: Date
         if let raw = http.value(forHTTPHeaderField: "X-QR-Expires"), let stamp = TimeInterval(raw) {
-            expires = Date(timeIntervalSince1970: stamp)
+            // The stamp is on the server's clock. Its lifetime is measured against the server's own `Date`, so a
+            // phone clock that runs ahead doesn't see every new code as already expired and ask again each second.
+            let serverNow = http.value(forHTTPHeaderField: "Date").flatMap { Self.httpDate.date(from: $0) }
+            expires = Date().addingTimeInterval(stamp - (serverNow ?? Date()).timeIntervalSince1970)
         } else {
             expires = Date().addingTimeInterval(6 * 60)
         }
@@ -323,6 +326,15 @@ extension AppModel {
             body: ["approve_token": hit.token]
         )
     }
+
+    /// The HTTP `Date` header: "Fri, 06 Nov 2026 21:30:00 GMT".
+    private static let httpDate: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(identifier: "GMT")
+        formatter.dateFormat = "EEE, dd MMM yyyy HH:mm:ss zzz"
+        return formatter
+    }()
 
     private func fillOwned(_ item: ShopProduct, _ counted: Int) -> ShopProduct {
         ShopProduct(
