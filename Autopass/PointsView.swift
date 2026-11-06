@@ -375,6 +375,10 @@ struct PointsView: View {
     }
 
     private func stamp(_ raw: String) -> String {
+        // `created_at` comes in UTC; the day and the time are shown in Tbilisi time, like every other date.
+        if let moment = ServiceDay.moment(raw) {
+            return "\(ServiceDay.spoken(moment, lang: app.lang)) · \(ServiceDay.clock(moment))"
+        }
         let day = spokenDate(raw, lang: app.lang)
         guard let time = raw.split(separator: "T").dropFirst().first else { return day }
         let clock = clockLabel(String(time))
