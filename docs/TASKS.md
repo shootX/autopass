@@ -123,5 +123,8 @@ Phase 2 done on `phase-2-design`. `xcodebuild` Debug iOS Simulator succeeded. Li
 - [x] Preserve retry controls on temporary fleet-consent failures; refresh pending invites with `/me`.
 - [x] Cap ticket quantity at 20 and honor server stock; open archived owned-ticket detail using the history payload.
 - [x] Isolate SwiftPM resolution and retry only its known artifact collision.
-- [ ] Verify simulator CI and on-device consent accept/decline, a temporary server error followed by retry, archived ticket details, and ticket stock.
+- [ ] Verify simulator CI and on-device consent accept/decline, and a temporary server error followed by retry.
 - [ ] Distribute the updated app before the accompanying backend consent/body corrective migrations.
+
+## 2026-11-06 — Giveaways removed
+- [x] Giveaways (tickets) are out of the app: shop sections, ticket model, `tickets/buy`, copy, tests in TESTING.md and the App Review notes. The backend still has them; the app ignores `tickets` and `my_tickets` in `shop/home`.

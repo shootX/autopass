@@ -94,9 +94,7 @@ extension AppModel {
     func loadShop() async -> String? {
         do {
             let json = try await APIClient.shared.send("shop/home")
-            vouchers = products(json["vouchers"], kind: "voucher")
-            tickets = products(json["tickets"], kind: "ticket")
-            ticketArchive = products(json["my_tickets"], kind: "ticket")
+            vouchers = products(json["vouchers"])
             ownedVouchers = json["my_vouchers"]?.array.enumerated().compactMap { index, item -> OwnedVoucher? in
                 let name = item.string("name") ?? ""
                 let code = item.string("code") ?? ""
@@ -105,15 +103,8 @@ extension AppModel {
                 guard !name.isEmpty || !code.isEmpty else { return nil }
                 return OwnedVoucher(id: id, voucherID: voucherID, name: name, code: code, photo: shopPhoto(item.string("photo")))
             } ?? []
-            ownedTickets = json["my_tickets"]?.array.compactMap { item -> OwnedTicket? in
-                guard let id = item.int("id") ?? item.int("ticket_id") else { return nil }
-                return OwnedTicket(id: id, name: item.string("name") ?? "", qty: item.int("qty") ?? 1, photo: shopPhoto(item.string("photo")))
-            } ?? []
             vouchers = vouchers.map { item in
                 fillOwned(item, ownedVouchers.filter { $0.voucherID == item.id }.count)
-            }
-            tickets = tickets.map { item in
-                fillOwned(item, ownedTickets.first { $0.id == item.id }?.qty ?? 0)
             }
             return nil
         } catch {
@@ -302,12 +293,6 @@ extension AppModel {
         return link
     }
 
-    func buyTicket(_ id: Int, qty: Int) async throws {
-        _ = try await APIClient.shared.send("tickets/buy", method: "POST", body: ["ticket_id": id, "qty": qty])
-        await reloadMe()
-        _ = await loadShop()
-    }
-
     func readQR(_ code: String) async throws -> ScanHit {
         // One path segment only: "/", "?", "#" and ".." from a crafted QR must not reach other endpoints.
         let segment = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_~")
@@ -341,7 +326,6 @@ extension AppModel {
             id: item.id,
             name: item.name,
             price: item.price,
-            kind: item.kind,
             limit: item.limit,
             owned: max(item.owned, counted),
             detail: item.detail,
@@ -356,7 +340,7 @@ extension AppModel {
         )
     }
 
-    private func products(_ json: JSON?, kind: String) -> [ShopProduct] {
+    private func products(_ json: JSON?) -> [ShopProduct] {
         json?.array.compactMap { item -> ShopProduct? in
             guard item.bool("deleted") != true, let id = item.int("id") else { return nil }
             let percent = item.int("percent") ?? 0
@@ -365,13 +349,12 @@ extension AppModel {
                 id: id,
                 name: item.string("name") ?? "",
                 price: item.int("price") ?? 0,
-                kind: kind,
                 // A voucher's limit per user; `count` is the stock in all, not what one person may buy.
                 limit: item.int("user_limit") ?? 0,
                 owned: item.int("owned") ?? 0,
                 detail: item.string("description") ?? "",
                 category: category,
-                badge: kind == "voucher" && percent > 0 ? "-\(percent)%" : "",
+                badge: percent > 0 ? "-\(percent)%" : "",
                 photo: shopPhoto(item.string("photo")),
                 ends: item.string("date_to") ?? "",
                 terms: item.string("conditions") ?? "",

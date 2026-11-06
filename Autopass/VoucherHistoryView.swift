@@ -31,7 +31,7 @@ struct VoucherHistoryView: View {
                             .padding(.top, 32)
                     } else if list.isEmpty {
                         EmptyState(
-                            icon: "ticket",
+                            icon: "tag",
                             title: showHistory ? w.noVoucherHistory : w.noActiveVouchers
                         )
                         .padding(.top, 24)

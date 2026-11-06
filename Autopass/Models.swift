@@ -421,7 +421,6 @@ struct ShopProduct: Identifiable, Equatable {
     let id: Int
     let name: String
     let price: Int
-    let kind: String
     let limit: Int
     let owned: Int
     let detail: String
@@ -436,14 +435,8 @@ struct ShopProduct: Identifiable, Equatable {
     var available: Int? = nil
 
     var left: Int {
-        if kind == "ticket" { return max(0, min(20, available ?? 20)) }
         if let available { return max(0, available) }
         return limit > 0 ? max(0, limit - owned) : 99
-    }
-
-    var daysLeft: Int? {
-        guard !ends.isEmpty else { return nil }
-        return daysUntil(ends)
     }
 
     /// Past its last day. The server stops listing it that day; this also drops it from a list loaded before.
@@ -491,13 +484,6 @@ struct VoucherRecord: Identifiable, Equatable {
         bought = json.string("purchased_at") ?? ""
         used = json.string("used_at") ?? ""
     }
-}
-
-struct OwnedTicket: Identifiable, Equatable {
-    let id: Int
-    let name: String
-    let qty: Int
-    let photo: URL?
 }
 
 func shopPhoto(_ raw: String?) -> URL? {

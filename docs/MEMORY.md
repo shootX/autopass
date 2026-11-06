@@ -80,3 +80,7 @@ The owner rejected the custom camera and whole-card OCR (2026-11-02) and chose t
 - Tickets use the server's stock and a hard 20-per-request cap (also with older server responses). `my_tickets` supplies archived product detail in the companion backend; `ticketArchive` supplies detail when an offer leaves the catalog, with no purchase action (`left=0`). Signing out clears it.
 - CI resolves SwiftPM in an isolated runner directory and retries only the observed “already exists in file system” artifact collision after clearing that task-owned directory. Other dependency/build errors still fail the run.
 - Release this app before backend corrective migrations require consent on legacy fleet links. Body confirmation remains server-enforced; unconfirmed or category-mismatched paid packages are preserved but cannot generate a usable QR until resolved.
+
+## 2026-11-06 — Giveaways removed (owner)
+
+The owner took giveaways out of the app for now. A ticket is bought with points and points with money, so a paid entry for a prize reads as a lottery, which App Review allows only with a licence (Guideline 5.3.4). The shop shows vouchers only; `ShopProduct` has no `kind`; `tickets`, `my_tickets` and `tickets/buy` are not used. The backend and the website keep their giveaway parts. Bring giveaways back only with a licence or a free way to enter.
