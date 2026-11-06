@@ -9,7 +9,7 @@ enum CopyKey {
     case passwordChanged, deleteConfirm, noCars, remaining, renewal, openMaps, call
     case agenda, pending, confirmed, cancelled, done, expired, moved
     case month, search, service, date, time, car, booked, remove
-    case cameraNeeded, cameraDenied, myVouchers, ticket, voucher, male, female, sex
+    case cameraNeeded, cameraDenied, myVouchers, voucher, male, female, sex
     case signOutTitle, offline, errorGeneric, washes, price, invalidPhone, invalidPlate
     case shortPassword, badLogin, choose, bookAction, rescan, loading, code
     case welcome, welcomeSub, noAccount, pickPackage, list, days, washesLeft, packageEnds, activePackage, add
@@ -17,11 +17,11 @@ enum CopyKey {
     case myPoints, history, referrals, share, buyPoints, amount, toPay
     case noHistory, yourLink, copyLink, copied, how
     case refEarn
-    case discounts, giveaway, myTickets, qty, total, notEnough, limitReached, all
-    case balance, coins, daysLeft, buyMore, joinGiveaway, noVouchers, noTickets
-    case yourCode, termsTitle, take, currentBalance, newBalance, bought, join
+    case discounts, qty, total, notEnough, limitReached, all
+    case balance, coins, buyMore, noVouchers
+    case yourCode, termsTitle, take, currentBalance, newBalance, bought
     case qrExpired
-    case removePassConfirm, removeCarConfirm, saved, approved, paymentClosed, otherMaps, giveawayRules, pointPurpose
+    case removePassConfirm, removeCarConfirm, saved, approved, paymentClosed, otherMaps, pointPurpose
 }
 
 enum Copy {
@@ -97,7 +97,6 @@ enum Copy {
         case .cameraNeeded: return pick(lang, "კამერა საჭიროა QR-ის წასაკითხად.", "Camera is needed to read the QR.", "Камера нужна, чтобы прочитать QR.")
         case .cameraDenied: return pick(lang, "კამერაზე წვდომა უარყოფილია.", "Camera access is off.", "Доступ к камере закрыт.")
         case .myVouchers: return pick(lang, "ჩემი ვაუჩერები", "My vouchers", "Мои ваучеры")
-        case .ticket: return pick(lang, "ბილეთი", "Ticket", "Билет")
         case .voucher: return pick(lang, "ვაუჩერი", "Voucher", "Ваучер")
         case .male: return pick(lang, "კაცი", "Male", "Мужчина")
         case .female: return pick(lang, "ქალი", "Female", "Женщина")
@@ -141,8 +140,6 @@ enum Copy {
         case .how: return pick(lang, "როგორ მუშაობს", "How it works", "Как это работает")
         case .refEarn: return pick(lang, "მიიღე ქულა მათი პაკეტიდან", "Earn points from their package", "Баллы с их пакета")
         case .discounts: return pick(lang, "ფასდაკლებები", "Discounts", "Скидки")
-        case .giveaway: return pick(lang, "გათამაშება", "Giveaway", "Розыгрыш")
-        case .myTickets: return pick(lang, "ჩემი ბილეთები", "My tickets", "Мои билеты")
         case .qty: return pick(lang, "რაოდენობა", "Quantity", "Количество")
         case .total: return pick(lang, "სულ", "Total", "Итого")
         case .notEnough: return pick(lang, "ქულა არ გყოფნით", "Not enough points", "Не хватает баллов")
@@ -150,25 +147,20 @@ enum Copy {
         case .all: return pick(lang, "ყველა", "All", "Все")
         case .balance: return pick(lang, "ბალანსი", "Balance", "Баланс")
         case .coins: return pick(lang, "ქულები", "points", "баллы")
-        case .daysLeft: return pick(lang, "დღე დარჩა", "days left", "осталось дней")
         case .buyMore: return pick(lang, "კიდევ ყიდვა", "Buy more", "Купить ещё")
-        case .joinGiveaway: return pick(lang, "მონაწილეობა გათამაშებაში", "Join the giveaway", "Участвовать в розыгрыше")
         case .noVouchers: return pick(lang, "ვაუჩერები ჯერ არ არის.", "No vouchers yet.", "Ваучеров пока нет.")
-        case .noTickets: return pick(lang, "ბილეთები ჯერ არ არის.", "No tickets yet.", "Билетов пока нет.")
         case .yourCode: return pick(lang, "თქვენი ფასდაკლების კოდი:", "Your discount code:", "Ваш код скидки:")
         case .termsTitle: return pick(lang, "მოხმარების პირობები:", "Terms of use:", "Условия использования:")
         case .take: return pick(lang, "აიღე", "Take", "Забрать")
         case .currentBalance: return pick(lang, "მიმდინარე ბალანსი", "Current balance", "Текущий баланс")
         case .newBalance: return pick(lang, "ახალი ბალანსი", "New balance", "Новый баланс")
         case .bought: return pick(lang, "ყიდვა წარმატებით", "Purchased", "Покупка прошла")
-        case .join: return pick(lang, "მონაწილეობა", "Take part", "Участвовать")
         case .qrExpired: return pick(lang, "კოდი აღარ მოქმედებს", "This code has expired", "Код больше не действует")
         case .removePassConfirm: return pick(lang, "პაკეტი წაიშლება. დარჩენილი რეცხვები დაიკარგება.", "The package will be removed. Remaining washes will be lost.", "Пакет будет удалён. Оставшиеся мойки пропадут.")
         case .removeCarConfirm: return pick(lang, "მანქანა წაიშლება.", "The car will be removed.", "Машина будет удалена.")
         case .saved: return pick(lang, "შენახულია", "Saved", "Сохранено")
         case .approved: return pick(lang, "რეცხვა დადასტურდა", "Wash approved", "Мойка подтверждена")
         case .paymentClosed: return pick(lang, "გადახდის გვერდი დაიხურა. სტატუსი განახლდა.", "Payment page closed. Status refreshed.", "Страница оплаты закрыта. Статус обновлён.")
-        case .giveawayRules: return pick(lang, "გათამაშებას ატარებს Autopass. Apple არ არის გათამაშების სპონსორი და მასში არ მონაწილეობს. პრიზი რეალური სერვისი ან ნივთია.", "The giveaway is run by Autopass. Apple is not a sponsor and is not involved in any way. Prizes are real-world goods or services.", "Розыгрыш проводит Autopass. Apple не является спонсором и никак в нём не участвует. Призы — реальные товары или услуги.")
         case .pointPurpose: return pick(lang, "ქულები ბალანსია Autopass-ის რეცხვისა და პარტნიორების რეალური სერვისებისთვის.", "Points are a balance for Autopass washes and partners' real-world services.", "Баллы — это баланс для моек Autopass и реальных услуг партнёров.")
         case .otherMaps: return pick(lang, "სხვა რუკა", "Other maps", "Другие карты")
         }

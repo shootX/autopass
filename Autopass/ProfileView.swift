@@ -38,7 +38,7 @@ struct ProfileView: View {
                         ListRow(icon: "star", title: app.text(.myPoints), subtitle: pointsLine, showsDivider: true) {
                             route = .points
                         }
-                        ListRow(icon: "ticket", title: app.text(.myVouchers)) {
+                        ListRow(icon: "tag", title: app.text(.myVouchers)) {
                             route = .vouchers
                         }
                     }

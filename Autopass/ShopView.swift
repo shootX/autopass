@@ -2,10 +2,10 @@ import SwiftUI
 import UIKit
 
 private enum ShopLink: Hashable {
-    case catalog(String)
-    case offer(Int, String)
+    case catalog
+    case offer(Int)
     case owned(Int)
-    case ownedList(String)
+    case ownedList
 }
 
 struct ShopView: View {
@@ -24,10 +24,8 @@ struct ShopView: View {
                             .padding(.top, Theme.Space.s16)
                         balance
                         if !error.isEmpty { Note(text: error, bad: true) }
-                        section(app.text(.discounts), kind: "voucher", items: app.vouchers.filter { !$0.isOver }, empty: app.text(.empty))
-                        section(app.text(.giveaway), kind: "ticket", items: app.tickets.filter { !$0.isOver }, empty: app.text(.empty))
+                        section(app.text(.discounts), items: app.vouchers.filter { !$0.isOver }, empty: app.text(.empty))
                         mineVouchers
-                        mineTickets
                     }
                     .padding(16)
                     .padding(.bottom, Theme.Space.s8)
@@ -38,18 +36,14 @@ struct ShopView: View {
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: ShopLink.self) { link in
                 switch link {
-                case .catalog(let kind):
-                    ShopCatalogView(kind: kind)
-                case .offer(let id, let kind):
-                    ShopDetailView(productID: id, kind: kind)
+                case .catalog:
+                    ShopCatalogView()
+                case .offer(let id):
+                    ShopDetailView(productID: id)
                 case .owned(let id):
-                    ShopDetailView(productID: app.ownedVouchers.first { $0.id == id }?.voucherID ?? id, kind: "voucher", ownedID: id)
-                case .ownedList(let kind):
-                    if kind == "voucher" {
-                        VoucherHistoryView()
-                    } else {
-                        ShopOwnedListView(kind: kind)
-                    }
+                    ShopDetailView(productID: app.ownedVouchers.first { $0.id == id }?.voucherID ?? id, ownedID: id)
+                case .ownedList:
+                    VoucherHistoryView()
                 }
             }
             .task { error = await app.loadShop() ?? "" }
@@ -79,9 +73,9 @@ struct ShopView: View {
         .floating()
     }
 
-    private func section(_ title: String, kind: String, items: [ShopProduct], empty: String) -> some View {
+    private func section(_ title: String, items: [ShopProduct], empty: String) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            sectionHead(title, kind: kind)
+            sectionHead(title, link: .catalog)
             if items.isEmpty {
                 Text(empty)
                     .appFont(size: 14)
@@ -90,7 +84,7 @@ struct ShopView: View {
                     .padding(.vertical, 24)
             } else {
                 ShopRail(items: items, perPage: 4) { item in
-                    NavigationLink(value: ShopLink.offer(item.id, item.kind)) {
+                    NavigationLink(value: ShopLink.offer(item.id)) {
                         ShopOfferCard(item: item)
                     }
                     .buttonStyle(.plain)
@@ -101,7 +95,7 @@ struct ShopView: View {
 
     private var mineVouchers: some View {
         VStack(alignment: .leading, spacing: 12) {
-            sectionHead(app.text(.myVouchers), link: .ownedList("voucher"))
+            sectionHead(app.text(.myVouchers), link: .ownedList)
             if app.ownedVouchers.isEmpty {
                 Text(app.text(.noVouchers))
                     .appFont(size: 14)
@@ -119,39 +113,11 @@ struct ShopView: View {
                     .buttonStyle(.plain)
                 }
             }
-            NavigationLink(value: ShopLink.catalog("voucher")) {
+            NavigationLink(value: ShopLink.catalog) {
                 ShopMoreLabel(title: app.text(.buyMore), icon: "percent")
             }
             .buttonStyle(.plain)
         }
-    }
-
-    private var mineTickets: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            sectionHead(app.text(.myTickets), link: .ownedList("ticket"))
-            if app.ownedTickets.isEmpty {
-                Text(app.text(.noTickets))
-                    .appFont(size: 14)
-                    .foregroundStyle(Theme.muted)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8)
-            } else {
-                ShopRail(items: app.ownedTickets, perPage: 2) { item in
-                    NavigationLink(value: ShopLink.offer(item.id, "ticket")) {
-                        ShopOfferCard(item: catalogTicket(item) ?? placeholder(item), ownedQty: item.qty)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            NavigationLink(value: ShopLink.catalog("ticket")) {
-                ShopMoreLabel(title: app.text(.joinGiveaway), icon: nil)
-            }
-            .buttonStyle(.plain)
-        }
-    }
-
-    private func sectionHead(_ title: String, kind: String) -> some View {
-        sectionHead(title, link: .catalog(kind))
     }
 
     private func sectionHead(_ title: String, link: ShopLink) -> some View {
@@ -177,28 +143,19 @@ struct ShopView: View {
         app.vouchers.first { $0.id == item.voucherID }
     }
 
-    private func catalogTicket(_ item: OwnedTicket) -> ShopProduct? {
-        app.tickets.first { $0.id == item.id }
-    }
-
     private func placeholder(_ item: OwnedVoucher) -> ShopProduct {
-        ShopProduct(id: item.voucherID, name: item.name, price: 0, kind: "voucher", limit: 0, owned: 1, detail: "", category: "", badge: "", photo: item.photo, ends: "", terms: "", footer: "", map: "")
-    }
-
-    private func placeholder(_ item: OwnedTicket) -> ShopProduct {
-        ShopProduct(id: item.id, name: item.name, price: 0, kind: "ticket", limit: 0, owned: item.qty, detail: "", category: "", badge: "", photo: item.photo, ends: "", terms: "", footer: "", map: "")
+        ShopProduct(id: item.voucherID, name: item.name, price: 0, limit: 0, owned: 1, detail: "", category: "", badge: "", photo: item.photo, ends: "", terms: "", footer: "", map: "")
     }
 }
 
 private struct ShopCatalogView: View {
     @Environment(AppModel.self) private var app
-    let kind: String
 
-    private var items: [ShopProduct] { (kind == "ticket" ? app.tickets : app.vouchers).filter { !$0.isOver } }
+    private var items: [ShopProduct] { app.vouchers.filter { !$0.isOver } }
 
     var body: some View {
         VStack(spacing: 0) {
-            ShopTopBar(title: kind == "ticket" ? app.text(.giveaway) : app.text(.discounts))
+            ShopTopBar(title: app.text(.discounts))
             ScrollView {
                 if items.isEmpty {
                     Text(app.text(.empty))
@@ -209,7 +166,7 @@ private struct ShopCatalogView: View {
                 } else {
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                         ForEach(items) { item in
-                            NavigationLink(value: ShopLink.offer(item.id, item.kind)) {
+                            NavigationLink(value: ShopLink.offer(item.id)) {
                                 ShopOfferCard(item: item)
                             }
                             .buttonStyle(.plain)
@@ -228,7 +185,6 @@ private struct ShopCatalogView: View {
 private struct ShopDetailView: View {
     @Environment(AppModel.self) private var app
     let productID: Int
-    let kind: String
     var ownedID: Int?
     @State private var buying = false
     @State private var qty = 1
@@ -239,9 +195,7 @@ private struct ShopDetailView: View {
     @State private var copied = false
 
     private var product: ShopProduct? {
-        let list = kind == "ticket" ? app.tickets : app.vouchers
-        return list.first { $0.id == productID }
-            ?? (kind == "ticket" ? app.ticketArchive.first { $0.id == productID } : nil)
+        app.vouchers.first { $0.id == productID }
     }
 
     private var owned: OwnedVoucher? {
@@ -257,7 +211,7 @@ private struct ShopDetailView: View {
     var body: some View {
         let item = product
         VStack(spacing: 0) {
-            ShopTopBar(title: kind == "ticket" ? app.text(.giveaway) : app.text(.discounts), points: app.user?.spendable ?? 0)
+            ShopTopBar(title: app.text(.discounts), points: app.user?.spendable ?? 0)
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.Space.s16) {
                     hero(item)
@@ -267,12 +221,6 @@ private struct ShopDetailView: View {
                     if ownedID == nil, let item { limitNote(item) }
                     if let item { terms(item) }
                     if let item { footer(item) }
-                    if kind == "ticket" {
-                        Text(app.text(.giveawayRules))
-                            .appFont(size: 13)
-                            .foregroundStyle(Theme.muted)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
                     if !error.isEmpty { Note(text: error, bad: true) }
                 }
                 .padding(.horizontal, Theme.Space.s16)
@@ -292,7 +240,7 @@ private struct ShopDetailView: View {
     }
 
     private func hero(_ item: ShopProduct?) -> some View {
-        ShopPhoto(url: item?.photo ?? owned?.photo, ratio: 16 / 10, icon: kind == "ticket" ? "ticket" : "tag")
+        ShopPhoto(url: item?.photo ?? owned?.photo, ratio: 16 / 10, icon: "tag")
             .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card))
             .hairline(Theme.Radius.card)
             .sh1()
@@ -367,10 +315,7 @@ private struct ShopDetailView: View {
     }
 
     private func badge(_ item: ShopProduct) -> String? {
-        if item.kind == "ticket" {
-            return item.daysLeft.map { "\($0) \(app.text(.daysLeft))" }
-        }
-        return item.badge.isEmpty ? nil : item.badge
+        item.badge.isEmpty ? nil : item.badge
     }
 
     @ViewBuilder
@@ -448,7 +393,7 @@ private struct ShopDetailView: View {
     /// How many of this voucher one person can get, shown before buying (the owner's rule).
     @ViewBuilder
     private func limitNote(_ item: ShopProduct) -> some View {
-        if item.kind == "voucher", item.limit > 0 {
+        if item.limit > 0 {
             Label(Words(lang: app.lang).voucherLimit(item.limit), systemImage: "exclamationmark.circle")
                 .appFont(.subheadline, weight: .semibold)
                 .foregroundStyle(Theme.ink)
@@ -467,7 +412,7 @@ private struct ShopDetailView: View {
                     .padding(Theme.Space.s14)
                     .background(Theme.dangerTint, in: RoundedRectangle(cornerRadius: Theme.Radius.field))
             } else {
-                PrimaryButton(title: item.kind == "ticket" ? app.text(.join) : app.text(.buy)) {
+                PrimaryButton(title: app.text(.buy)) {
                     qty = 1
                     error = ""
                     buying = true
@@ -504,7 +449,7 @@ private struct ShopDetailView: View {
                         .foregroundStyle(Theme.navy)
                 }
                 Spacer()
-                if item.kind == "ticket" || item.left > 1 {
+                if item.left > 1 {
                     HStack(spacing: 8) {
                         step("minus") { if qty > 1 { qty -= 1 } }
                         Text("\(qty)").appFont(size: 18, weight: .heavy).frame(minWidth: 24)
@@ -567,12 +512,8 @@ private struct ShopDetailView: View {
         busy = true
         defer { busy = false }
         do {
-            if item.kind == "ticket" {
-                try await app.buyTicket(item.id, qty: qty)
-            } else {
-                try await app.buyVoucher(item.id, qty: qty)
-                freshCode = app.ownedVouchers.last { $0.voucherID == item.id }?.code ?? freshCode
-            }
+            try await app.buyVoucher(item.id, qty: qty)
+            freshCode = app.ownedVouchers.last { $0.voucherID == item.id }?.code ?? freshCode
             notice = app.text(.bought)
             error = ""
             buying = false
@@ -591,10 +532,8 @@ private struct ShopDetailView: View {
 }
 
 private struct ShopOfferCard: View {
-    @Environment(AppModel.self) private var app
     let item: ShopProduct
     var code: String?
-    var ownedQty: Int?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -626,13 +565,7 @@ private struct ShopOfferCard: View {
                     Spacer(minLength: 0)
                     if let price {
                         HStack(spacing: 4) {
-                            if ownedQty != nil {
-                                Image(systemName: "ticket.fill")
-                                    .appFont(size: 12, weight: .bold)
-                                    .foregroundStyle(Theme.champagne)
-                            } else {
-                                CoinMark(size: 16)
-                            }
+                            CoinMark(size: 16)
                             Text(shopAmount(price))
                                 .appFont(size: 13, weight: .bold)
                                 .foregroundStyle(Theme.navy)
@@ -651,24 +584,16 @@ private struct ShopOfferCard: View {
     }
 
     private var badge: String {
-        if code != nil { return "" }
-        if item.kind == "ticket", let days = item.daysLeft { return "\(days)" }
-        return item.badge
+        code == nil ? item.badge : ""
     }
 
     private var subtitle: String {
         if let code, !code.isEmpty { return voucherCode(code) }
-        if let ownedQty { return "\(ownedQty)" }
-        if item.kind == "ticket", let days = item.daysLeft {
-            return "\(days) \(app.text(.daysLeft))"
-        }
         return item.category
     }
 
     private var price: Int? {
-        if code != nil { return nil }
-        if let ownedQty { return ownedQty }
-        return item.price
+        code == nil ? item.price : nil
     }
 }
 
@@ -790,70 +715,6 @@ private struct ShopMoreLabel: View {
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card))
         .hairline(Theme.Radius.card)
         .sh1()
-    }
-}
-
-private struct ShopOwnedListView: View {
-    @Environment(AppModel.self) private var app
-    let kind: String
-
-    var body: some View {
-        VStack(spacing: 0) {
-            ShopTopBar(title: kind == "ticket" ? app.text(.myTickets) : app.text(.myVouchers))
-            ScrollView {
-                if kind == "ticket" {
-                    if app.ownedTickets.isEmpty {
-                        empty(app.text(.noTickets))
-                    } else {
-                        LazyVGrid(columns: columns, spacing: 10) {
-                            ForEach(app.ownedTickets) { item in
-                                NavigationLink(value: ShopLink.offer(item.id, "ticket")) {
-                                    ShopOfferCard(item: ticket(item), ownedQty: item.qty)
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                        .padding(16)
-                    }
-                } else if app.ownedVouchers.isEmpty {
-                    empty(app.text(.noVouchers))
-                } else {
-                    LazyVGrid(columns: columns, spacing: 10) {
-                        ForEach(app.ownedVouchers) { item in
-                            NavigationLink(value: ShopLink.owned(item.id)) {
-                                ShopOfferCard(item: voucher(item), code: item.code)
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                    .padding(16)
-                }
-            }
-        }
-        .background(Theme.foam)
-        .toolbar(.hidden, for: .navigationBar)
-    }
-
-    private var columns: [GridItem] {
-        [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
-    }
-
-    private func empty(_ text: String) -> some View {
-        Text(text)
-            .appFont(size: 14)
-            .foregroundStyle(Theme.muted)
-            .frame(maxWidth: .infinity)
-            .padding(.top, 32)
-    }
-
-    private func voucher(_ item: OwnedVoucher) -> ShopProduct {
-        app.vouchers.first { $0.id == item.voucherID }
-            ?? ShopProduct(id: item.voucherID, name: item.name, price: 0, kind: "voucher", limit: 0, owned: 1, detail: "", category: "", badge: "", photo: item.photo, ends: "", terms: "", footer: "", map: "")
-    }
-
-    private func ticket(_ item: OwnedTicket) -> ShopProduct {
-        app.tickets.first { $0.id == item.id }
-            ?? ShopProduct(id: item.id, name: item.name, price: 0, kind: "ticket", limit: 0, owned: item.qty, detail: "", category: "", badge: "", photo: item.photo, ends: "", terms: "", footer: "", map: "")
     }
 }
 

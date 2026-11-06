@@ -23,10 +23,7 @@ final class AppModel {
     var offers: [CatalogOffer] = []
     var offersCarID: Int?
     var vouchers: [ShopProduct] = []
-    var tickets: [ShopProduct] = []
-    var ticketArchive: [ShopProduct] = []
     var ownedVouchers: [OwnedVoucher] = []
-    var ownedTickets: [OwnedTicket] = []
     var agenda: [Visit] = []
     /// Company cars waiting for the driver's yes; the main screen asks about the first one.
     var fleetInvites: [FleetInvite] = []
@@ -170,10 +167,7 @@ final class AppModel {
         passes = []
         offers = []
         vouchers = []
-        tickets = []
-        ticketArchive = []
         ownedVouchers = []
-        ownedTickets = []
         agenda = []
         fleetInvites = []
         draftBranchID = nil
