@@ -382,7 +382,7 @@ struct WashPass: Identifiable, Equatable {
         used = json.int("used_washes") ?? 0
         start = String((json.string("start_date") ?? "").prefix(10))
         end = String((json.string("end_date") ?? "").prefix(10))
-        endsAt = json.string("ends_at").flatMap { ISO8601DateFormatter().date(from: $0) }
+        endsAt = json.string("ends_at").flatMap(ServiceDay.moment)
         renewal = json.bool("renewal") ?? false
         renewalAvailable = json.bool("renewal_available") ?? false
         discount = PackageDiscount(json["discount"])

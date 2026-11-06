@@ -121,7 +121,11 @@ struct PassportScannerScreen: View {
 
     private var topBar: some View {
         HStack {
-            Button { dismiss() } label: {
+            Button {
+                // Closed during the green check: the pending `complete()` must not hand this scan over after all.
+                finished = true
+                dismiss()
+            } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(.white)

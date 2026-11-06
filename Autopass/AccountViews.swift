@@ -12,6 +12,9 @@ struct NotificationSettingsView: View {
     @State private var allowed = true
     @State private var loaded = false
     @State private var error = ""
+    /// What the server has: the switches go back to it when a save fails.
+    @State private var saved: [Bool] = []
+    @State private var saving = false
 
     private var w: Words { Words(lang: lang) }
 
@@ -28,6 +31,8 @@ struct NotificationSettingsView: View {
                 toggle(w.pushRenewal, w.pushRenewalHint, $renewal, divider: true)
                 toggle(w.pushPromo, w.pushPromoHint, $promo, divider: false)
             }
+            // One save at a time, so two quick taps can't race and leave the server on the older answer.
+            .disabled(saving)
             .card(Theme.Radius.list)
             if !error.isEmpty { Note(text: error, bad: true) }
         }
@@ -38,12 +43,13 @@ struct NotificationSettingsView: View {
             booking = app.user?.pushBooking ?? true
             renewal = app.user?.pushRenewal ?? true
             promo = app.user?.pushPromo ?? true
+            saved = [booking, renewal, promo]
             allowed = await PushRegistration.systemAllowed()
             loaded = true
         }
-        .onChange(of: [booking, renewal, promo]) { _, _ in
-            guard loaded else { return }
-            save()
+        .onChange(of: [booking, renewal, promo]) { _, values in
+            guard loaded, !saving, values != saved else { return }
+            save(values)
         }
     }
 
@@ -73,13 +79,20 @@ struct NotificationSettingsView: View {
         }
     }
 
-    private func save() {
+    private func save(_ values: [Bool]) {
+        saving = true
         Task {
+            defer { saving = false }
             do {
-                try await app.savePushSettings(booking: booking, renewal: renewal, promo: promo)
+                try await app.savePushSettings(booking: values[0], renewal: values[1], promo: values[2])
+                saved = values
                 error = ""
             } catch {
                 self.error = app.describe(error)
+                // Show what the server kept, not the tap that failed.
+                booking = saved[0]
+                renewal = saved[1]
+                promo = saved[2]
             }
         }
     }
@@ -198,6 +211,7 @@ struct EmailView: View {
                 if !error.isEmpty { Note(text: error, bad: true) }
                 PrimaryButton(title: w.confirm, loading: busy, action: confirm)
                 TextButton(title: w.resend) { send() }
+                    .disabled(busy)
                     .frame(maxWidth: .infinity)
             } else {
                 Entry(title: w.email, text: $email, kind: .email)
@@ -447,12 +461,12 @@ struct HelpView: View {
 
     private func load() async {
         defer { loading = false }
-        do {
-            faq = try await app.loadFaq()
-            contacts = try await app.loadContacts()
-            error = ""
-        } catch {
-            self.error = app.describe(error)
-        }
+        // Apart: the support contacts matter most exactly when something else (like the FAQ) fails.
+        async let faqLoad = app.loadFaq()
+        async let contactsLoad = app.loadContacts()
+        var failure: Error?
+        do { faq = try await faqLoad } catch { failure = error }
+        do { contacts = try await contactsLoad } catch { failure = failure ?? error }
+        error = failure.map { app.describe($0) } ?? ""
     }
 }

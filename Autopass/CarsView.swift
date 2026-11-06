@@ -232,6 +232,8 @@ struct CarAddView: View {
             ColorField(title: Words(lang: app.lang).carColor, value: $color)
             if !error.isEmpty { Note(text: error, bad: true) }
             PrimaryButton(title: app.text(.save), loading: busy, action: save)
+                // While the scan is matched to the catalog, a save would send the picks it is about to replace.
+                .disabled(matching)
                 .padding(.top, Theme.Space.s8)
     }
 
@@ -291,6 +293,8 @@ struct CarAddView: View {
     }
 
     private func canOpen(_ step: PickStep) -> Bool {
+        // The scan's match would overwrite a pick made while it runs.
+        guard !matching else { return false }
         switch step {
         case .brand: return true
         case .model: return brand != nil

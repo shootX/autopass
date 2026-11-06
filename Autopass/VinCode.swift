@@ -22,8 +22,10 @@ enum VinCode {
             && vin.contains(where: \.isNumber) && vin.contains(where: \.isLetter)
     }
 
+    /// Only North American VINs (first character 1–5) must carry the check digit. A European VIN passes it by chance
+    /// about 1 time in 11, and then the look-alike repair below would rewrite a correct reading and call it checked.
     static func checkDigitOK(_ vin: String) -> Bool {
-        guard valid(vin) else { return false }
+        guard valid(vin), let first = vin.first, "12345".contains(first) else { return false }
         var sum = 0
         for (index, char) in vin.enumerated() {
             guard let value = char.wholeNumberValue ?? letters[char] else { return false }

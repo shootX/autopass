@@ -201,6 +201,24 @@ enum ServiceDay {
     static func date(_ raw: String) -> Date? { iso.date(from: String(raw.prefix(10))) }
     static func string(_ date: Date) -> String { iso.string(from: date) }
 
+    private static let momentFractional: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter
+    }()
+    private static let momentPlain = ISO8601DateFormatter()
+
+    /// An exact server time: "2026-11-06T21:30:00.000000Z" (Laravel's default, in UTC) or without the fraction.
+    static func moment(_ raw: String) -> Date? {
+        momentFractional.date(from: raw) ?? momentPlain.date(from: raw)
+    }
+
+    /// "21:30" in Tbilisi time.
+    static func clock(_ date: Date) -> String {
+        let parts = calendar.dateComponents([.hour, .minute], from: date)
+        return String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0)
+    }
+
     static func spoken(_ date: Date, lang: String) -> String {
         (spokenFormats[lang] ?? spokenFormats["ka"]!).string(from: date)
     }

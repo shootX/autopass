@@ -142,7 +142,8 @@ struct ProfileView: View {
         // With several live packages, count them instead of describing one car's.
         let live = app.passes.filter { !$0.isOver }
         if live.count > 1 { return w.activePackages(live.count) }
-        guard let car = app.selectedCar, let pass = app.bestPass(plate: car.plate) else { return w.noPackage }
+        // The one live package, even when it is on another car than the selected one.
+        guard let pass = live.first ?? app.selectedCar.flatMap({ app.bestPass(plate: $0.plate) }) else { return w.noPackage }
         let plate = displayPlate(pass.plate)
         let state = pass.isOver ? app.text(.expired) : pass.unlimited ? w.unlimited : w.washesLeftOf(pass.left, pass.total)
         return plate.isEmpty ? state : "\(plate) · \(state)"

@@ -102,6 +102,9 @@ struct PackagesView: View {
         .task { await prepare() }
         .onChange(of: carID) { _, id in
             guard let id else { return }
+            // The last car's offers must not stay payable for this car while its own load runs.
+            app.offers = []
+            offerID = nil
             Task {
                 let failure = await app.loadOffers(carID: id) ?? ""
                 // A newer car pick wins; drop this answer if the user moved on.
@@ -208,6 +211,9 @@ struct PackagesView: View {
     }
 
     private func prepare() async {
+        // Offers from the last visit may belong to another car.
+        app.offers = []
+        offerID = nil
         error = await app.loadPasses() ?? ""
         if app.cars.isEmpty { _ = await app.loadCars() }
         // The car picked on Home; one whose body type waits shows its card to confirm the type first.
@@ -262,10 +268,11 @@ struct PackagesView: View {
             guard qrTicket == mark else { return }
             qr = ""
             qrCodeID = nil
-            qrExpires = .distantFuture
             qrError = app.describe(error)
             // The server gives no code for a package past its end or used up: the page shows its real state.
             _ = await app.loadPasses()
+            // Last: the expiry task may be the one running this, and a new `qrExpires` cancels it.
+            qrExpires = .distantFuture
         }
     }
 
@@ -294,14 +301,20 @@ struct PackagesView: View {
                 qrError = w.qrOpenedElsewhere
                 return
             }
-            _ = await app.loadPasses()
-            if let pass = app.passes.first(where: { $0.id == id }), !pass.isOver, pass.hasWashes {
-                await refreshQR(id)
-            } else {
-                // Used up or ended with this wash: nothing more to show.
-                showQR = false
-            }
+            // Clearing `qr` above cancels this task (its id), and with it any request still running in it,
+            // so the new count and the next code load in a task of their own.
+            Task { await renewAfterWash(id) }
             return
+        }
+    }
+
+    private func renewAfterWash(_ id: Int) async {
+        _ = await app.loadPasses()
+        if let pass = app.passes.first(where: { $0.id == id }), !pass.isOver, pass.hasWashes {
+            await refreshQR(id)
+        } else {
+            // Used up or ended with this wash: nothing more to show.
+            showQR = false
         }
     }
 

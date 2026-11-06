@@ -77,6 +77,8 @@ struct VisitActionsSheet: View {
     }
 
     private func run(_ work: @escaping () async throws -> Void) {
+        // Only Confirm shows the spinner; Done, Cancel and Move must not send a second, contradicting change.
+        guard !busy else { return }
         busy = true
         Task {
             defer { busy = false }

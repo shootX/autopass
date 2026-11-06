@@ -191,7 +191,8 @@ extension Branch {
             return parts.count == 2 ? parts[0] * 60 + parts[1] : nil
         }
         guard let start = minutes(workStart), let end = minutes(workEnd) else { return nil }
-        let now = Calendar.current.component(.hour, from: date) * 60 + Calendar.current.component(.minute, from: date)
+        // Branch hours are Tbilisi time, whatever zone the phone is set to.
+        let now = ServiceDay.calendar.component(.hour, from: date) * 60 + ServiceDay.calendar.component(.minute, from: date)
         if start <= end { return now >= start && now < end }
         return now >= start || now < end
     }
