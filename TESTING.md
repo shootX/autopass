@@ -174,7 +174,7 @@ enum Fixture {
     ]
 
     static func product(id: Int = 1, limit: Int = 0, owned: Int = 0, ends: String = "") -> ShopProduct {
-        ShopProduct(id: id, name: "", price: 0, kind: "voucher", limit: limit, owned: owned, detail: "",
+        ShopProduct(id: id, name: "", price: 0, limit: limit, owned: owned, detail: "",
                     category: "", badge: "", photo: nil, ends: ends, terms: "", footer: "", map: "")
     }
 
@@ -434,8 +434,6 @@ final class ModelsTests: XCTestCase {
         XCTAssertEqual(Fixture.product(limit: 0).left, 99)
         XCTAssertEqual(Fixture.product(limit: 5, owned: 2).left, 3)
         XCTAssertEqual(Fixture.product(limit: 5, owned: 9).left, 0)
-        XCTAssertNil(Fixture.product().daysLeft)
-        XCTAssertEqual(Fixture.product(ends: Fixture.day(1)).daysLeft, 1)
     }
 
     func testShopPhoto() {
@@ -504,7 +502,7 @@ final class CopyTests: XCTestCase {
         .passwordChanged, .deleteConfirm, .noCars, .remaining, .renewal, .openMaps, .call,
         .agenda, .pending, .confirmed, .cancelled, .done, .expired, .moved,
         .month, .search, .service, .date, .time, .car, .booked, .remove,
-        .cameraNeeded, .cameraDenied, .myVouchers, .ticket, .voucher, .male, .female, .sex,
+        .cameraNeeded, .cameraDenied, .myVouchers, .voucher, .male, .female, .sex,
         .signOutTitle, .offline, .errorGeneric, .washes, .price, .invalidPhone, .invalidPlate,
         .shortPassword, .badLogin, .choose, .bookAction, .rescan, .loading, .code,
         .welcome, .welcomeSub, .noAccount, .pickPackage, .list, .days, .washesLeft, .packageEnds, .activePackage, .add,
@@ -512,9 +510,9 @@ final class CopyTests: XCTestCase {
         .myPoints, .history, .referrals, .people, .share, .buyPoints, .amount, .toPay,
         .noHistory, .yourLink, .copyLink, .copied, .how,
         .pointBuy, .pointRefer, .pointSwap, .refShare, .refEarn,
-        .discounts, .giveaway, .myTickets, .qty, .total, .notEnough, .limitReached, .all,
-        .balance, .coins, .daysLeft, .buyMore, .joinGiveaway, .noVouchers, .noTickets,
-        .yourCode, .termsTitle, .take, .currentBalance, .newBalance, .bought, .join,
+        .discounts, .qty, .total, .notEnough, .limitReached, .all,
+        .balance, .coins, .buyMore, .noVouchers,
+        .yourCode, .termsTitle, .take, .currentBalance, .newBalance, .bought,
     ]
 
     func testEveryKeyInEveryLanguage() {
@@ -947,9 +945,7 @@ final class AppModelTests: XCTestCase {
         app.passes = [WashPass(JSON(["id": 1]))!]
         app.offers = [CatalogOffer(JSON(["id": 1]))!]
         app.vouchers = [Fixture.product()]
-        app.tickets = [Fixture.product()]
         app.ownedVouchers = [OwnedVoucher(id: 1, voucherID: 1, name: "", code: "", photo: nil)]
-        app.ownedTickets = [OwnedTicket(id: 1, name: "", qty: 1, photo: nil)]
         app.agenda = [Visit(JSON(["id": 1]))!]
     }
 
@@ -959,8 +955,8 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(app.tab, 0, file: file, line: line)
         XCTAssertNil(app.draftBranchID, file: file, line: line)
         XCTAssertTrue(app.branches.isEmpty && app.cars.isEmpty && app.visits.isEmpty && app.passes.isEmpty, file: file, line: line)
-        XCTAssertTrue(app.offers.isEmpty && app.vouchers.isEmpty && app.tickets.isEmpty, file: file, line: line)
-        XCTAssertTrue(app.ownedVouchers.isEmpty && app.ownedTickets.isEmpty && app.agenda.isEmpty, file: file, line: line)
+        XCTAssertTrue(app.offers.isEmpty && app.vouchers.isEmpty, file: file, line: line)
+        XCTAssertTrue(app.ownedVouchers.isEmpty && app.agenda.isEmpty, file: file, line: line)
     }
 }
 ```
@@ -1038,13 +1034,11 @@ final class DataStoreTests: XCTestCase {
                 ["id": 3, "percent": 0],
                 ["name": "no id"],
             ],
-            "tickets": [["id": 5, "name": "T", "price": 3, "percent": 50], ["id": 8]],
             "my_vouchers": [
                 ["id": 11, "voucher_id": 1, "name": "V", "code": "C1"],
                 ["voucher_id": 1, "code": "C2"],
                 ["id": 13, "name": "", "code": ""],
             ],
-            "my_tickets": [["ticket_id": 5, "qty": 4, "name": "T"], ["id": 6, "name": "Y"], ["name": "x"]],
         ]))
 
         let error = await app.loadShop()
@@ -1067,19 +1061,13 @@ final class DataStoreTests: XCTestCase {
 
         XCTAssertEqual(app.ownedVouchers.map(\.id), [11, 1])
         XCTAssertEqual(app.ownedVouchers.map(\.voucherID), [1, 1])
-
-        XCTAssertEqual(app.ownedTickets.map(\.id), [5, 6])
-        XCTAssertEqual(app.ownedTickets.map(\.qty), [4, 1])
-        XCTAssertEqual(app.tickets.map(\.owned), [4, 0])
-        XCTAssertEqual(app.tickets.first?.badge, "")
-        XCTAssertEqual(app.tickets.first?.kind, "ticket")
     }
 
     func testLoadShopEmptyAndFailure() async {
         Net.on("shop/home", .json([:]))
         let empty = await app.loadShop()
         XCTAssertNil(empty)
-        XCTAssertTrue(app.vouchers.isEmpty && app.tickets.isEmpty && app.ownedVouchers.isEmpty && app.ownedTickets.isEmpty)
+        XCTAssertTrue(app.vouchers.isEmpty && app.ownedVouchers.isEmpty)
 
         Net.on("shop/home", .offline)
         let failed = await app.loadShop()
@@ -1190,9 +1178,8 @@ final class DataStoreTests: XCTestCase {
         XCTAssertEqual(app.phase, .signedOut)
     }
 
-    func testBuyVoucherAndTicket() async throws {
+    func testBuyVoucher() async throws {
         Net.on("vouchers/buy", .ok)
-        Net.on("tickets/buy", .ok)
         Net.on("me", .json(["user": Fixture.user]))
         Net.on("shop/home", .json([:]))
 
@@ -1201,13 +1188,8 @@ final class DataStoreTests: XCTestCase {
         XCTAssertEqual(voucher["voucher_id"] as? Int, 4)
         XCTAssertEqual(voucher["qty"] as? Int, 2)
 
-        try await app.buyTicket(5, qty: 3)
-        let ticket = Net.body(Net.calls("tickets/buy").first)
-        XCTAssertEqual(ticket["ticket_id"] as? Int, 5)
-        XCTAssertEqual(ticket["qty"] as? Int, 3)
-
         XCTAssertEqual(app.user?.id, 7)
-        XCTAssertEqual(Net.calls("shop/home").count, 2)
+        XCTAssertEqual(Net.calls("shop/home").count, 1)
     }
 
     func testTransactionsAndReferrals() async throws {
