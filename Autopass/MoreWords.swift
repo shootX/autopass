@@ -7,6 +7,10 @@ extension Words {
     var inviteCode: String { pick("მოწვევის კოდი (არასავალდებულო)", "Invite code (optional)", "Код приглашения (необязательно)") }
     var inviteCodeHint: String { pick("5 სიმბოლო, მაგ. AB12C", "5 characters, e.g. AB12C", "5 символов, напр. AB12C") }
 
+    var tooManyAttempts: String {
+        pick("ძალიან ბევრი მცდელობაა. სცადე ერთ წუთში.", "Too many attempts. Try again in a minute.", "Слишком много попыток. Попробуйте через минуту.")
+    }
+
     // MARK: Points and promo codes
 
     var pointPrice: String { pick("1 ქულის ფასი", "Price of 1 point", "Цена 1 балла") }

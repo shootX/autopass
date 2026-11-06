@@ -65,6 +65,12 @@ struct AuthView: View {
             let next = String(value.filter(\.isNumber).prefix(6))
             if next != value { code = next }
         }
+        // An invite link opened while this screen is up: the field was filled only when the screen was made.
+        .onOpenURL { url in
+            guard let invite = Referral.parse(url) else { return }
+            Referral.remember(url)
+            inviteCode = invite
+        }
     }
 
     private var layout: some View {
@@ -519,12 +525,15 @@ struct AuthView: View {
         if case APIError.network = thrown { return app.text(.network) }
         if case APIError.resetRequired = thrown { return app.text(.resetRequired) }
         guard step == .login else { return app.describe(thrown) }
-        if case APIError.conflict = thrown { return app.describe(thrown) }
-        let raw = app.describe(thrown).lowercased()
+        // 401 is the server's answer to a wrong phone or password; its own text comes in Russian only.
+        if case APIError.rejected = thrown { return app.text(.badLogin) }
+        // Anything else (too many tries, a blocked account, a server error) says what it is, not "wrong password".
+        let text = app.describe(thrown)
+        let raw = text.lowercased()
         if raw.contains("6"), raw.contains("парол") || raw.contains("password") || raw.contains("პაროლ") {
             return app.text(.shortPassword)
         }
-        return app.text(.badLogin)
+        return text
     }
 
     private func sendCode(path: String, next: Step) async throws {

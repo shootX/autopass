@@ -7,6 +7,10 @@ enum APIError: Error {
     case resetRequired
     case server(String)
     case inviteUnavailable(String)
+    /// 401 on a call made without a session, such as a wrong phone or password at sign-in.
+    case rejected(String)
+    /// 429: the server's rate limit (sign-in allows 5 tries a minute per phone).
+    case tooManyAttempts
 }
 
 actor APIClient {
@@ -57,9 +61,10 @@ actor APIClient {
             throw APIError.resetRequired
         }
         if http.statusCode == 401 {
-            if !authorized { throw APIError.server(json.failureText ?? "") }
+            if !authorized { throw APIError.rejected(json.failureText ?? "") }
             throw APIError.unauthorized
         }
+        if http.statusCode == 429 { throw APIError.tooManyAttempts }
         if http.statusCode == 409 { throw APIError.conflict }
         if path.hasPrefix("fleet-invites/"),
            let code = json.string("error_code"),
@@ -183,9 +188,7 @@ actor APIClient {
     }
 
     private func capture(_ response: HTTPURLResponse) {
-        for (key, value) in response.allHeaderFields where String(describing: key).lowercased() == "set-cookie" {
-            storeRefresh(String(describing: value))
-        }
+        // Case-insensitive, and several Set-Cookie headers arrive joined with ",", which `storeRefresh` stops at.
         if let header = response.value(forHTTPHeaderField: "Set-Cookie") {
             storeRefresh(header)
         }

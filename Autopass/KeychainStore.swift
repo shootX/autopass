@@ -5,11 +5,14 @@ enum KeychainStore {
     private static let service = "cc.socialsave.autopass"
     private static let account = "ap_refresh"
 
+    /// Updates in place: a delete followed by an add loses the session if the app dies in between.
     static func save(_ value: String) {
         let query = base()
-        SecItemDelete(query as CFDictionary)
+        let data = Data(value.utf8)
+        let status = SecItemUpdate(query as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+        guard status == errSecItemNotFound else { return }
         var insert = query
-        insert[kSecValueData as String] = Data(value.utf8)
+        insert[kSecValueData as String] = data
         insert[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         SecItemAdd(insert as CFDictionary, nil)
     }

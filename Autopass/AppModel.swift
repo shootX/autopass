@@ -61,7 +61,9 @@ final class AppModel {
             return text(.conflict)
         case APIError.resetRequired:
             return text(.resetRequired)
-        case APIError.server(let message), APIError.inviteUnavailable(let message):
+        case APIError.tooManyAttempts:
+            return Words(lang: lang).tooManyAttempts
+        case APIError.server(let message), APIError.inviteUnavailable(let message), APIError.rejected(let message):
             if message == "expired" { return text(.qrExpired) }
             return message.isEmpty ? text(.errorGeneric) : message
         default:
