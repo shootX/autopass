@@ -709,7 +709,9 @@ struct CheckoutPage: Identifiable {
 
 struct InAppCheckout: UIViewControllerRepresentable {
     let url: URL
-    let onFinish: () -> Void
+    /// `true` when the result page reported success, `false` when it reported failure,
+    /// `nil` when the page was closed before an outcome was known.
+    let onFinish: (Bool?) -> Void
 
     func makeUIViewController(context: Context) -> CheckoutController {
         CheckoutController(url: url, onFinish: onFinish)
@@ -721,12 +723,12 @@ struct InAppCheckout: UIViewControllerRepresentable {
 }
 
 final class CheckoutController: UIViewController, WKNavigationDelegate, WKUIDelegate {
-    var onFinish: () -> Void
+    var onFinish: (Bool?) -> Void
     private let start: URL
     private var webView: WKWebView!
     private var closed = false
 
-    init(url: URL, onFinish: @escaping () -> Void) {
+    init(url: URL, onFinish: @escaping (Bool?) -> Void) {
         start = url
         self.onFinish = onFinish
         super.init(nibName: nil, bundle: nil)
@@ -782,7 +784,7 @@ final class CheckoutController: UIViewController, WKNavigationDelegate, WKUIDele
         }
         if leavesApp(url) {
             decisionHandler(.cancel)
-            finish()
+            finish(url)
             return
         }
         let scheme = url.scheme?.lowercased() ?? ""
@@ -805,7 +807,7 @@ final class CheckoutController: UIViewController, WKNavigationDelegate, WKUIDele
     ) -> WKWebView? {
         guard let url = navigationAction.request.url else { return nil }
         if leavesApp(url) {
-            finish()
+            finish(url)
             return nil
         }
         webView.load(URLRequest(url: url))
@@ -816,7 +818,7 @@ final class CheckoutController: UIViewController, WKNavigationDelegate, WKUIDele
     func webView(_ webView: WKWebView, didReceiveServerRedirectForProvisionalNavigation navigation: WKNavigation!) {
         if let url = webView.url, leavesApp(url) {
             webView.stopLoading()
-            finish()
+            finish(url)
         }
     }
 
@@ -829,10 +831,20 @@ final class CheckoutController: UIViewController, WKNavigationDelegate, WKUIDele
         return url.path.hasSuffix("/payment-success")
     }
 
-    private func finish() {
+    private func finish(_ resultURL: URL? = nil) {
         guard !closed else { return }
         closed = true
-        onFinish()
+        onFinish(Self.paid(resultURL))
+    }
+
+    /// Reads the `status` the result page carries (`?status=success|failed`).
+    /// `nil` when there is no result URL (closed by hand) or it names no status.
+    static func paid(_ url: URL?) -> Bool? {
+        guard let url,
+              let status = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+                  .queryItems?.first(where: { $0.name == "status" })?.value
+        else { return nil }
+        return status == "success"
     }
 }
 

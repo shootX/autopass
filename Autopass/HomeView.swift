@@ -29,7 +29,8 @@ struct HomeView: View {
                 onSelectCar: { id in app.selectedCarID = id },
                 onQR: { app.tab = 2 },
                 onBranches: { app.tab = 1 },
-                isLoaded: loaded
+                isLoaded: loaded,
+                loadFailed: !error.isEmpty
             )
             .toolbar(.hidden, for: .navigationBar)
             .refreshable { error = await app.loadHome() ?? "" }
@@ -91,6 +92,8 @@ struct HomeScreen: View {
     var onQR: () -> Void = {}
     var onBranches: () -> Void = {}
     var isLoaded = true
+    /// The last load failed (offline or server down) and nothing was cached to show.
+    var loadFailed = false
     @State private var showDetail = false
     @State private var addCar = false
     @Environment(\.appLanguage) private var lang
@@ -105,12 +108,21 @@ struct HomeScreen: View {
                         .tint(Theme.navy)
                         .frame(maxWidth: .infinity, minHeight: 220)
                 } else if carName.isEmpty, plan == nil, cars.isEmpty {
-                    EmptyState(
-                        icon: "car",
-                        title: w.key(.noCars),
-                        message: w.pick("დაამატე ნომრით, რომ შეარჩიო პაკეტი და მიიღო QR კოდი.", "Add it by plate to pick a package and get a QR code.", "Добавьте по номеру, чтобы выбрать пакет и получить QR-код."),
-                        actionTitle: w.key(.addCar)
-                    ) { addCar = true }
+                    if loadFailed {
+                        // Offline with nothing cached: say so, don't claim the driver has no cars.
+                        EmptyState(
+                            icon: "wifi.slash",
+                            title: w.pick("ვერ ჩაიტვირთა", "Couldn't load", "Не удалось загрузить"),
+                            message: w.pick("შეამოწმე ინტერნეტი და ჩამოწიე გასაახლებლად.", "Check your connection and pull down to refresh.", "Проверьте соединение и потяните вниз, чтобы обновить.")
+                        )
+                    } else {
+                        EmptyState(
+                            icon: "car",
+                            title: w.key(.noCars),
+                            message: w.pick("დაამატე ნომრით, რომ შეარჩიო პაკეტი და მიიღო QR კოდი.", "Add it by plate to pick a package and get a QR code.", "Добавьте по номеру, чтобы выбрать пакет и получить QR-код."),
+                            actionTitle: w.key(.addCar)
+                        ) { addCar = true }
+                    }
                 } else {
                     carBlock
                     if cars.count > 1 { carChips }

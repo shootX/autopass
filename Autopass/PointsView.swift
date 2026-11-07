@@ -53,9 +53,12 @@ struct PointsView: View {
         .sheet(isPresented: $buying) { buySheet }
         .sheet(isPresented: $activating) { activateSheet }
         .fullScreenCover(item: $checkout) { page in
-            InAppCheckout(url: page.url) {
+            InAppCheckout(url: page.url) { paid in
                 checkout = nil
-                Task { await reload() }
+                Task {
+                    await reload()
+                    if paid == false { error = app.text(.paymentFailed) }
+                }
             }
             .ignoresSafeArea()
         }
