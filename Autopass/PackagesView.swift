@@ -136,11 +136,14 @@ struct PackagesView: View {
             Button(app.text(.cancel), role: .cancel) { removing = nil }
         }
         .fullScreenCover(item: $checkout) { page in
-            InAppCheckout(url: page.url) {
+            InAppCheckout(url: page.url) { paid in
                 checkout = nil
                 Task {
                     error = await app.loadPasses() ?? ""
-                    notice = error.isEmpty ? app.text(.paymentClosed) : ""
+                    if error.isEmpty {
+                        if paid == false { error = app.text(.paymentFailed) }
+                        else { notice = app.text(.paymentClosed) }
+                    }
                 }
             }
             .ignoresSafeArea()

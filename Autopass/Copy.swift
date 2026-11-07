@@ -21,7 +21,7 @@ enum CopyKey {
     case balance, coins, buyMore, noVouchers
     case yourCode, termsTitle, take, currentBalance, newBalance, bought
     case qrExpired
-    case removePassConfirm, removeCarConfirm, saved, approved, paymentClosed, otherMaps, pointPurpose
+    case removePassConfirm, removeCarConfirm, saved, approved, paymentClosed, paymentFailed, otherMaps, pointPurpose
 }
 
 enum Copy {
@@ -161,6 +161,7 @@ enum Copy {
         case .saved: return pick(lang, "შენახულია", "Saved", "Сохранено")
         case .approved: return pick(lang, "რეცხვა დადასტურდა", "Wash approved", "Мойка подтверждена")
         case .paymentClosed: return pick(lang, "გადახდის გვერდი დაიხურა. სტატუსი განახლდა.", "Payment page closed. Status refreshed.", "Страница оплаты закрыта. Статус обновлён.")
+        case .paymentFailed: return pick(lang, "გადახდა არ შესრულდა. თანხა არ ჩამოგეჭრა — სცადე ხელახლა.", "Payment didn't go through. You weren't charged — please try again.", "Оплата не прошла. Деньги не списаны — попробуйте снова.")
         case .pointPurpose: return pick(lang, "ქულები ბალანსია Autopass-ის რეცხვისა და პარტნიორების რეალური სერვისებისთვის.", "Points are a balance for Autopass washes and partners' real-world services.", "Баллы — это баланс для моек Autopass и реальных услуг партнёров.")
         case .otherMaps: return pick(lang, "სხვა რუკა", "Other maps", "Другие карты")
         }
