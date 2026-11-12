@@ -77,6 +77,7 @@ fun PushedScreen(
     title: String,
     scroll: Boolean = true,
     bottom: (@Composable () -> Unit)? = null,
+    actions: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val nav = LocalNav.current
@@ -87,6 +88,7 @@ fun PushedScreen(
                 Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = null, tint = AppColors.Ink)
             }
             AppText(title, Type.bodyStrong().copy(fontSize = Type.hero().fontSize), maxLines = 1, modifier = Modifier.weight(1f).semantics { heading() })
+            actions?.invoke()
         }
         Box(Modifier.weight(1f)) {
             if (scroll) {
