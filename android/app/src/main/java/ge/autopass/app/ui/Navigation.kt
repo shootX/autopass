@@ -27,7 +27,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import ge.autopass.app.data.Car
 import ge.autopass.app.data.PackagePlan
 import ge.autopass.app.ui.theme.AppColors
 import ge.autopass.app.ui.theme.Space
@@ -39,7 +38,6 @@ sealed interface Route {
     data class PackageDetail(val plan: PackagePlan) : Route
     data object Cars : Route
     data object CarAdd : Route
-    data class CarEdit(val car: Car) : Route
     data object Points : Route
     data object Vouchers : Route
     data object ProfileEdit : Route

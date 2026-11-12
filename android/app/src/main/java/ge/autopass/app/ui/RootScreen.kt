@@ -34,6 +34,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -108,16 +110,36 @@ fun MainScreen(app: AppModel) {
     // Android back from any tab goes to the first tab, then leaves the app.
     BackHandler(enabled = app.tab != 0) { app.tab = 0 }
 
+    // One stack per tab, kept while the user switches tabs, like the iOS NavigationStacks.
+    val stacks = remember(manager) { List(items.size) { mutableStateListOf<Route>() } }
+    val nav = remember(app.tab, manager) { Nav(stacks[app.tab.coerceIn(0, stacks.lastIndex)]) }
+    // Company invites the driver swiped away; the next app start asks again.
+    var postponed by remember { mutableStateOf(setOf<Int>()) }
+    val invite = if (manager) null else app.fleetInvites.firstOrNull { it.id !in postponed }
+
     Column(Modifier.fillMaxSize().background(AppColors.Background)) {
         Box(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars)) {
-            if (app.tab == profileTab) {
-                ProfileScreen(app)
-            } else {
-                ComingSoon(items[app.tab].title)
+            CompositionLocalProvider(LocalNav provides nav) {
+                StackHost(nav, root = {
+                    when {
+                        app.tab == profileTab -> ProfileScreen(app)
+                        manager -> ComingSoon(items[app.tab].title)
+                        app.tab == 0 -> HomeScreen(app)
+                        app.tab == 1 -> BranchesScreen(app)
+                        app.tab == 2 -> QRTabScreen(app)
+                        else -> ShopScreen(app)
+                    }
+                }) { route -> RouteScreen(app, route) }
             }
         }
-        AppTabBar(items, app.tab) { app.tab = it }
+        AppTabBar(items, app.tab) { tab ->
+            // Tapping the open tab again goes back to its first screen.
+            if (tab == app.tab) stacks[tab].clear()
+            app.tab = tab
+        }
     }
+
+    invite?.let { item -> FleetInviteSheet(app, item) { postponed = postponed + item.id } }
 
     if (app.accountRestored) {
         AlertDialog(
@@ -126,6 +148,30 @@ fun MainScreen(app: AppModel) {
             text = { Text(app.words.accountRestored, style = appFont(TextRole.Body), color = AppColors.Ink) },
             containerColor = AppColors.Surface,
         )
+    }
+}
+
+/** A screen pushed on a tab's stack. */
+@Composable
+private fun RouteScreen(app: AppModel, route: Route) {
+    val nav = LocalNav.current
+    when (route) {
+        Route.Packages -> PackagesScreen(app)
+        is Route.PackageDetail -> PackageDetailScreen(route.plan) { nav.popToRoot(); app.tab = 2 }
+        Route.Cars -> CarsScreen(app)
+        Route.CarAdd -> CarAddScreen(app)
+        Route.Points -> PointsScreen(app)
+        Route.Vouchers -> VoucherHistoryScreen(app)
+        Route.ProfileEdit -> ProfileEditScreen(app)
+        Route.Notifications -> NotificationSettingsScreen(app)
+        Route.ChangePhone -> ChangePhoneScreen(app)
+        Route.Email -> EmailScreen(app)
+        Route.ChangePassword -> ChangePasswordScreen(app)
+        Route.Help -> HelpScreen(app)
+        is Route.ShopDetail -> ShopDetailScreen(app, route.productID, route.ownedID)
+        Route.ShopCatalog -> ShopCatalogScreen(app)
+        is Route.BranchDetail -> app.branches.firstOrNull { it.id == route.id }?.let { BranchDetailScreen(app, it) } ?: run { nav.pop() }
+        Route.ManagerStats -> ComingSoon("")
     }
 }
 

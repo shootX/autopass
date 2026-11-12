@@ -562,7 +562,7 @@ private fun ConsentText(lang: String, openPolicy: () -> Unit) {
 
 /** The Georgian flag drawn in code, as on iOS. */
 @Composable
-private fun GeorgiaFlag() {
+internal fun GeorgiaFlag() {
     val shape = RoundedCornerShape(3.dp)
     Canvas(
         Modifier

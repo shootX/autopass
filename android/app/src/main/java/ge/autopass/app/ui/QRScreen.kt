@@ -154,7 +154,7 @@ fun QRTabScreen(app: AppModel) {
     val w = app.words
     val scope = rememberCoroutineScope()
     val code = remember { LiveCode(app) }
-    var plate by remember { mutableStateOf<String?>(null) }
+    var picked by remember { mutableStateOf<String?>(null) }
     var pageError by remember { mutableStateOf("") }
     var renewals by remember { mutableIntStateOf(0) }
 
@@ -164,6 +164,9 @@ fun QRTabScreen(app: AppModel) {
     val plates = (app.cars.map { it.plate } + app.passes.map { it.plate })
         .filter { it.isNotEmpty() && (app.bestPass(it) != null || app.companyCar(it) != null) }
         .distinct()
+    // The car picked on Home until the driver picks another here.
+    val preferred = app.selectedCar?.plate
+    val plate = picked?.takeIf { it in plates } ?: if (preferred != null && preferred in plates) preferred else plates.firstOrNull()
     val company: CompanyCar? = plate?.let { app.companyCar(it) }
     val pass = if (company == null) plate?.let { app.bestPass(it) } else null
     val plan = pass?.let { PackagePlan.of(it) }
@@ -180,11 +183,6 @@ fun QRTabScreen(app: AppModel) {
         pageError = app.loadPasses() ?: ""
         // Cars every time: a company car's washes change with each wash.
         app.loadCars()
-        val preferred = app.selectedCar?.plate
-        val list = (app.cars.map { it.plate } + app.passes.map { it.plate })
-            .filter { it.isNotEmpty() && (app.bestPass(it) != null || app.companyCar(it) != null) }
-            .distinct()
-        plate = if (preferred != null && preferred in list) preferred else list.firstOrNull()
     }
     // A new source (car pick, or used up after a wash): drop the old code and load the right one.
     LaunchedEffect(usable, renewals) {
@@ -237,7 +235,7 @@ fun QRTabScreen(app: AppModel) {
         }
         if (plates.size > 1) {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.s8)) {
-                plates.forEach { item -> Chip(displayPlate(item), selected = item == shownPlate) { plate = item } }
+                plates.forEach { item -> Chip(displayPlate(item), selected = item == shownPlate) { picked = item } }
             }
         }
         SvgCode(
