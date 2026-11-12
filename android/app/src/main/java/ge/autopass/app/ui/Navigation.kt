@@ -29,7 +29,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import ge.autopass.app.data.Car
 import ge.autopass.app.data.PackagePlan
-import ge.autopass.app.data.ShopProduct
 import ge.autopass.app.ui.theme.AppColors
 import ge.autopass.app.ui.theme.Space
 import ge.autopass.app.ui.theme.Type
@@ -49,8 +48,8 @@ sealed interface Route {
     data object Email : Route
     data object ChangePassword : Route
     data object Help : Route
-    data class ShopDetail(val product: ShopProduct) : Route
-    data class ShopCatalog(val category: String?) : Route
+    data class ShopDetail(val productID: Int, val ownedID: Int? = null) : Route
+    data object ShopCatalog : Route
     data class BranchDetail(val id: Int) : Route
     data object ManagerStats : Route
 }
