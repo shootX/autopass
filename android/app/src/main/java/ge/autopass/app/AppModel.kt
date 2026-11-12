@@ -7,6 +7,13 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ge.autopass.app.data.Account
+import ge.autopass.app.data.Branch
+import ge.autopass.app.data.Car
+import ge.autopass.app.data.CatalogOffer
+import ge.autopass.app.data.OwnedVoucher
+import ge.autopass.app.data.ShopProduct
+import ge.autopass.app.data.Visit
+import ge.autopass.app.data.WashPass
 import ge.autopass.app.data.ApiClient
 import ge.autopass.app.data.ApiError
 import ge.autopass.app.data.FleetInvite
@@ -29,6 +36,18 @@ class AppModel : ViewModel() {
     var user by mutableStateOf<Account?>(null)
         private set
     var tab by mutableIntStateOf(0)
+
+    var draftBranchID by mutableStateOf<Int?>(null)
+    var selectedCarID by mutableStateOf<Int?>(null)
+    var branches by mutableStateOf<List<Branch>>(emptyList())
+    var cars by mutableStateOf<List<Car>>(emptyList())
+    var visits by mutableStateOf<List<Visit>>(emptyList())
+    var passes by mutableStateOf<List<WashPass>>(emptyList())
+    var offers by mutableStateOf<List<CatalogOffer>>(emptyList())
+    var offersCarID by mutableStateOf<Int?>(null)
+    var vouchers by mutableStateOf<List<ShopProduct>>(emptyList())
+    var ownedVouchers by mutableStateOf<List<OwnedVoucher>>(emptyList())
+    var agenda by mutableStateOf<List<Visit>>(emptyList())
 
     /** Company cars waiting for the driver's yes; the main screen asks about the first one. */
     var fleetInvites by mutableStateOf<List<FleetInvite>>(emptyList())
@@ -171,6 +190,16 @@ class AppModel : ViewModel() {
     }
 
     private fun clearLists() {
+        branches = emptyList()
+        cars = emptyList()
+        visits = emptyList()
+        passes = emptyList()
+        offers = emptyList()
+        vouchers = emptyList()
+        ownedVouchers = emptyList()
+        agenda = emptyList()
         fleetInvites = emptyList()
+        draftBranchID = null
+        selectedCarID = null
     }
 }

@@ -25,7 +25,7 @@ sealed class ApiError(message: String = "") : Exception(message) {
     object TooManyAttempts : ApiError()
 }
 
-class RawResponse(val code: Int, val bytes: ByteArray, val contentType: String?)
+class RawResponse(val code: Int, val bytes: ByteArray, val contentType: String?, val headers: Map<String, String> = emptyMap())
 
 /**
  * Talks to the Autopass API the way the iOS `APIClient` does: a short-lived bearer token in memory,
@@ -160,7 +160,12 @@ object ApiClient {
         try {
             http.newCall(builder.build()).execute().use { response ->
                 capture(response)
-                RawResponse(response.code, response.body?.bytes() ?: ByteArray(0), response.header("Content-Type"))
+                RawResponse(
+                    response.code,
+                    response.body?.bytes() ?: ByteArray(0),
+                    response.header("Content-Type"),
+                    listOf("X-QR-Expires", "X-QR-Id", "Date").mapNotNull { name -> response.header(name)?.let { name to it } }.toMap(),
+                )
             }
         } catch (_: IOException) {
             throw ApiError.Network
