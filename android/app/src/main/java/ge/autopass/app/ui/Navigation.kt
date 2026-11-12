@@ -51,6 +51,7 @@ sealed interface Route {
     data object Help : Route
     data class ShopDetail(val product: ShopProduct) : Route
     data class ShopCatalog(val category: String?) : Route
+    data class BranchDetail(val id: Int) : Route
     data object ManagerStats : Route
 }
 

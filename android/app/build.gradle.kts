@@ -17,6 +17,11 @@ android {
         versionName = "1.0"
         // Debug builds can point at another server: ./gradlew assembleDebug -PautopassServer=https://staging.autopass.ge
         buildConfigField("String", "SERVER", "\"https://autopass.ge\"")
+        // Google Maps Android key: -PmapsApiKey=... or the MAPS_API_KEY environment variable. Without it the
+        // branches tab shows the list only.
+        val mapsKey = (project.findProperty("mapsApiKey") as String?) ?: System.getenv("MAPS_API_KEY") ?: ""
+        manifestPlaceholders["mapsApiKey"] = mapsKey
+        buildConfigField("Boolean", "HAS_MAPS", if (mapsKey.isNotBlank()) "true" else "false")
     }
 
     buildTypes {
@@ -66,6 +71,8 @@ dependencies {
     implementation(libs.lottie.compose)
     implementation(libs.coil.compose)
     implementation(libs.coil.svg)
+    implementation(libs.maps.compose)
+    implementation(libs.play.services.maps)
     testImplementation(libs.junit)
     testImplementation(libs.json)
 }
