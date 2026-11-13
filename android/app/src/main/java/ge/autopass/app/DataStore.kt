@@ -384,3 +384,35 @@ suspend fun AppModel.loadContacts(): ContactInfo? {
     val row = ApiClient.send("contacts")["contacts"] ?: return null
     return ContactInfo(row.string("phone") ?: "", row.string("email") ?: "", row.string("address") ?: "", row.string("website") ?: "", row.string("working_hours") ?: "")
 }
+
+// ---- Manager (DataStoreExtras.swift)
+
+data class ManagerReportRow(val id: Int, val date: String, val time: String, val status: String, val client: String, val plate: String, val car: String)
+
+/** A wash approved at this branch by QR (a driver's package or a company car), booked or walk-in. */
+data class ManagerQrWash(val id: String, val date: String, val time: String, val corporate: Boolean, val client: String, val plate: String, val walkIn: Boolean)
+
+data class ManagerReport(val branch: String, val total: Int, val rows: List<ManagerReportRow>, val qrTotal: Int, val qrWashes: List<ManagerQrWash>)
+
+/** Confirm, cancel, finish (status) or move (date + time) a booking at the manager's branch. */
+suspend fun AppModel.updateVisit(id: Int, status: Int? = null, date: String? = null, time: String? = null) {
+    val body = mutableMapOf<String, Any?>()
+    status?.let { body["status"] = it }
+    date?.let { body["date"] = it }
+    time?.let { body["time"] = it }
+    ApiClient.send("appointments/$id/edit", "POST", body)
+    loadAgenda()
+}
+
+suspend fun AppModel.loadManagerReport(from: String, to: String): ManagerReport {
+    val json = ApiClient.send("manager/report?date_from=$from&date_to=$to")
+    val rows = json["rows"]?.array?.mapNotNull { item ->
+        val id = item.int("id") ?: return@mapNotNull null
+        ManagerReportRow(id, item.string("date") ?: "", item.string("time") ?: "", item.string("status") ?: "", item.string("client") ?: "", item.string("plate") ?: "", item.string("car") ?: "")
+    } ?: emptyList()
+    val qr = json["qr_washes"]?.array?.mapNotNull { item ->
+        val id = item.string("id") ?: return@mapNotNull null
+        ManagerQrWash(id, item.string("date") ?: "", item.string("time") ?: "", item.string("kind") == "corporate", item.string("client") ?: "", item.string("plate") ?: "", item.bool("walk_in") ?: false)
+    } ?: emptyList()
+    return ManagerReport(json["wash"]?.string("name") ?: "", json.int("total") ?: rows.size, rows, json.int("qr_total") ?: qr.size, qr)
+}

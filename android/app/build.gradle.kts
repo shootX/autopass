@@ -73,6 +73,10 @@ dependencies {
     implementation(libs.coil.svg)
     implementation(libs.maps.compose)
     implementation(libs.play.services.maps)
+    implementation(libs.camera.camera2)
+    implementation(libs.camera.lifecycle)
+    implementation(libs.camera.view)
+    implementation(libs.mlkit.barcode)
     testImplementation(libs.junit)
     testImplementation(libs.json)
 }

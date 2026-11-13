@@ -50,6 +50,6 @@ The encrypted prefs are excluded from Android backups.
 
 1. Base: API, session, sign-in, registration, password reset, languages, tab bar, splash, profile basics. Done.
 2. Driver screens: home, cars and catalog, packages and Flitt checkout, QR, branches map, shop, points, profile pages. Done.
-3. Manager screens: agenda, QR scanner, stats.
+3. Manager screens: agenda, QR scanner (CameraX + ML Kit), stats. Done.
 4. Tech passport scan with Google ML Kit (QR, then VIN).
 5. Push through Firebase Cloud Messaging (needs a backend change: the server only sends APNs today).

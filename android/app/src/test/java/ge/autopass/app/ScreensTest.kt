@@ -12,6 +12,7 @@ import ge.autopass.app.data.Car
 import ge.autopass.app.data.CatalogOffer
 import ge.autopass.app.data.Json
 import ge.autopass.app.data.ShopProduct
+import ge.autopass.app.data.Visit
 import ge.autopass.app.data.WashPass
 import ge.autopass.app.ui.CarAddScreen
 import ge.autopass.app.ui.CarsScreen
@@ -98,6 +99,17 @@ class ScreensTest {
     @Composable
     private fun QRPreview(app: AppModel) {
         app.tab = 2
+        MainScreen(app)
+    }
+
+    @Test fun managerAgenda() = shot { app ->
+        app.showForPreview(driver.copy(role = 1, name = "ნინო"))
+        val today = LocalDate.now().toString()
+        app.agenda = listOfNotNull(
+            Visit.from(Json.parse("""{"id":1,"branch_id":1,"date":"$today","time":"10:00","approved":1,"car":{"plate":"TB458AA"},"user":{"name":"გიორგი","surname":"ბერიძე"},"services":[{"name":"Full wash"}]}""")),
+            Visit.from(Json.parse("""{"id":2,"branch_id":1,"date":"$today","time":"12:30","approved":0,"car":{"plate":"GG221GG"},"user":{"name":"ანა"}}""")),
+        )
+        app.tab = 0
         MainScreen(app)
     }
 
