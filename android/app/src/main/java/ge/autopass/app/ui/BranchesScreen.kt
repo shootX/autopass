@@ -59,6 +59,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -66,14 +67,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.google.android.gms.maps.model.CameraPosition
-import com.google.android.gms.maps.model.LatLng
-import com.google.maps.android.compose.GoogleMap
-import com.google.maps.android.compose.MapUiSettings
-import com.google.maps.android.compose.MarkerComposable
-import com.google.maps.android.compose.rememberCameraPositionState
-import com.google.maps.android.compose.rememberMarkerState
-import com.google.android.gms.maps.CameraUpdateFactory
+import com.mapbox.geojson.Point
+import com.mapbox.maps.ViewAnnotationAnchor
+import com.mapbox.maps.extension.compose.MapboxMap
+import com.mapbox.maps.extension.compose.animation.viewport.rememberMapViewportState
+import com.mapbox.maps.extension.compose.annotation.ViewAnnotation
+import com.mapbox.maps.viewannotation.annotationAnchor
+import com.mapbox.maps.viewannotation.geometry
+import com.mapbox.maps.viewannotation.viewAnnotationOptions
 import ge.autopass.app.AppModel
 import ge.autopass.app.BuildConfig
 import ge.autopass.app.R
@@ -164,27 +165,39 @@ private fun ModeButton(title: String, on: Boolean, modifier: Modifier, onClick: 
     }
 }
 
+/** True in screenshot tests, which have no GL surface for the map. */
+val LocalNoMap = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/** The Mapbox map with a wash-box pin per branch; Tbilisi until the branches load. */
 @Composable
 private fun BranchMap(branches: List<Branch>, onPick: (Int) -> Unit) {
-    val camera = rememberCameraPositionState { position = CameraPosition.fromLatLngZoom(LatLng(41.7151, 44.8271), 10f) }
+    val viewport = rememberMapViewportState {
+        setCameraOptions { center(Point.fromLngLat(44.8271, 41.7151)); zoom(10.0) }
+    }
     val first = branches.firstOrNull { it.hasPoint }
     LaunchedEffect(first?.id) {
-        first?.let { camera.move(CameraUpdateFactory.newLatLngZoom(LatLng(it.latitude, it.longitude), 11f)) }
+        first?.let { viewport.setCameraOptions { center(Point.fromLngLat(it.longitude, it.latitude)); zoom(11.0) } }
     }
     val shape = RoundedCornerShape(Radius.card)
     Box(Modifier.fillMaxWidth().height(300.dp).shadow(2.dp, shape).clip(shape).border(1.dp, AppColors.Hairline, shape)) {
-        GoogleMap(
-            modifier = Modifier.fillMaxSize(),
-            cameraPositionState = camera,
-            uiSettings = MapUiSettings(mapToolbarEnabled = false, zoomControlsEnabled = false),
-        ) {
+        // Screenshot tests have no GL surface: a plain tile stands in for the map.
+        if (LocalInspectionMode.current || LocalNoMap.current) {
+            Box(Modifier.fillMaxSize().background(AppColors.SageTint), contentAlignment = Alignment.Center) { BranchPin() }
+            return@Box
+        }
+        MapboxMap(Modifier.fillMaxSize(), mapViewportState = viewport, scaleBar = {}, compass = {}) {
             branches.filter { it.hasPoint }.forEach { branch ->
-                MarkerComposable(
-                    keys = arrayOf(branch.id),
-                    state = rememberMarkerState(key = "b${branch.id}", position = LatLng(branch.latitude, branch.longitude)),
-                    title = branch.name,
-                    onClick = { onPick(branch.id); true },
-                ) { BranchPin() }
+                ViewAnnotation(
+                    options = viewAnnotationOptions {
+                        geometry(Point.fromLngLat(branch.longitude, branch.latitude))
+                        annotationAnchor { anchor(ViewAnnotationAnchor.BOTTOM) }
+                        allowOverlap(true)
+                    },
+                ) {
+                    Box(
+                        Modifier.clickable(role = Role.Button) { onPick(branch.id) }.semantics { contentDescription = branch.name },
+                    ) { BranchPin() }
+                }
             }
         }
     }

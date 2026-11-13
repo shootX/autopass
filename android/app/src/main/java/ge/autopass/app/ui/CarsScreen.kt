@@ -78,6 +78,8 @@ import ge.autopass.app.data.Car
 import ge.autopass.app.data.CarCatalog
 import ge.autopass.app.data.CatalogRow
 import ge.autopass.app.data.FuelType
+import ge.autopass.app.data.PassportMatch
+import ge.autopass.app.data.PassportScan
 import ge.autopass.app.data.PlateInput
 import ge.autopass.app.data.Server
 import ge.autopass.app.data.displayPlate
@@ -187,6 +189,8 @@ private fun CarCard(app: AppModel, car: Car, onEdit: () -> Unit, onRemove: () ->
     }
 }
 
+private enum class AddMode { Choose, Scan, Manual }
+
 private enum class PickStep { Brand, Model, Year, Generation, Modification, Fuel }
 
 /**
@@ -216,6 +220,12 @@ fun CarAddScreen(app: AppModel) {
     var busy by remember { mutableStateOf(false) }
     var vin by remember { mutableStateOf("") }
     var color by remember { mutableStateOf("") }
+    // Scan or type: chosen first, the form follows.
+    var mode by remember { mutableStateOf(AddMode.Choose) }
+    var camera by remember { mutableStateOf(false) }
+    var review by remember { mutableStateOf<PassportScan?>(null) }
+    var matching by remember { mutableStateOf(false) }
+    var scanNote by remember { mutableStateOf("") }
 
     fun title(s: PickStep) = when (s) {
         PickStep.Brand -> app.text(CopyKey.brand)
@@ -231,7 +241,7 @@ fun CarAddScreen(app: AppModel) {
         PickStep.Modification -> shows(PickStep.Generation) && PickStep.Modification !in skipped
         else -> true
     }
-    fun canOpen(s: PickStep): Boolean = when (s) {
+    fun canOpen(s: PickStep): Boolean = !matching && when (s) {
         PickStep.Brand, PickStep.Fuel -> true
         PickStep.Model -> brand != null
         PickStep.Year -> model != null
@@ -323,11 +333,47 @@ fun CarAddScreen(app: AppModel) {
         }
     }
 
+    /**
+     * Fills the form from the tech passport: plate and VIN, and the catalog make and model when the catalog has a
+     * clear match. The year and the rest are picked from the lists; the year list opens by itself.
+     */
+    suspend fun apply(scan: PassportScan) {
+        scan.plate?.let { plate = PlateInput.formatted(it) }
+        scan.vin?.let { vin = it }
+        error = ""
+        scanNote = ""
+        matching = true
+        try {
+            val (foundBrand, foundModel) = PassportMatch.brandModel(scan)
+            // No make found: whatever the driver already picked stays.
+            if (foundBrand != null) {
+                brand = foundBrand
+                model = foundModel
+                year = null
+                clearTrim()
+            }
+        } catch (e: Exception) {
+            error = app.describe(e)
+        }
+        matching = false
+        val missing = PickStep.entries.filter { shows(it) && value(it) == null }.map { title(it) }.toMutableList()
+        if (!PlateInput.valid(PlateInput.normalize(plate))) missing.add(0, app.text(CopyKey.plate))
+        scanNote = if (missing.isEmpty()) w.passportDone else w.passportCheck + " " + missing.joinToString(", ")
+        if (model != null && year == null) open(PickStep.Year)
+    }
+
     PushedScreen(title = app.text(CopyKey.addCar)) {
         Column(verticalArrangement = Arrangement.spacedBy(Space.s4)) {
             AppText(app.text(CopyKey.addCar), Type.largeTitle())
-            AppText(w.plateHint, Type.secondary(), color = AppColors.Ink2)
+            AppText(if (mode == AddMode.Choose) w.scanPassportHint else w.plateHint, Type.secondary(), color = AppColors.Ink2)
         }
+        if (mode == AddMode.Choose) {
+            AddModeCards(onScan = { camera = true }, onManual = { mode = AddMode.Manual })
+            return@PushedScreen
+        }
+        if (matching) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = AppColors.Navy) }
+        if (scanNote.isNotEmpty()) Note(scanNote)
+        LinkButton(if (mode == AddMode.Scan) w.scanAgain else w.scanPassport, enabled = !matching) { camera = true }
         Box(Modifier.padding(vertical = Space.s8)) { PlateField(plate, { plate = it }, app.text(CopyKey.plate)) }
         PickField(title(PickStep.Brand), brand?.name, canOpen(PickStep.Brand), app) { open(PickStep.Brand) }
         PickField(title(PickStep.Model), model?.name, canOpen(PickStep.Model), app) { open(PickStep.Model) }
@@ -343,7 +389,24 @@ fun CarAddScreen(app: AppModel) {
         CarTextField(w.vin, vin, capitals = true) { vin = it }
         ColorField(w.carColor, color) { color = it }
         if (error.isNotEmpty()) Note(error, bad = true)
-        PrimaryButton(app.text(CopyKey.save), Modifier.padding(top = Space.s8), loading = busy) { save() }
+        // While the scan is matched to the catalog, a save would send the picks it is about to replace.
+        PrimaryButton(app.text(CopyKey.save), Modifier.padding(top = Space.s8), loading = busy, enabled = !matching) { save() }
+    }
+
+    if (camera) {
+        PassportScannerDialog(app, onDone = { camera = false; review = it }, onClose = { camera = false })
+    }
+    review?.let { scanned ->
+        // A new scan, a new card: the fields start from that scan.
+        androidx.compose.runtime.key(scanned) {
+            PassportReviewDialog(
+                app,
+                scanned,
+                onRescan = { review = null; camera = true },
+                onDone = { out -> review = null; mode = AddMode.Scan; scope.launch { apply(out) } },
+                onClose = { review = null },
+            )
+        }
     }
 
     step?.let { current ->

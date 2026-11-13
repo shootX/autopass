@@ -46,8 +46,8 @@ object ApiClient {
     /** The language the server answers in: the one picked in the app, not the phone's. */
     var lang: String = "ka"
 
-    /** Called on sign-out so this phone stops getting the account's pushes (filled in by the push stage). */
-    var deviceTokenBody: () -> Map<String, Any?>? = { null }
+    /** Called on sign-out so this phone stops getting the account's pushes; push is off on Android for now. */
+    var deviceTokenBody: () -> Map<String, Any?>? = { PushRegistration.signOutBody() }
 
     fun adopt(token: String) { accessToken = token }
 

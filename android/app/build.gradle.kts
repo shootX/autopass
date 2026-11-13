@@ -17,10 +17,13 @@ android {
         versionName = "1.0"
         // Debug builds can point at another server: ./gradlew assembleDebug -PautopassServer=https://staging.autopass.ge
         buildConfigField("String", "SERVER", "\"https://autopass.ge\"")
-        // Google Maps Android key: -PmapsApiKey=... or the MAPS_API_KEY environment variable. Without it the
+        // Mapbox public token (pk.…): MAPBOX_ACCESS_TOKEN in ~/.gradle/gradle.properties, -PMAPBOX_ACCESS_TOKEN=…
+        // or the environment (CI secret). The SDK reads it from the mapbox_access_token string. Without it the
         // branches tab shows the list only.
-        val mapsKey = (project.findProperty("mapsApiKey") as String?) ?: System.getenv("MAPS_API_KEY") ?: ""
-        manifestPlaceholders["mapsApiKey"] = mapsKey
+        val mapsKey = (project.findProperty("MAPBOX_ACCESS_TOKEN") as String?) ?: System.getenv("MAPBOX_ACCESS_TOKEN") ?: ""
+        resValue("string", "mapbox_access_token", mapsKey)
+        // One CPU type only, for a smaller file to share: -Pabi=arm64-v8a (nearly every phone today).
+        (project.findProperty("abi") as String?)?.let { ndk { abiFilters += it } }
         buildConfigField("Boolean", "HAS_MAPS", if (mapsKey.isNotBlank()) "true" else "false")
     }
 
@@ -71,8 +74,13 @@ dependencies {
     implementation(libs.lottie.compose)
     implementation(libs.coil.compose)
     implementation(libs.coil.svg)
-    implementation(libs.maps.compose)
-    implementation(libs.play.services.maps)
+    implementation(libs.mapbox.maps)
+    implementation(libs.mapbox.compose)
+    implementation(libs.camera.camera2)
+    implementation(libs.camera.lifecycle)
+    implementation(libs.camera.view)
+    implementation(libs.mlkit.barcode)
+    implementation(libs.mlkit.text)
     testImplementation(libs.junit)
     testImplementation(libs.json)
 }

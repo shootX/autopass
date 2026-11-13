@@ -23,7 +23,6 @@ import androidx.compose.material.icons.filled.QrCode
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Construction
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Person
@@ -123,7 +122,8 @@ fun MainScreen(app: AppModel) {
                 StackHost(nav, root = {
                     when {
                         app.tab == profileTab -> ProfileScreen(app)
-                        manager -> ComingSoon(items[app.tab].title)
+                        manager && app.tab == 0 -> ManagerAgendaScreen(app)
+                        manager -> ScannerScreen(app)
                         app.tab == 0 -> HomeScreen(app)
                         app.tab == 1 -> BranchesScreen(app)
                         app.tab == 2 -> QRTabScreen(app)
@@ -171,16 +171,6 @@ private fun RouteScreen(app: AppModel, route: Route) {
         is Route.ShopDetail -> ShopDetailScreen(app, route.productID, route.ownedID)
         Route.ShopCatalog -> ShopCatalogScreen(app)
         is Route.BranchDetail -> app.branches.firstOrNull { it.id == route.id }?.let { BranchDetailScreen(app, it) } ?: run { nav.pop() }
-        Route.ManagerStats -> ComingSoon("")
+        Route.ManagerStats -> ManagerStatsScreen(app)
     }
 }
-
-/** Placeholder for tabs that the next stages fill in. */
-@Composable
-private fun ComingSoon(title: String) {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        EmptyState(Icons.Outlined.Construction, title)
-    }
-}
-
-
