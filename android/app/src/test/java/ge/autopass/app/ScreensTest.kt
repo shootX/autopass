@@ -39,7 +39,7 @@ class ScreensTest {
         val app = AppModel()
         app.setLanguage(lang)
         paparazzi.snapshot {
-            CompositionLocalProvider(LocalLang provides lang) { content(app) }
+            CompositionLocalProvider(LocalLang provides lang, ge.autopass.app.ui.LocalNoMap provides true) { content(app) }
         }
     }
 

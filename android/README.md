@@ -17,8 +17,12 @@ cd android
 ```
 
 A debug build can point at another server: `./gradlew assembleDebug -PautopassServer=https://staging.autopass.ge`.
-Google Maps on the branches tab needs an Android Maps key: `-PmapsApiKey=...` or the `MAPS_API_KEY` environment
-variable (a CI secret). Without it the tab shows the branch list only.
+The branches map is Mapbox. It needs two tokens, both kept out of the repository:
+- `MAPBOX_DOWNLOADS_TOKEN`: the secret token (`sk.…`, scope DOWNLOADS:READ) that downloads the SDK.
+- `MAPBOX_ACCESS_TOKEN`: the public token (`pk.…`) that shows the map. Without it the tab shows the branch list only.
+
+Put both in `~/.gradle/gradle.properties`, or in environment variables. On GitHub they are repository secrets with
+the same names.
 CI (`.github/workflows/android.yml`) runs the tests and uploads the debug APK as an artifact on every PR that touches `android/`.
 
 ## Layout
@@ -36,7 +40,7 @@ CI (`.github/workflows/android.yml`) runs the tests and uploads the debug APK as
 | `QRView` (ShieldBox, brightness) | `ui/QRScreen.kt`, `ui/QrViews.kt` (FLAG_SECURE, full brightness) |
 | `InAppCheckout` (WKWebView) | `ui/Checkout.kt` (WebView) |
 | `CarsView`, `CarColors`, `CarBodyViews` | `ui/CarsScreen.kt`, `ui/CarBodyCard.kt` |
-| `BranchesView` (MapKit) | `ui/BranchesScreen.kt` (Google Maps) |
+| `BranchesView` (MapKit) | `ui/BranchesScreen.kt` (Mapbox) |
 | `ShopView`, `VoucherHistoryView`, `PointsView` | `ui/ShopScreen.kt`, `ui/PointsScreen.kt` |
 | `ProfileView`, `AccountViews` | `ui/ProfileScreen.kt`, `ui/AccountScreens.kt` |
 
@@ -52,4 +56,4 @@ The encrypted prefs are excluded from Android backups.
 2. Driver screens: home, cars and catalog, packages and Flitt checkout, QR, branches map, shop, points, profile pages. Done.
 3. Manager screens: agenda, QR scanner (CameraX + ML Kit), stats. Done.
 4. Tech passport scan with Google ML Kit (QR, then VIN), review card and catalog match. Done.
-5. Push through Firebase Cloud Messaging (needs a backend change: the server only sends APNs today).
+5. Push: off for now (owner's decision, 2026-11-13). `data/Push.kt` is a stub that registers nothing; turning it on needs Firebase Cloud Messaging and a server change.
