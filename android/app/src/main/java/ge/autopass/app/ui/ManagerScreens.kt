@@ -5,10 +5,14 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
+import android.util.Size
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
+import androidx.camera.core.ImageProxy
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
@@ -363,9 +367,43 @@ fun ScannerScreen(app: AppModel) {
  */
 @Composable
 fun QrCamera(denied: String, settings: String, onCode: (String) -> Unit) {
+    val deliver by rememberUpdatedState(onCode)
+    val scanner = remember {
+        BarcodeScanning.getClient(BarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build())
+    }
+    val locked = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
+    DisposableEffect(Unit) { onDispose { scanner.close() } }
+    CameraFeed(denied, settings) { proxy, stop ->
+        val media = proxy.image
+        if (media == null || locked.get()) { proxy.close(); return@CameraFeed }
+        scanner.process(InputImage.fromMediaImage(media, proxy.imageInfo.rotationDegrees))
+            .addOnSuccessListener { codes ->
+                val value = codes.firstNotNullOfOrNull { it.rawValue?.takeIf { v -> v.isNotEmpty() } }
+                if (value != null && locked.compareAndSet(false, true)) {
+                    stop()
+                    deliver(value)
+                }
+            }
+            .addOnCompleteListener { proxy.close() }
+    }
+}
+
+/**
+ * The back camera's preview with each frame handed to [analyze] on a background thread; [analyze] must close the
+ * frame, and its `stop` (main thread only) ends the camera. Asks for the camera permission; without it: the reason,
+ * a button to Settings and [deniedExtra]. [sharp] asks for 1280×720 frames, enough to read small printed text.
+ */
+@Composable
+fun CameraFeed(
+    denied: String,
+    settings: String,
+    sharp: Boolean = false,
+    deniedExtra: @Composable () -> Unit = {},
+    analyze: (ImageProxy, stop: () -> Unit) -> Unit,
+) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current
-    val deliver by rememberUpdatedState(onCode)
+    val current by rememberUpdatedState(analyze)
     var allowed by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
     var asked by remember { mutableStateOf(false) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = it; asked = true }
@@ -373,27 +411,19 @@ fun QrCamera(denied: String, settings: String, onCode: (String) -> Unit) {
 
     if (!allowed) {
         if (asked) {
-            Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)) {
                 AppText(denied, appFont(TextRole.Body), color = Color.White, align = TextAlign.Center)
                 LinkButton(settings, color = AppColors.Mint) {
                     context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
                 }
+                deniedExtra()
             }
         }
         return
     }
 
     val executor = remember { Executors.newSingleThreadExecutor() }
-    val scanner = remember {
-        BarcodeScanning.getClient(BarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build())
-    }
-    val locked = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
-    DisposableEffect(Unit) {
-        onDispose {
-            scanner.close()
-            executor.shutdown()
-        }
-    }
+    DisposableEffect(Unit) { onDispose { executor.shutdown() } }
     AndroidView(
         modifier = Modifier.fillMaxSize(),
         factory = { ctx ->
@@ -401,23 +431,21 @@ fun QrCamera(denied: String, settings: String, onCode: (String) -> Unit) {
             val future = ProcessCameraProvider.getInstance(ctx)
             future.addListener({
                 val provider = future.get()
+                val main = ContextCompat.getMainExecutor(ctx)
+                val stop = { main.execute { provider.unbindAll() } }
                 val preview = Preview.Builder().build().also { it.surfaceProvider = view.surfaceProvider }
-                val analysis = ImageAnalysis.Builder().setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
+                val builder = ImageAnalysis.Builder().setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                if (sharp) {
+                    builder.setResolutionSelector(
+                        ResolutionSelector.Builder()
+                            .setResolutionStrategy(ResolutionStrategy(Size(1280, 720), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER))
+                            .build(),
+                    )
+                }
+                val analysis = builder.build()
                 analysis.setAnalyzer(executor) { proxy ->
-                    val media = proxy.image
-                    if (media == null || locked.get()) { proxy.close(); return@setAnalyzer }
-                    val image = InputImage.fromMediaImage(media, proxy.imageInfo.rotationDegrees)
-                    scanner.process(image)
-                        .addOnSuccessListener { codes ->
-                            val value = codes.firstNotNullOfOrNull { it.rawValue?.takeIf { v -> v.isNotEmpty() } }
-                            if (value != null && locked.compareAndSet(false, true)) {
-                                ContextCompat.getMainExecutor(ctx).execute {
-                                    provider.unbindAll()
-                                    deliver(value)
-                                }
-                            }
-                        }
-                        .addOnCompleteListener { proxy.close() }
+                    // Results come back on the main thread, where screen state may be changed.
+                    current(proxy) { stop() }
                 }
                 try {
                     provider.unbindAll()
