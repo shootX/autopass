@@ -22,6 +22,8 @@ android {
         // branches tab shows the list only.
         val mapsKey = (project.findProperty("MAPBOX_ACCESS_TOKEN") as String?) ?: System.getenv("MAPBOX_ACCESS_TOKEN") ?: ""
         resValue("string", "mapbox_access_token", mapsKey)
+        // One CPU type only, for a smaller file to share: -Pabi=arm64-v8a (nearly every phone today).
+        (project.findProperty("abi") as String?)?.let { ndk { abiFilters += it } }
         buildConfigField("Boolean", "HAS_MAPS", if (mapsKey.isNotBlank()) "true" else "false")
     }
 
