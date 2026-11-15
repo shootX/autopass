@@ -9,11 +9,16 @@ object PhoneInput {
         return "995$digits"
     }
 
-    /** Groups the local number as it is typed: "599 12 34 56". Autofill and paste bring "+995 5xx…". */
-    fun grouped(raw: String): String {
+    /** The local number's digits only, at most 9. Autofill and paste bring "+995 5xx…". */
+    fun digits(raw: String): String {
         var all = raw.filter { it.isDigit() }
         if (all.length > 9 && all.startsWith("995")) all = all.drop(3)
-        val digits = all.take(9)
+        return all.take(9)
+    }
+
+    /** Groups the local number: "599 12 34 56". */
+    fun grouped(raw: String): String {
+        val digits = digits(raw)
         val parts = mutableListOf<String>()
         var index = 0
         for (size in listOf(3, 2, 2, 2)) {

@@ -93,3 +93,7 @@ Every Android change call in `DataStore.kt` runs inside `finish` (`withContext(N
 
 The iOS branches map is Mapbox (`MapboxMaps` via SPM, no download token needed), like Android: wash-box pins, Tbilisi at zoom 10 until branches load, then the first branch at zoom 11, no scale bar or compass. The public token stays out of git: `Autopass.xcconfig` (base config of the target) includes the ignored `Secrets.xcconfig` with `MAPBOX_ACCESS_TOKEN = pk.…`, and `Info.plist` carries it as `MBXAccessToken`. Without it (CI, a fresh clone) the build passes and the tab shows the list only. A release build needs `Secrets.xcconfig` on the machine that archives it.
 
+## 2026-11-15 — Android: invisible Georgian text, phone field
+
+FiraGO's TrueType hinting fails in FreeType ("bad argument" at every size), and Android measures and draws text through FreeType, so every FiraGO string (all Georgian and Russian text) laid out at zero width and was invisible; iOS ignores hinting, so the same files work there. The Android copies in `res/font/firago_*.ttf` have the hinting removed (fpgm, prep, cvt, glyph instructions; outlines, metrics and cmap unchanged). Do not copy the iOS FiraGO files over them again. Phone fields keep digits only and show them grouped through `PhoneGrouping` (a VisualTransformation): grouping the stored text left the cursor behind each new space. `AppField` keeps the focused field above the keyboard while it slides up.
+

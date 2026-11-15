@@ -19,6 +19,14 @@ class InputsTest {
         assertNull(PhoneInput.api("599 12 34"))
         assertEquals("599 12 34 56", PhoneInput.grouped("+995599123456"))
         assertEquals("599 1", PhoneInput.grouped("5991"))
+        assertEquals("599123456", PhoneInput.digits("+995 599 12 34 56"))
+        // The cursor after a typed digit stays after it in the grouped text.
+        val shown = ge.autopass.app.ui.PhoneGrouping.filter(androidx.compose.ui.text.AnnotatedString("59912"))
+        assertEquals("599 12", shown.text.text)
+        assertEquals(6, shown.offsetMapping.originalToTransformed(5))
+        assertEquals(3, shown.offsetMapping.originalToTransformed(3))
+        assertEquals(3, shown.offsetMapping.transformedToOriginal(4))
+        assertEquals(5, shown.offsetMapping.transformedToOriginal(6))
         assertEquals("+995 599 12 34 56", spokenPhone("995599123456"))
     }
 

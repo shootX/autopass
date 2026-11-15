@@ -334,7 +334,8 @@ fun AuthScreen(app: AppModel, pendingInvite: String?, start: Step = Step.Login) 
                 Labeled(app.text(CopyKey.phone)) {
                     AppField(
                         value = phone,
-                        onValueChange = { phone = PhoneInput.grouped(it) },
+                        onValueChange = { phone = PhoneInput.digits(it) },
+                        visual = PhoneGrouping,
                         placeholder = "599 12 34 56",
                         bad = phoneBad,
                         keyboard = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Next),

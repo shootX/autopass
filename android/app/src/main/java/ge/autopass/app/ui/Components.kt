@@ -14,6 +14,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -52,7 +57,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
+import ge.autopass.app.data.PhoneInput
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -172,6 +181,7 @@ fun Modifier.fieldShell(focused: Boolean, bad: Boolean = false): Modifier {
 }
 
 /** A single-line text field in the app style. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun AppField(
     value: String,
@@ -188,6 +198,11 @@ fun AppField(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
+    // The keyboard slides up after the field takes focus, so the first scroll left it covered: keep it in view
+    // while the keyboard's height changes.
+    val bring = remember { BringIntoViewRequester() }
+    val imeHeight = WindowInsets.ime.getBottom(LocalDensity.current)
+    LaunchedEffect(focused, imeHeight) { if (focused && imeHeight > 0) bring.bringIntoView() }
     val style = (textStyle ?: appFont(TextRole.Body, FontWeight.SemiBold)).copy(color = AppColors.Ink, textAlign = align)
     BasicTextField(
         value = value,
@@ -198,7 +213,7 @@ fun AppField(
         keyboardActions = actions,
         visualTransformation = visual,
         cursorBrush = SolidColor(AppColors.Navy),
-        modifier = modifier.onFocusChanged { focused = it.isFocused },
+        modifier = modifier.bringIntoViewRequester(bring).onFocusChanged { focused = it.isFocused },
         decorationBox = { inner ->
             Row(
                 modifier = Modifier
@@ -218,6 +233,21 @@ fun AppField(
             }
         },
     )
+}
+
+/**
+ * Shows a phone field's digits as "599 12 34 56". The field keeps digits only: grouping the stored text moved the
+ * cursor behind each new space, so the next digit landed in the middle ("5991" + "2" gave "599 21").
+ */
+object PhoneGrouping : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        val mapping = object : OffsetMapping {
+            // Spaces go after the 3rd, 5th and 7th digit, so they sit at 3, 6 and 9 in the shown text.
+            override fun originalToTransformed(offset: Int) = offset + listOf(3, 5, 7).count { offset > it }
+            override fun transformedToOriginal(offset: Int) = offset - listOf(3, 6, 9).count { offset > it }
+        }
+        return TransformedText(AnnotatedString(PhoneInput.grouped(text.text)), mapping)
+    }
 }
 
 /** Small grey label over a field. */

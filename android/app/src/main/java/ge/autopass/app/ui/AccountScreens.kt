@@ -183,7 +183,8 @@ fun NotificationSettingsScreen(app: AppModel) {
 @Composable
 private fun PhoneEntry(value: String, onChange: (String) -> Unit, placeholder: String) {
     AppField(
-        value, { onChange(PhoneInput.grouped(it)) },
+        value, { onChange(PhoneInput.digits(it)) },
+        visual = PhoneGrouping,
         placeholder = placeholder,
         keyboard = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Done),
         leading = {
