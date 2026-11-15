@@ -1,5 +1,0 @@
-// Settings for Debug and Release. The Mapbox public token (pk.…) for the branches map stays out of git, as on
-// Android: put `MAPBOX_ACCESS_TOKEN = pk.…` in Secrets.xcconfig next to this file (ignored by git). Without it the
-// branches tab shows the list only.
-MAPBOX_ACCESS_TOKEN =
-#include? "Secrets.xcconfig"
