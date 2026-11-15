@@ -1,12 +1,10 @@
 import CoreLocation
-import MapboxMaps
+import MapLibre
 import SwiftUI
 import UIKit
 
 /// Branches tab: the map on the whole screen with search and filters over it, the list in a sheet below.
 struct BranchesView: View {
-    /// The Mapbox public token comes from Secrets.xcconfig (see Autopass.xcconfig); without it, the list only.
-    static let hasMaps = (Bundle.main.object(forInfoDictionaryKey: "MBXAccessToken") as? String)?.hasPrefix("pk.") == true
     /// The lowered sheet: its header and one card.
     private static let peek: CGFloat = 300
     /// A raised sheet stops under the search and the filters.
@@ -23,8 +21,7 @@ struct BranchesView: View {
     @State private var expanded = false
     @State private var mapChoices = false
     @State private var mapOptions: [MapLink] = []
-    // Tbilisi until the branches load, as on Android.
-    @State private var viewport: Viewport = .camera(center: CLLocationCoordinate2D(latitude: 41.7151, longitude: 44.8271), zoom: 10)
+    @State private var camera = MapCamera()
 
     private var w: Words { Words(lang: lang) }
 
@@ -62,9 +59,7 @@ struct BranchesView: View {
 
     var body: some View {
         NavigationStack {
-            Group {
-                if Self.hasMaps { mapLayout } else { listLayout }
-            }
+            mapLayout
             .toolbar(.hidden, for: .navigationBar)
             .task { error = await app.loadBranches() ?? "" }
             .onChange(of: app.branches.count) { _, _ in focus() }
@@ -82,18 +77,10 @@ struct BranchesView: View {
         }
     }
 
-    private var listLayout: some View {
-        Screen {
-            filters
-            header(action: filtered ? w.clearFilters : nil, perform: clear)
-            results
-        }
-    }
-
     private var mapLayout: some View {
         GeometryReader { geo in
             ZStack(alignment: .top) {
-                // The map ends where the lowered sheet starts, so the Mapbox logo and the pins stay in sight.
+                // The map ends where the lowered sheet starts, so the attribution and the pins stay in sight.
                 map
                     .frame(height: max(0, geo.size.height - Self.peek))
                     .frame(maxHeight: .infinity, alignment: .top)
@@ -108,24 +95,10 @@ struct BranchesView: View {
     }
 
     private var map: some View {
-        Map(viewport: $viewport) {
-            ForEvery(shown.filter(\.hasPoint)) { branch in
-                MapViewAnnotation(coordinate: branch.coordinate) {
-                    Button {
-                        selected = branch.id
-                        withAnimation(.snappy) { expanded = false }
-                    } label: {
-                        BranchPin(selected: branch.id == selected, closed: branch.isOpen() == false, label: branch.name)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(branch.name)
-                }
-                .variableAnchors([ViewAnnotationAnchorConfig(anchor: .bottom)])
-                .allowOverlap(true)
-            }
+        BranchMap(camera: camera, branches: shown.filter(\.hasPoint), selected: selected, lang: lang) { id in
+            selected = id
+            withAnimation(.snappy) { expanded = false }
         }
-        // Like Android: no scale bar or compass; the Mapbox logo and attribution stay (Mapbox terms).
-        .ornamentOptions(OrnamentOptions(scaleBar: ScaleBarViewOptions(visibility: .hidden), compass: CompassViewOptions(visibility: .hidden)))
     }
 
     private func sheet(height: CGFloat) -> some View {
@@ -161,7 +134,7 @@ struct BranchesView: View {
         .shadow(color: Theme.ink.opacity(0.10), radius: 14, y: -6)
     }
 
-    /// Search and the filters: open now, then every service. Over the map the field floats on a shadow.
+    /// Search and the filters: open now, then every service. The field floats over the map on a shadow.
     private var filters: some View {
         VStack(alignment: .leading, spacing: Theme.Space.s6) {
             HStack(spacing: Theme.Space.s10) {
@@ -176,7 +149,7 @@ struct BranchesView: View {
             .frame(minHeight: Theme.Space.button)
             .background(Theme.fieldFill, in: RoundedRectangle(cornerRadius: Theme.Radius.field))
             .overlay(RoundedRectangle(cornerRadius: Theme.Radius.field).strokeBorder(Theme.fieldStroke, lineWidth: 1))
-            .shadow(color: Theme.ink.opacity(Self.hasMaps ? 0.12 : 0), radius: 14, y: 8)
+            .shadow(color: Theme.ink.opacity(0.12), radius: 14, y: 8)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: Theme.Space.s8) {
                     Chip(title: w.openOnly, selected: openOnly, dot: Theme.success) { openOnly.toggle() }
@@ -248,7 +221,107 @@ struct BranchesView: View {
 
     private func focus() {
         guard let branch = app.branches.first(where: \.hasPoint) else { return }
-        viewport = .camera(center: branch.coordinate, zoom: 11)
+        camera.center(on: branch.coordinate, zoom: 11)
+    }
+}
+
+/// The map with the branch pins over it; the pins follow the camera.
+private struct BranchMap: View {
+    let camera: MapCamera
+    var branches: [Branch]
+    var selected: Int?
+    var lang: String
+    var onPick: (Int) -> Void
+
+    var body: some View {
+        let _ = camera.moves
+        MapLibreMap(camera: camera, lang: lang)
+            .overlay(alignment: .topLeading) {
+                ForEach(branches) { branch in
+                    if let point = camera.point(of: branch.coordinate) {
+                        Button { onPick(branch.id) } label: {
+                            BranchPin(selected: branch.id == selected, closed: branch.isOpen() == false, label: branch.name)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(branch.name)
+                        // The pin's bottom sits on the branch.
+                        .frame(width: 160, height: 120, alignment: .bottom)
+                        .position(x: point.x, y: point.y - 60)
+                    }
+                }
+            }
+            .clipped()
+    }
+}
+
+/// The live map behind the pins: where a branch sits on screen, and a tick on every camera move.
+@Observable
+private final class MapCamera: NSObject, MLNMapViewDelegate {
+    var moves = 0
+    @ObservationIgnored weak var view: MLNMapView?
+    // Tbilisi until the branches load, as on Android.
+    @ObservationIgnored var target = (center: CLLocationCoordinate2D(latitude: 41.7151, longitude: 44.8271), zoom: 10.0)
+    @ObservationIgnored var lang = ""
+
+    func point(of coordinate: CLLocationCoordinate2D) -> CGPoint? {
+        view.map { $0.convert(coordinate, toPointTo: $0) }
+    }
+
+    func center(on coordinate: CLLocationCoordinate2D, zoom: Double) {
+        target = (coordinate, zoom)
+        view?.setCenter(coordinate, zoomLevel: zoom, animated: false)
+    }
+
+    func mapViewRegionIsChanging(_ mapView: MLNMapView) { moves += 1 }
+    func mapView(_ mapView: MLNMapView, regionDidChangeAnimated animated: Bool) { moves += 1 }
+    func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) { style.restyle(lang) }
+}
+
+private struct MapLibreMap: UIViewRepresentable {
+    /// OpenStreetMap data in OpenFreeMap's style: free, no key or account.
+    static let style = URL(string: "https://tiles.openfreemap.org/styles/positron")
+
+    let camera: MapCamera
+    var lang: String
+
+    func makeUIView(context: Context) -> MLNMapView {
+        let map = MLNMapView(frame: .zero, styleURL: Self.style)
+        map.delegate = camera
+        map.logoView.isHidden = true
+        map.compassView.compassVisibility = .hidden
+        map.isRotateEnabled = false
+        map.isPitchEnabled = false
+        map.attributionButtonPosition = .bottomRight
+        map.attributionButtonMargins = CGPoint(x: 8, y: 8)
+        map.setCenter(camera.target.center, zoomLevel: camera.target.zoom, animated: false)
+        camera.view = map
+        camera.lang = lang
+        return map
+    }
+
+    func updateUIView(_ map: MLNMapView, context: Context) {
+        guard camera.lang != lang else { return }
+        camera.lang = lang
+        map.style?.restyle(lang)
+    }
+}
+
+private extension MLNStyle {
+    /// Names in the app's language (the style writes Latin and local names side by side), water and parks in the app's tints.
+    func restyle(_ lang: String) {
+        let name: [Any] = lang == "ka"
+            ? ["coalesce", ["get", "name:ka"], ["get", "name"]]
+            : ["coalesce", ["get", "name:\(lang)"], ["get", "name:latin"], ["get", "name"]]
+        for case let layer as MLNSymbolStyleLayer in layers where "\(layer.text?.mgl_jsonExpressionObject ?? "")".contains("name") {
+            layer.text = NSExpression(mglJSONObject: name)
+        }
+        func tint(_ hex: Int) -> NSExpression {
+            NSExpression(forConstantValue: UIColor(red: CGFloat(hex >> 16) / 255, green: CGFloat(hex >> 8 & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: 1))
+        }
+        for (id, hex) in [("water", 0xCFE2EC), ("park", 0xDCEBDF), ("landcover_wood", 0xE3EEE5)] {
+            (layer(withIdentifier: id) as? MLNFillStyleLayer)?.fillColor = tint(hex)
+        }
+        (layer(withIdentifier: "waterway") as? MLNLineStyleLayer)?.lineColor = tint(0xBFD8E6)
     }
 }
 

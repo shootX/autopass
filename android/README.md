@@ -17,12 +17,7 @@ cd android
 ```
 
 A debug build can point at another server: `./gradlew assembleDebug -PautopassServer=https://staging.autopass.ge`.
-The branches map is Mapbox. It needs two tokens, both kept out of the repository:
-- `MAPBOX_DOWNLOADS_TOKEN`: the secret token (`sk.…`, scope DOWNLOADS:READ) that downloads the SDK.
-- `MAPBOX_ACCESS_TOKEN`: the public token (`pk.…`) that shows the map. Without it the tab shows the branch list only.
-
-Put both in `~/.gradle/gradle.properties`, or in environment variables. On GitHub they are repository secrets with
-the same names.
+The branches map is MapLibre with OpenStreetMap data in OpenFreeMap's Positron style: no token or account needed.
 CI (`.github/workflows/android.yml`) runs the tests and uploads the debug APK as an artifact on every PR that touches `android/`.
 
 ## Layout
@@ -40,7 +35,7 @@ CI (`.github/workflows/android.yml`) runs the tests and uploads the debug APK as
 | `QRView` (ShieldBox, brightness) | `ui/QRScreen.kt`, `ui/QrViews.kt` (FLAG_SECURE, full brightness) |
 | `InAppCheckout` (WKWebView) | `ui/Checkout.kt` (WebView) |
 | `CarsView`, `CarColors`, `CarBodyViews` | `ui/CarsScreen.kt`, `ui/CarBodyCard.kt` |
-| `BranchesView` (Mapbox) | `ui/BranchesScreen.kt` (Mapbox) |
+| `BranchesView` (MapLibre) | `ui/BranchesScreen.kt` (MapLibre) |
 | `ShopView`, `VoucherHistoryView`, `PointsView` | `ui/ShopScreen.kt`, `ui/PointsScreen.kt` |
 | `ProfileView`, `AccountViews` | `ui/ProfileScreen.kt`, `ui/AccountScreens.kt` |
 

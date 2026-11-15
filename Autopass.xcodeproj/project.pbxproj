@@ -8,12 +8,11 @@
 
 /* Begin PBXBuildFile section */
 		F00100000000000000000012 /* Lottie in Frameworks */ = {isa = PBXBuildFile; productRef = F00100000000000000000011 /* Lottie */; };
-		F00100000000000000000016 /* MapboxMaps in Frameworks */ = {isa = PBXBuildFile; productRef = F00100000000000000000015 /* MapboxMaps */; };
+		F00100000000000000000016 /* MapLibre in Frameworks */ = {isa = PBXBuildFile; productRef = F00100000000000000000015 /* MapLibre */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		F00100000000000000000004 /* Autopass.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Autopass.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		F00100000000000000000017 /* Autopass.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Autopass.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -30,7 +29,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				F00100000000000000000012 /* Lottie in Frameworks */,
-				F00100000000000000000016 /* MapboxMaps in Frameworks */,
+				F00100000000000000000016 /* MapLibre in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -41,7 +40,6 @@
 			isa = PBXGroup;
 			children = (
 				F00100000000000000000005 /* Autopass */,
-				F00100000000000000000017 /* Autopass.xcconfig */,
 				F00100000000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -75,7 +73,7 @@
 			name = Autopass;
 			packageProductDependencies = (
 				F00100000000000000000011 /* Lottie */,
-				F00100000000000000000015 /* MapboxMaps */,
+				F00100000000000000000015 /* MapLibre */,
 			);
 			productName = Autopass;
 			productReference = F00100000000000000000004 /* Autopass.app */;
@@ -109,7 +107,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				F00100000000000000000010 /* XCRemoteSwiftPackageReference "lottie-spm" */,
-				F00100000000000000000014 /* XCRemoteSwiftPackageReference "mapbox-maps-ios" */,
+				F00100000000000000000014 /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = F00100000000000000000003 /* Products */;
@@ -144,7 +142,6 @@
 /* Begin XCBuildConfiguration section */
 		F0010000000000000000000B /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = F00100000000000000000017 /* Autopass.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -176,7 +173,6 @@
 		};
 		F0010000000000000000000C /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = F00100000000000000000017 /* Autopass.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -338,12 +334,12 @@
 				minimumVersion = 4.6.1;
 			};
 		};
-		F00100000000000000000014 /* XCRemoteSwiftPackageReference "mapbox-maps-ios" */ = {
+		F00100000000000000000014 /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */ = {
 			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/mapbox/mapbox-maps-ios.git";
+			repositoryURL = "https://github.com/maplibre/maplibre-gl-native-distribution";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 11.9.0;
+				minimumVersion = 6.31.0;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
@@ -354,10 +350,10 @@
 			package = F00100000000000000000010 /* XCRemoteSwiftPackageReference "lottie-spm" */;
 			productName = Lottie;
 		};
-		F00100000000000000000015 /* MapboxMaps */ = {
+		F00100000000000000000015 /* MapLibre */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = F00100000000000000000014 /* XCRemoteSwiftPackageReference "mapbox-maps-ios" */;
-			productName = MapboxMaps;
+			package = F00100000000000000000014 /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */;
+			productName = MapLibre;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

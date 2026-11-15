@@ -65,16 +65,31 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.mapbox.geojson.Point
-import com.mapbox.maps.ViewAnnotationAnchor
-import com.mapbox.maps.extension.compose.MapboxMap
-import com.mapbox.maps.extension.compose.animation.viewport.rememberMapViewportState
-import com.mapbox.maps.extension.compose.annotation.ViewAnnotation
-import com.mapbox.maps.viewannotation.annotationAnchor
-import com.mapbox.maps.viewannotation.geometry
-import com.mapbox.maps.viewannotation.viewAnnotationOptions
+import android.view.Gravity
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LifecycleStartEffect
+import org.maplibre.android.MapLibre
+import org.maplibre.android.camera.CameraPosition
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapView
+import org.maplibre.android.maps.Style
+import org.maplibre.android.style.expressions.Expression.coalesce
+import org.maplibre.android.style.expressions.Expression.get
+import org.maplibre.android.style.layers.FillLayer
+import org.maplibre.android.style.layers.LineLayer
+import org.maplibre.android.style.layers.PropertyFactory.fillColor
+import org.maplibre.android.style.layers.PropertyFactory.lineColor
+import org.maplibre.android.style.layers.PropertyFactory.textField
+import org.maplibre.android.style.layers.SymbolLayer
+import ge.autopass.app.ui.theme.LocalLang
+import kotlin.math.roundToInt
 import ge.autopass.app.AppModel
-import ge.autopass.app.BuildConfig
 import ge.autopass.app.R
 import ge.autopass.app.addReview
 import ge.autopass.app.data.Branch
@@ -132,34 +147,6 @@ fun BranchesScreen(app: AppModel) {
     val subtitle = if (filtered) w.results(shown.size) else w.branchCount(app.branches.size, app.branches.count { it.isOpen() == true })
     val clear = { query = ""; services = emptySet(); openOnly = false }
 
-    val filters: @Composable (Boolean) -> Unit = { overMap ->
-        BranchFilters(
-            query, { query = it }, serviceNames, services,
-            { name -> services = if (name in services) services - name else services + name },
-            openOnly, { openOnly = !openOnly }, overMap,
-        )
-    }
-    val results: @Composable () -> Unit = {
-        BranchResults(
-            app, shown, shown.firstOrNull { it.id == selectedID }, services, filtered, error, clear,
-            onDetail = { nav.push(Route.BranchDetail(it.id)) },
-            onDirections = { openMaps(context, it, app.text(CopyKey.chooseMap)) },
-        )
-    }
-
-    // Without a Mapbox key the map can't draw: the list is all there is.
-    if (!BuildConfig.HAS_MAPS) {
-        Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.screen).padding(top = Space.s16, bottom = Space.s16),
-            verticalArrangement = Arrangement.spacedBy(Space.s12),
-        ) {
-            filters(false)
-            SheetHeader(w.branchesTitle, subtitle, if (filtered) w.clearFilters else null, clear)
-            results()
-        }
-        return
-    }
-
     val sheet = rememberBottomSheetScaffoldState()
     val expanded = sheet.bottomSheetState.targetValue == SheetValue.Expanded
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -188,23 +175,33 @@ fun BranchesScreen(app: AppModel) {
                     SheetHeader(w.branchesTitle, subtitle, action) {
                         if (filtered) clear() else scope.launch { if (expanded) sheet.bottomSheetState.partialExpand() else sheet.bottomSheetState.expand() }
                     }
-                    results()
+                    BranchResults(
+                        app, shown, shown.firstOrNull { it.id == selectedID }, services, filtered, error, clear,
+                        onDetail = { nav.push(Route.BranchDetail(it.id)) },
+                        onDirections = { openMaps(context, it, app.text(CopyKey.chooseMap)) },
+                    )
                 }
             },
         ) {
             Box(Modifier.fillMaxSize()) {
-                // The map ends where the lowered sheet starts, so the Mapbox logo and the pins stay in sight.
+                // The map ends where the lowered sheet starts, so the attribution and the pins stay in sight.
                 BranchMap(shown, selectedID, Modifier.fillMaxWidth().height(mapHeight)) { id ->
                     selectedID = id
                     scope.launch { sheet.bottomSheetState.partialExpand() }
                 }
-                Box(Modifier.fillMaxWidth().padding(Space.s16)) { filters(true) }
+                Box(Modifier.fillMaxWidth().padding(Space.s16)) {
+                    BranchFilters(
+                        query, { query = it }, serviceNames, services,
+                        { name -> services = if (name in services) services - name else services + name },
+                        openOnly, { openOnly = !openOnly },
+                    )
+                }
             }
         }
     }
 }
 
-/** Search and the filters: open now, then every service. Over the map the field floats on a shadow. */
+/** Search and the filters: open now, then every service. The field floats over the map on a shadow. */
 @Composable
 private fun BranchFilters(
     query: String,
@@ -214,13 +211,12 @@ private fun BranchFilters(
     onService: (String) -> Unit,
     openOnly: Boolean,
     onOpenOnly: () -> Unit,
-    overMap: Boolean,
 ) {
     val w = words()
     Column(verticalArrangement = Arrangement.spacedBy(Space.s6)) {
         AppField(
             query, onQuery,
-            modifier = if (overMap) Modifier.shadow(12.dp, RoundedCornerShape(Radius.field)) else Modifier,
+            modifier = Modifier.shadow(12.dp, RoundedCornerShape(Radius.field)),
             placeholder = w.searchBranches,
             textStyle = appFont(TextRole.Body),
             keyboard = KeyboardOptions(autoCorrectEnabled = false),
@@ -360,38 +356,81 @@ private fun ServiceTags(branch: Branch, picked: Set<String>) {
 /** True in screenshot tests, which have no GL surface for the map. */
 val LocalNoMap = androidx.compose.runtime.staticCompositionLocalOf { false }
 
-/** The Mapbox map with a pin per branch; Tbilisi until the branches load. */
+/** The OpenStreetMap map with a pin per branch; Tbilisi until the branches load. */
 @Composable
 private fun BranchMap(branches: List<Branch>, selectedID: Int?, modifier: Modifier, onPick: (Int) -> Unit) {
-    val viewport = rememberMapViewportState {
-        setCameraOptions { center(Point.fromLngLat(44.8271, 41.7151)); zoom(10.0) }
-    }
     val first = branches.firstOrNull { it.hasPoint }
-    LaunchedEffect(first?.id) {
-        first?.let { viewport.setCameraOptions { center(Point.fromLngLat(it.longitude, it.latitude)); zoom(11.0) } }
-    }
-    Box(modifier) {
+    Box(modifier.clipToBounds()) {
         // Screenshot tests have no GL surface: a plain tile stands in for the map.
         if (LocalInspectionMode.current || LocalNoMap.current) {
             Box(Modifier.fillMaxSize().background(AppColors.SageTint), contentAlignment = Alignment.Center) { BranchPin(selected = true, label = first?.name ?: "") }
             return@Box
         }
-        MapboxMap(Modifier.fillMaxSize(), mapViewportState = viewport, scaleBar = {}, compass = {}) {
-            branches.filter { it.hasPoint }.forEach { branch ->
-                ViewAnnotation(
-                    options = viewAnnotationOptions {
-                        geometry(Point.fromLngLat(branch.longitude, branch.latitude))
-                        annotationAnchor { anchor(ViewAnnotationAnchor.BOTTOM) }
-                        allowOverlap(true)
-                    },
-                ) {
-                    Box(
-                        Modifier.clickable(role = Role.Button) { onPick(branch.id) }.semantics { contentDescription = branch.name },
-                    ) { BranchPin(selected = branch.id == selectedID, closed = branch.isOpen() == false, label = branch.name) }
+        val context = LocalContext.current
+        val lang = LocalLang.current
+        val view = remember { MapLibre.getInstance(context); MapView(context).apply { onCreate(null) } }
+        var map by remember { mutableStateOf<MapLibreMap?>(null) }
+        // Bumped on every camera move, so the pins follow the map.
+        var moves by remember { mutableIntStateOf(0) }
+        DisposableEffect(view) {
+            view.getMapAsync { m ->
+                m.uiSettings.apply {
+                    isLogoEnabled = false
+                    isCompassEnabled = false
+                    isRotateGesturesEnabled = false
+                    isTiltGesturesEnabled = false
+                    attributionGravity = Gravity.BOTTOM or Gravity.END
+                    val margin = (8 * context.resources.displayMetrics.density).roundToInt()
+                    setAttributionMargins(margin, margin, margin, margin)
                 }
+                // Tbilisi until the branches load.
+                m.cameraPosition = CameraPosition.Builder().target(LatLng(41.7151, 44.8271)).zoom(10.0).build()
+                m.addOnCameraMoveListener { moves++ }
+                m.addOnCameraIdleListener { moves++ }
+                m.setStyle(MAP_STYLE)
+                map = m
+            }
+            onDispose { view.onDestroy() }
+        }
+        LifecycleStartEffect(view) { view.onStart(); onStopOrDispose { view.onStop() } }
+        LifecycleResumeEffect(view) { view.onResume(); onPauseOrDispose { view.onPause() } }
+        LaunchedEffect(map, lang) { map?.getStyle { it.restyle(lang) } }
+        LaunchedEffect(map, first?.id) {
+            first?.let { map?.cameraPosition = CameraPosition.Builder().target(LatLng(it.latitude, it.longitude)).zoom(11.0).build() }
+        }
+        AndroidView({ view }, Modifier.fillMaxSize())
+        val m = map ?: return@Box
+        branches.filter { it.hasPoint }.forEach { branch ->
+            key(branch.id) {
+                Box(
+                    Modifier
+                        .layout { measurable, constraints ->
+                            val pin = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+                            // Reading moves lays the pin out again whenever the camera moves; its bottom sits on the branch.
+                            val at = moves.let { m.projection.toScreenLocation(LatLng(branch.latitude, branch.longitude)) }
+                            layout(pin.width, pin.height) { pin.place(at.x.roundToInt() - pin.width / 2, at.y.roundToInt() - pin.height) }
+                        }
+                        .clickable(role = Role.Button) { onPick(branch.id) }
+                        .semantics { contentDescription = branch.name },
+                ) { BranchPin(selected = branch.id == selectedID, closed = branch.isOpen() == false, label = branch.name) }
             }
         }
     }
+}
+
+/** OpenStreetMap data in OpenFreeMap's style: free, no key or account. */
+private const val MAP_STYLE = "https://tiles.openfreemap.org/styles/positron"
+
+/** Names in the app's language (the style writes Latin and local names side by side), water and parks in the app's tints. */
+private fun Style.restyle(lang: String) {
+    val name = if (lang == "ka") coalesce(get("name:ka"), get("name")) else coalesce(get("name:$lang"), get("name:latin"), get("name"))
+    layers.filterIsInstance<SymbolLayer>()
+        .filter { it.textField.expression?.toString()?.contains("name") == true }
+        .forEach { it.setProperties(textField(name)) }
+    mapOf("water" to "#CFE2EC", "park" to "#DCEBDF", "landcover_wood" to "#E3EEE5").forEach { (id, tint) ->
+        (getLayer(id) as? FillLayer)?.setProperties(fillColor(tint))
+    }
+    (getLayer("waterway") as? LineLayer)?.setProperties(lineColor("#BFD8E6"))
 }
 
 /** A map pin: the wash box on a white tile with the branch's name under it; the picked one larger, a closed one grey. */
