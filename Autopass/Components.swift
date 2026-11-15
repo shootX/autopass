@@ -133,12 +133,19 @@ struct TextButton: View {
 struct Chip: View {
     let title: String
     var selected = false
+    /// A status dot before the title (open now); mint on the selected navy fill.
+    var dot: Color? = nil
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Text(title)
-                .appFont(.subheadline, weight: .semibold)
+            HStack(spacing: Theme.Space.s8) {
+                if let dot {
+                    Circle().fill(selected ? Theme.mint : dot).frame(width: 8, height: 8)
+                }
+                Text(title)
+                    .appFont(.subheadline, weight: .semibold)
+            }
                 .foregroundStyle(selected ? Color.white : Theme.ink)
                 .padding(.horizontal, Theme.Space.s16)
                 .frame(height: Theme.Space.chip)

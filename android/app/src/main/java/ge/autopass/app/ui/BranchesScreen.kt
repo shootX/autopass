@@ -16,13 +16,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -82,6 +80,7 @@ import ge.autopass.app.addReview
 import ge.autopass.app.data.Branch
 import ge.autopass.app.data.isOpen
 import ge.autopass.app.i18n.CopyKey
+import ge.autopass.app.i18n.Words
 import ge.autopass.app.loadBranches
 import ge.autopass.app.reviewedBranches
 import ge.autopass.app.ui.theme.AppColors
@@ -92,85 +91,278 @@ import ge.autopass.app.ui.theme.Type
 import ge.autopass.app.ui.theme.appFont
 import ge.autopass.app.ui.theme.card
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.outlined.SearchOff
+import androidx.compose.material3.BottomSheetScaffold
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetScaffoldState
+import androidx.compose.runtime.key
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import ge.autopass.app.data.clockLabel
 
-/** Branches tab: search, service filter, map or list, and a branch's page. */
-@OptIn(ExperimentalLayoutApi::class)
+/** Branches tab: the map on the whole screen with search and filters over it, the list in a sheet below. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BranchesScreen(app: AppModel) {
     val nav = LocalNav.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val w = app.words
     var query by rememberSaveable { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
-    // Without a Maps key the map can't draw: the list is all there is.
-    var showList by rememberSaveable { mutableStateOf(!BuildConfig.HAS_MAPS) }
     var services by rememberSaveable { mutableStateOf(setOf<String>()) }
+    var openOnly by rememberSaveable { mutableStateOf(false) }
+    var selectedID by rememberSaveable { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(Unit) { error = app.loadBranches() ?: "" }
 
     val needle = query.trim().lowercase()
+    // Open branches first, then those with unknown hours, then closed ones.
     val shown = app.branches.filter { b ->
         val names = b.services.map { it.name }.toSet()
-        names.containsAll(services) && (needle.isEmpty() || b.name.lowercase().contains(needle) || b.address.lowercase().contains(needle))
-    }
+        names.containsAll(services) && (!openOnly || b.isOpen() == true) &&
+            (needle.isEmpty() || b.name.lowercase().contains(needle) || b.address.lowercase().contains(needle))
+    }.sortedBy { when (it.isOpen()) { true -> 0; null -> 1; false -> 2 } }
     // Every service some branch offers, so the driver can look for one that does all they need.
     val serviceNames = app.branches.flatMap { b -> b.services.map { it.name } }.filter { it.isNotEmpty() }.distinct().sorted()
+    val filtered = needle.isNotEmpty() || services.isNotEmpty() || openOnly
+    val subtitle = if (filtered) w.results(shown.size) else w.branchCount(app.branches.size, app.branches.count { it.isOpen() == true })
+    val clear = { query = ""; services = emptySet(); openOnly = false }
 
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.screen).padding(top = Space.s16, bottom = Space.s16),
-        verticalArrangement = Arrangement.spacedBy(Space.s14),
-    ) {
-        AppText(w.branchesTitle, Type.largeTitle(), modifier = Modifier.padding(top = Space.s16))
+    val filters: @Composable (Boolean) -> Unit = { overMap ->
+        BranchFilters(
+            query, { query = it }, serviceNames, services,
+            { name -> services = if (name in services) services - name else services + name },
+            openOnly, { openOnly = !openOnly }, overMap,
+        )
+    }
+    val results: @Composable () -> Unit = {
+        BranchResults(
+            app, shown, shown.firstOrNull { it.id == selectedID }, services, filtered, error, clear,
+            onDetail = { nav.push(Route.BranchDetail(it.id)) },
+            onDirections = { openMaps(context, it, app.text(CopyKey.chooseMap)) },
+        )
+    }
+
+    // Without a Mapbox key the map can't draw: the list is all there is.
+    if (!BuildConfig.HAS_MAPS) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.screen).padding(top = Space.s16, bottom = Space.s16),
+            verticalArrangement = Arrangement.spacedBy(Space.s12),
+        ) {
+            filters(false)
+            SheetHeader(w.branchesTitle, subtitle, if (filtered) w.clearFilters else null, clear)
+            results()
+        }
+        return
+    }
+
+    val sheet = rememberBottomSheetScaffoldState()
+    val expanded = sheet.bottomSheetState.targetValue == SheetValue.Expanded
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val peek = 300.dp
+        // A raised sheet stops under the search and the filters.
+        val sheetMax = maxHeight - 136.dp
+        val mapHeight = maxHeight - peek
+        BottomSheetScaffold(
+            scaffoldState = sheet,
+            sheetPeekHeight = peek,
+            sheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            sheetContainerColor = AppColors.Surface,
+            sheetShadowElevation = 12.dp,
+            containerColor = AppColors.Background,
+            sheetDragHandle = { Box(Modifier.padding(top = Space.s8, bottom = Space.s4).size(36.dp, 4.dp).background(AppColors.FieldStroke, CircleShape)) },
+            sheetContent = {
+                Column(
+                    Modifier.fillMaxWidth().heightIn(max = sheetMax).verticalScroll(rememberScrollState()).padding(horizontal = Space.s16).padding(bottom = Space.s16),
+                    verticalArrangement = Arrangement.spacedBy(Space.s12),
+                ) {
+                    val action = when {
+                        filtered -> w.clearFilters
+                        expanded -> app.text(CopyKey.branches)
+                        else -> app.text(CopyKey.list)
+                    }
+                    SheetHeader(w.branchesTitle, subtitle, action) {
+                        if (filtered) clear() else scope.launch { if (expanded) sheet.bottomSheetState.partialExpand() else sheet.bottomSheetState.expand() }
+                    }
+                    results()
+                }
+            },
+        ) {
+            Box(Modifier.fillMaxSize()) {
+                // The map ends where the lowered sheet starts, so the Mapbox logo and the pins stay in sight.
+                BranchMap(shown, selectedID, Modifier.fillMaxWidth().height(mapHeight)) { id ->
+                    selectedID = id
+                    scope.launch { sheet.bottomSheetState.partialExpand() }
+                }
+                Box(Modifier.fillMaxWidth().padding(Space.s16)) { filters(true) }
+            }
+        }
+    }
+}
+
+/** Search and the filters: open now, then every service. Over the map the field floats on a shadow. */
+@Composable
+private fun BranchFilters(
+    query: String,
+    onQuery: (String) -> Unit,
+    serviceNames: List<String>,
+    services: Set<String>,
+    onService: (String) -> Unit,
+    openOnly: Boolean,
+    onOpenOnly: () -> Unit,
+    overMap: Boolean,
+) {
+    val w = words()
+    Column(verticalArrangement = Arrangement.spacedBy(Space.s6)) {
         AppField(
-            query, { query = it },
-            placeholder = app.text(CopyKey.search),
+            query, onQuery,
+            modifier = if (overMap) Modifier.shadow(12.dp, RoundedCornerShape(Radius.field)) else Modifier,
+            placeholder = w.searchBranches,
             textStyle = appFont(TextRole.Body),
             keyboard = KeyboardOptions(autoCorrectEnabled = false),
             leading = { Icon(Icons.Outlined.Search, contentDescription = null, tint = AppColors.Ink2) },
         )
-        if (serviceNames.isNotEmpty()) {
-            Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = Space.s4).semantics { contentDescription = w.filterServices },
-                horizontalArrangement = Arrangement.spacedBy(Space.s8),
-            ) {
-                serviceNames.forEach { name ->
-                    Chip(name, selected = name in services) { services = if (name in services) services - name else services + name }
-                }
-            }
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).semantics { contentDescription = w.filterServices },
+            horizontalArrangement = Arrangement.spacedBy(Space.s8),
+        ) {
+            Chip(w.openOnly, selected = openOnly, dot = AppColors.Success, onClick = onOpenOnly)
+            serviceNames.forEach { name -> Chip(name, selected = name in services) { onService(name) } }
         }
-        if (BuildConfig.HAS_MAPS) {
-            Row(Modifier.fillMaxWidth().height(48.dp).background(AppColors.NeutralFill, CircleShape).padding(Space.s4)) {
-                ModeButton(app.text(CopyKey.branches), !showList, Modifier.weight(1f)) { showList = false }
-                ModeButton(app.text(CopyKey.list), showList, Modifier.weight(1f)) { showList = true }
-            }
-        }
-        if (error.isNotEmpty()) Note(error, bad = true)
-        if (!showList) BranchMap(shown) { nav.push(Route.BranchDetail(it)) }
-        if (shown.isEmpty() && error.isEmpty()) Note(app.text(CopyKey.empty))
-        shown.forEach { branch -> BranchRow(branch) { nav.push(Route.BranchDetail(branch.id)) } }
     }
 }
 
 @Composable
-private fun ModeButton(title: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    Box(
-        modifier
-            .fillMaxHeight()
-            .then(if (on) Modifier.shadow(2.dp, CircleShape).background(AppColors.Surface, CircleShape) else Modifier)
-            .clip(CircleShape)
-            .clickable(role = Role.Tab, onClick = onClick)
-            .semantics { selected = on },
-        contentAlignment = Alignment.Center,
+private fun SheetHeader(title: String, subtitle: String, action: String?, onAction: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s12)) {
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s8)) {
+            AppText(title, appFont(22, FontWeight.Bold), maxLines = 1)
+            AppText(subtitle, Type.secondary(), color = AppColors.Muted, maxLines = 1)
+        }
+        if (action != null) LinkButton(action, onClick = onAction)
+    }
+}
+
+/** The picked branch on top, then the rest; a search or filter that finds nothing says so and offers a reset. */
+@Composable
+private fun BranchResults(
+    app: AppModel,
+    shown: List<Branch>,
+    selected: Branch?,
+    picked: Set<String>,
+    filtered: Boolean,
+    error: String,
+    onClear: () -> Unit,
+    onDetail: (Branch) -> Unit,
+    onDirections: (Branch) -> Unit,
+) {
+    val w = app.words
+    if (error.isNotEmpty()) Note(error, bad = true)
+    selected?.let { branch -> key(branch.id) { SelectedBranchCard(branch, { onDirections(branch) }, { onDetail(branch) }) } }
+    shown.filter { it.id != selected?.id }.forEach { branch ->
+        key(branch.id) { BranchCard(branch, picked, { onDetail(branch) }, { onDirections(branch) }) }
+    }
+    if (shown.isEmpty() && error.isEmpty()) {
+        if (filtered) {
+            Box(Modifier.padding(top = Space.s16)) { EmptyState(Icons.Outlined.SearchOff, w.noMatch, w.noMatchHint) }
+            GhostButton(w.clearAll, onClick = onClear)
+        } else {
+            Note(app.text(CopyKey.empty))
+        }
+    }
+}
+
+@Composable
+private fun SelectedBranchCard(branch: Branch, onDirections: () -> Unit, onDetails: () -> Unit) {
+    val w = words()
+    val shape = RoundedCornerShape(Radius.card)
+    Column(
+        Modifier.fillMaxWidth().background(AppColors.Surface, shape).border(2.dp, AppColors.Navy, shape).padding(Space.s16),
+        verticalArrangement = Arrangement.spacedBy(Space.s12),
     ) {
-        AppText(title, appFont(TextRole.Subheadline, FontWeight.SemiBold), color = if (on) AppColors.Ink else AppColors.Ink2)
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            AppText(branch.name, Type.bodyStrong())
+            if (branch.address.isNotEmpty()) AppText(branch.address, Type.secondary(), color = AppColors.Muted)
+        }
+        BranchHoursLine(branch)
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.s8)) {
+            if (branch.hasPoint) PrimaryButton(w.directions, Modifier.weight(1f), icon = Icons.Outlined.Navigation, onClick = onDirections)
+            GhostButton(w.details, Modifier.weight(1f), onClick = onDetails)
+        }
+    }
+}
+
+@Composable
+private fun BranchCard(branch: Branch, picked: Set<String>, onOpen: () -> Unit, onDirections: () -> Unit) {
+    val w = words()
+    Column(
+        Modifier.fillMaxWidth().card().clip(RoundedCornerShape(Radius.card)).clickable(role = Role.Button, onClick = onOpen).padding(Space.s16),
+        verticalArrangement = Arrangement.spacedBy(Space.s12),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.s12)) {
+            Box(
+                Modifier.size(48.dp).background(if (branch.isOpen() == false) AppColors.NeutralFill else AppColors.SageTint, RoundedCornerShape(14.dp)),
+                contentAlignment = Alignment.Center,
+            ) { WashBoxMark(28.dp) }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                AppText(branch.name, Type.bodyStrong())
+                if (branch.address.isNotEmpty()) AppText(branch.address, Type.secondary(), color = AppColors.Muted)
+            }
+            if (branch.hasPoint) {
+                Box(
+                    Modifier.size(44.dp).clip(CircleShape).background(AppColors.NeutralFill).clickable(role = Role.Button, onClick = onDirections)
+                        .semantics { contentDescription = w.directionsTo(branch.name) },
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Outlined.Navigation, contentDescription = null, tint = AppColors.Navy, modifier = Modifier.size(20.dp)) }
+            }
+        }
+        BranchHoursLine(branch)
+        ServiceTags(branch, picked)
+    }
+}
+
+/** Open or closed now, with when that changes: "Open · 09:00–22:00 · Closes at 22:00", "Closed · Opens at 10:00". */
+@Composable
+private fun BranchHoursLine(branch: Branch) {
+    val w = words()
+    val open = branch.isOpen()
+    val detail = when {
+        branch.hours == "24/7" -> "24/7"
+        open == true -> "${branch.hours} · ${w.closesAt(clockLabel(branch.workEnd))}"
+        open == false -> w.opensAt(clockLabel(branch.workStart))
+        else -> branch.hours
+    }
+    if (open == null && detail.isEmpty()) return
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s8)) {
+        open?.let { Tag(if (it) w.openNow else w.closedNow, if (it) TagKind.Ok else TagKind.Bad) }
+        if (detail.isNotEmpty()) AppText(detail, Type.secondary(), color = AppColors.Ink2, maxLines = 1)
+    }
+}
+
+/** The branch's services, the ones the driver filtered by first and ticked; three at most, then "+N". */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ServiceTags(branch: Branch, picked: Set<String>) {
+    val names = branch.services.map { it.name }.filter { it.isNotEmpty() }.distinct().sortedBy { it !in picked }
+    if (names.isEmpty()) return
+    val limit = maxOf(3, picked.size)
+    HorizontalDivider(color = AppColors.Hairline)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        names.take(limit).forEach { name -> if (name in picked) Tag("✓ $name", TagKind.Accent) else Tag(name) }
+        if (names.size > limit) Tag("+${names.size - limit}")
     }
 }
 
 /** True in screenshot tests, which have no GL surface for the map. */
 val LocalNoMap = androidx.compose.runtime.staticCompositionLocalOf { false }
 
-/** The Mapbox map with a wash-box pin per branch; Tbilisi until the branches load. */
+/** The Mapbox map with a pin per branch; Tbilisi until the branches load. */
 @Composable
-private fun BranchMap(branches: List<Branch>, onPick: (Int) -> Unit) {
+private fun BranchMap(branches: List<Branch>, selectedID: Int?, modifier: Modifier, onPick: (Int) -> Unit) {
     val viewport = rememberMapViewportState {
         setCameraOptions { center(Point.fromLngLat(44.8271, 41.7151)); zoom(10.0) }
     }
@@ -178,11 +370,10 @@ private fun BranchMap(branches: List<Branch>, onPick: (Int) -> Unit) {
     LaunchedEffect(first?.id) {
         first?.let { viewport.setCameraOptions { center(Point.fromLngLat(it.longitude, it.latitude)); zoom(11.0) } }
     }
-    val shape = RoundedCornerShape(Radius.card)
-    Box(Modifier.fillMaxWidth().height(300.dp).shadow(2.dp, shape).clip(shape).border(1.dp, AppColors.Hairline, shape)) {
+    Box(modifier) {
         // Screenshot tests have no GL surface: a plain tile stands in for the map.
         if (LocalInspectionMode.current || LocalNoMap.current) {
-            Box(Modifier.fillMaxSize().background(AppColors.SageTint), contentAlignment = Alignment.Center) { BranchPin() }
+            Box(Modifier.fillMaxSize().background(AppColors.SageTint), contentAlignment = Alignment.Center) { BranchPin(selected = true, label = first?.name ?: "") }
             return@Box
         }
         MapboxMap(Modifier.fillMaxSize(), mapViewportState = viewport, scaleBar = {}, compass = {}) {
@@ -196,44 +387,31 @@ private fun BranchMap(branches: List<Branch>, onPick: (Int) -> Unit) {
                 ) {
                     Box(
                         Modifier.clickable(role = Role.Button) { onPick(branch.id) }.semantics { contentDescription = branch.name },
-                    ) { BranchPin() }
+                    ) { BranchPin(selected = branch.id == selectedID, closed = branch.isOpen() == false, label = branch.name) }
                 }
             }
         }
     }
 }
 
+/** A map pin: the wash box on a white tile with the branch's name under it; the picked one larger, a closed one grey. */
 @Composable
-private fun BranchRow(branch: Branch, onClick: () -> Unit) {
-    val w = words()
-    Row(
-        Modifier.fillMaxWidth().card().clip(RoundedCornerShape(Radius.card)).clickable(role = Role.Button, onClick = onClick).padding(Space.s14)
-            .semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Space.s14),
-    ) {
-        Box(Modifier.size(64.dp).background(AppColors.SageTint, RoundedCornerShape(Radius.field)), contentAlignment = Alignment.Center) { WashBoxMark(36.dp) }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            AppText(branch.name, Type.bodyStrong())
-            if (branch.address.isNotEmpty()) AppText(branch.address, Type.secondary(), color = AppColors.Muted)
-            branch.isOpen()?.let { open ->
-                AppText("${if (open) w.openNow else w.closedNow} · ${branch.hours}", appFont(TextRole.Subheadline, FontWeight.SemiBold), color = if (open) AppColors.Success else AppColors.Danger)
-            }
-        }
-        ChevronMark()
-    }
-}
-
-/** The map pin: the wash box with the Autopass ring in its bay, on a white tile with a pointer. */
-@Composable
-fun BranchPin() {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+fun BranchPin(selected: Boolean = false, closed: Boolean = false, label: String = "") {
+    val shape = RoundedCornerShape(if (selected) 16.dp else 12.dp)
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(
-            Modifier.background(AppColors.Surface, RoundedCornerShape(12.dp)).border(2.dp, AppColors.Navy, RoundedCornerShape(12.dp)).padding(5.dp),
-        ) { WashBoxMark(30.dp) }
-        Canvas(Modifier.size(14.dp, 8.dp).offset(y = (-1).dp)) {
-            val path = Path().apply { moveTo(0f, 0f); lineTo(size.width, 0f); lineTo(size.width / 2, size.height); close() }
-            drawPath(path, AppColors.Navy)
+            Modifier.size(if (selected) 52.dp else 40.dp).shadow(if (selected) 8.dp else 4.dp, shape).background(AppColors.Surface, shape)
+                .border(if (selected) 3.dp else 2.dp, if (closed && !selected) AppColors.Muted else AppColors.Navy, shape),
+            contentAlignment = Alignment.Center,
+        ) { Box(Modifier.alpha(if (closed) 0.45f else 1f)) { WashBoxMark(if (selected) 30.dp else 24.dp) } }
+        if (label.isNotEmpty()) {
+            AppText(
+                label, appFont(13, FontWeight.SemiBold),
+                modifier = Modifier.widthIn(max = 140.dp).shadow(2.dp, CircleShape).background(if (selected) AppColors.Navy else AppColors.Surface, CircleShape)
+                    .padding(horizontal = 8.dp, vertical = 2.dp),
+                color = if (selected) Color.White else if (closed) AppColors.Muted else AppColors.Ink,
+                maxLines = 1,
+            )
         }
     }
 }
@@ -399,3 +577,16 @@ private fun ReviewSheet(app: AppModel, branch: Branch, onSent: () -> Unit, onClo
         }
     }
 }
+
+private val Words.openOnly: String get() = pick("ღიაა ახლა", "Open now", "Открыто сейчас")
+private val Words.searchBranches: String get() = pick("ფილიალის ძებნა", "Search branches", "Поиск филиала")
+private fun Words.results(count: Int): String = pick("$count შედეგი", if (count == 1) "1 result" else "$count results", "Найдено: $count")
+private fun Words.branchCount(total: Int, open: Int): String = pick("$total · $open ღიაა", "$total · $open open", "$total · открыто $open")
+private val Words.clearFilters: String get() = pick("გასუფთავება", "Clear", "Сбросить")
+private fun Words.closesAt(time: String): String = pick("იკეტება $time-ზე", "Closes at $time", "Закроется в $time")
+private fun Words.opensAt(time: String): String = pick("გაიხსნება $time-ზე", "Opens at $time", "Откроется в $time")
+private val Words.directions: String get() = pick("მარშრუტი", "Directions", "Маршрут")
+private fun Words.directionsTo(name: String): String = pick("მარშრუტი: $name", "Directions to $name", "Маршрут: $name")
+private val Words.noMatch: String get() = pick("შესაბამისი ფილიალი ვერ მოიძებნა", "No branch matches", "Подходящий филиал не найден")
+private val Words.noMatchHint: String get() = pick("შეცვალე ძებნა ან ფილტრი.", "Try another search or filter.", "Измените поиск или фильтр.")
+private val Words.clearAll: String get() = pick("ფილტრის გასუფთავება", "Clear filters", "Сбросить фильтры")
