@@ -55,7 +55,7 @@ import kotlin.math.min
 fun words(): Words = Words(LocalLang.current)
 
 @Composable
-fun Chip(title: String, selected: Boolean = false, onClick: () -> Unit) {
+fun Chip(title: String, selected: Boolean = false, dot: Color? = null, onClick: () -> Unit) {
     Box(
         Modifier
             .heightIn(min = 44.dp)
@@ -71,7 +71,11 @@ fun Chip(title: String, selected: Boolean = false, onClick: () -> Unit) {
                 .padding(horizontal = Space.s16),
             contentAlignment = Alignment.Center,
         ) {
-            AppText(title, appFont(TextRole.Subheadline, FontWeight.SemiBold), color = if (selected) Color.White else AppColors.Ink, maxLines = 1)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s8)) {
+                // A status dot before the title (open now); mint on the selected navy fill.
+                if (dot != null) Box(Modifier.size(8.dp).background(if (selected) AppColors.Mint else dot, CircleShape))
+                AppText(title, appFont(TextRole.Subheadline, FontWeight.SemiBold), color = if (selected) Color.White else AppColors.Ink, maxLines = 1)
+            }
         }
     }
 }
