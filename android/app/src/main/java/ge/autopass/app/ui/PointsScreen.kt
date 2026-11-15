@@ -231,7 +231,8 @@ fun PointsScreen(app: AppModel) {
                 val count = amount.toIntOrNull() ?: 0
                 val fallback = count * (price?.finalPrice ?: 1.0)
                 Column(verticalArrangement = Arrangement.spacedBy(Space.s8)) {
-                    val q = quote
+                    // The quote of the previous amount must not show while the new one loads.
+                    val q = quote?.takeIf { it.points == count }
                     if (q != null && (q.discount > 0 || q.promoDiscount > 0)) {
                         SummaryRow(w.subtotal, lariLabel(q.subtotal))
                         if (q.discount > 0) SummaryRow(w.priceDiscount, "−" + lariLabel(q.discount))

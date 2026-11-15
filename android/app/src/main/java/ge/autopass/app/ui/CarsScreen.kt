@@ -44,6 +44,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -120,7 +121,7 @@ fun CarsScreen(app: AppModel) {
                 EmptyState(Icons.Outlined.DirectionsCar, app.text(CopyKey.noCars), actionTitle = app.text(CopyKey.addCar)) { nav.push(Route.CarAdd) }
             }
         } else {
-            app.cars.forEach { car -> CarCard(app, car, onEdit = { editing = car }, onRemove = { removing = car.id }) }
+            app.cars.forEach { car -> key(car.id) { CarCard(app, car, onEdit = { editing = car }, onRemove = { removing = car.id }) } }
             GhostButton(app.text(CopyKey.addCar), Modifier.padding(top = Space.s8)) { nav.push(Route.CarAdd) }
         }
     }

@@ -37,6 +37,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -139,7 +140,7 @@ fun MainScreen(app: AppModel) {
         }
     }
 
-    invite?.let { item -> FleetInviteSheet(app, item) { postponed = postponed + item.id } }
+    invite?.let { item -> key(item.id) { FleetInviteSheet(app, item) { postponed = postponed + item.id } } }
 
     if (app.accountRestored) {
         AlertDialog(

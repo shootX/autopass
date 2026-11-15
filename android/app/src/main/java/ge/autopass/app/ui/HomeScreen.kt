@@ -36,6 +36,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -84,7 +85,8 @@ fun HomeScreen(app: AppModel) {
     val scope = rememberCoroutineScope()
     var error by rememberSaveable { mutableStateOf("") }
     var loaded by rememberSaveable { mutableStateOf(false) }
-    var refreshing by rememberSaveable { mutableStateOf(false) }
+    // Not saveable: a recreation cancels the refresh, and a restored true would spin forever.
+    var refreshing by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         error = app.loadHome() ?: ""

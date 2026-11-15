@@ -20,8 +20,10 @@ import ge.autopass.app.data.VoucherRecord
 import ge.autopass.app.data.WashPass
 import ge.autopass.app.data.shopPhoto
 import ge.autopass.app.i18n.CopyKey
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
 import java.net.URLEncoder
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -35,6 +37,12 @@ private suspend fun <T> AppModel.loadList(path: String, key: String, make: (Json
 } catch (e: Exception) {
     describe(e)
 }
+
+/**
+ * A change runs to the end together with the refresh after it, even when the screen that sent it closes mid-request:
+ * the server already has the change, and a skipped refresh would leave the old points, car or booking on screen.
+ */
+private suspend fun <T> AppModel.finish(work: suspend AppModel.() -> T): T = withContext(NonCancellable) { work() }
 
 suspend fun AppModel.loadBranches(): String? = loadList("branches", "branches", Branch::from) { branches = it }
 suspend fun AppModel.loadCars(): String? = loadList("mycars", "cars", Car::from) { cars = it }
@@ -78,7 +86,7 @@ suspend fun AppModel.loadFleetInvites() {
     fleetInvites = json["invites"]?.array?.mapNotNull { FleetInvite.from(it) } ?: emptyList()
 }
 
-suspend fun AppModel.answerFleetInvite(id: Int, accept: Boolean) {
+suspend fun AppModel.answerFleetInvite(id: Int, accept: Boolean): Unit = finish {
     ApiClient.send("fleet-invites/$id/${if (accept) "accept" else "decline"}", "POST")
     dropFleetInvite(id)
     if (accept) coroutineScope {
@@ -121,18 +129,18 @@ suspend fun AppModel.loadShop(): String? = try {
     describe(e)
 }
 
-suspend fun AppModel.book(branch: Int, service: Int, car: Int, date: String, time: String) {
+suspend fun AppModel.book(branch: Int, service: Int, car: Int, date: String, time: String): Unit = finish {
     ApiClient.send("appointments/add", "POST", mapOf("car_wash_id" to branch, "service_id" to service, "car_id" to car, "date" to date, "time" to time))
     loadVisits()
 }
 
-suspend fun AppModel.cancelVisit(id: Int) {
+suspend fun AppModel.cancelVisit(id: Int): Unit = finish {
     ApiClient.send("appointments/$id/remove", "DELETE")
     // The booking stays in the history as cancelled.
     loadVisits()
 }
 
-suspend fun AppModel.removePass(id: Int) {
+suspend fun AppModel.removePass(id: Int): Unit = finish {
     ApiClient.send("packages/$id/remove", "DELETE")
     passes = passes.filter { it.id != id }
 }
@@ -200,7 +208,7 @@ suspend fun AppModel.addCar(
     fuel: FuelType? = null,
     vin: String = "",
     color: String = "",
-) {
+): Unit = finish {
     val body = mutableMapOf<String, Any?>("plate" to plate, "source" to source, "brand_id" to brandID, "model_id" to modelID)
     year?.let { body["year"] = it }
     generation?.let { body["generation_id"] = it }
@@ -212,29 +220,29 @@ suspend fun AppModel.addCar(
     loadCars()
 }
 
-suspend fun AppModel.chooseBody(carID: Int, type: String) {
+suspend fun AppModel.chooseBody(carID: Int, type: String): Unit = finish {
     ApiClient.send("mycars/$carID/body", "POST", mapOf("car_type" to type))
     loadCars()
 }
 
-suspend fun AppModel.recheckBody(carID: Int): String {
+suspend fun AppModel.recheckBody(carID: Int): String = finish {
     val json = ApiClient.send("mycars/$carID/body/check", "POST")
     loadCars()
-    return json.string("message") ?: ""
+    json.string("message") ?: ""
 }
 
-suspend fun AppModel.removeCar(id: Int) {
+suspend fun AppModel.removeCar(id: Int): Unit = finish {
     ApiClient.send("mycars/$id/remove", "DELETE")
     cars = cars.filter { it.id != id }
 }
 
-suspend fun AppModel.editCar(id: Int, plate: String, fuel: FuelType?, vin: String, color: String) {
+suspend fun AppModel.editCar(id: Int, plate: String, fuel: FuelType?, vin: String, color: String): Unit = finish {
     // Empty clears them on the server.
     ApiClient.send("mycars/$id/edit", "POST", mapOf("plate" to plate, "fuel_type" to (fuel?.raw ?: ""), "vin" to vin.trim(), "color" to color.trim()))
     loadCars()
 }
 
-suspend fun AppModel.saveProfile(name: String, surname: String, sex: String) {
+suspend fun AppModel.saveProfile(name: String, surname: String, sex: String): Unit = finish {
     val body = mutableMapOf<String, Any?>()
     if (name.isNotEmpty()) body["name"] = name
     if (surname.isNotEmpty()) body["surname"] = surname
@@ -243,12 +251,12 @@ suspend fun AppModel.saveProfile(name: String, surname: String, sex: String) {
     reloadMe()
 }
 
-suspend fun AppModel.deleteAccount() {
+suspend fun AppModel.deleteAccount(): Unit = finish {
     ApiClient.send("account/delete", "POST")
     forceSignOut()
 }
 
-suspend fun AppModel.buyVoucher(id: Int, qty: Int) {
+suspend fun AppModel.buyVoucher(id: Int, qty: Int): Unit = finish {
     ApiClient.send("vouchers/buy", "POST", mapOf("voucher_id" to id, "qty" to qty))
     reloadMe()
     loadShop()
@@ -330,14 +338,14 @@ suspend fun AppModel.quotePoints(amount: Int, promo: String): PointsQuote =
 
 suspend fun AppModel.buyPoints(amount: Int, promo: String): String = checkoutUrl(ApiClient.send("points/buy", "POST", pointsBody(amount, promo)))
 
-suspend fun AppModel.activatePromo(code: String): PromoResult {
+suspend fun AppModel.activatePromo(code: String): PromoResult = finish {
     val json = ApiClient.send("promo-codes/activate", "POST", mapOf("code" to code))
     val result = PromoResult(json.string("kind") == "discount", json.string("code") ?: code, json.int("value") ?: 0, json.string("message") ?: "")
     if (!result.isDiscount) reloadMe()
-    return result
+    result
 }
 
-suspend fun AppModel.savePushSettings(booking: Boolean, renewal: Boolean, promo: Boolean) {
+suspend fun AppModel.savePushSettings(booking: Boolean, renewal: Boolean, promo: Boolean): Unit = finish {
     ApiClient.send("push_settings", "POST", mapOf("wash_appointment" to booking, "renewal_subscription" to renewal, "special_promotions" to promo))
     reloadMe()
 }
@@ -350,7 +358,7 @@ suspend fun AppModel.requestPhoneChange(phone: String): Pair<String, Boolean> {
     return temp to (json.string("delivery") == "simulated")
 }
 
-suspend fun AppModel.confirmPhoneChange(phone: String, tempCode: String, code: String) {
+suspend fun AppModel.confirmPhoneChange(phone: String, tempCode: String, code: String): Unit = finish {
     ApiClient.send("change_phone/verify", "POST", mapOf("phone" to phone, "temp_code" to tempCode, "code" to code))
     reloadMe()
 }
@@ -359,7 +367,7 @@ suspend fun AppModel.requestEmail(email: String) {
     ApiClient.send("email/set", "POST", mapOf("email" to email))
 }
 
-suspend fun AppModel.confirmEmail(code: String) {
+suspend fun AppModel.confirmEmail(code: String): Unit = finish {
     ApiClient.send("email/verify", "POST", mapOf("code" to code))
     reloadMe()
 }
@@ -395,7 +403,7 @@ data class ManagerQrWash(val id: String, val date: String, val time: String, val
 data class ManagerReport(val branch: String, val total: Int, val rows: List<ManagerReportRow>, val qrTotal: Int, val qrWashes: List<ManagerQrWash>)
 
 /** Confirm, cancel, finish (status) or move (date + time) a booking at the manager's branch. */
-suspend fun AppModel.updateVisit(id: Int, status: Int? = null, date: String? = null, time: String? = null) {
+suspend fun AppModel.updateVisit(id: Int, status: Int? = null, date: String? = null, time: String? = null): Unit = finish {
     val body = mutableMapOf<String, Any?>()
     status?.let { body["status"] = it }
     date?.let { body["date"] = it }

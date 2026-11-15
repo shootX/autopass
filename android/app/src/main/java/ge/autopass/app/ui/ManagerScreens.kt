@@ -70,6 +70,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -365,6 +366,7 @@ fun ScannerScreen(app: AppModel) {
  * The back camera with ML Kit reading QR codes. The first code read stops the reading, like the iOS scanner; a
  * new scanner (new key) starts again. Without camera permission: the reason and a button to Settings.
  */
+@androidx.annotation.OptIn(androidx.camera.core.ExperimentalGetImage::class)
 @Composable
 fun QrCamera(denied: String, settings: String, onCode: (String) -> Unit) {
     val deliver by rememberUpdatedState(onCode)
@@ -408,6 +410,11 @@ fun CameraFeed(
     var asked by remember { mutableStateOf(false) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = it; asked = true }
     LaunchedEffect(Unit) { if (!allowed) launcher.launch(Manifest.permission.CAMERA) }
+    // Back from Settings with the camera now allowed: show the camera instead of the denied text.
+    LifecycleResumeEffect(Unit) {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) allowed = true
+        onPauseOrDispose {}
+    }
 
     if (!allowed) {
         if (asked) {

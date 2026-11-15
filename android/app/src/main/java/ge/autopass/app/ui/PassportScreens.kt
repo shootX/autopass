@@ -113,6 +113,7 @@ private enum class PassportStep { Qr, Vin }
  * a narrow strip, which the driver confirms with Use. ML Kit reads the live camera frames on the phone; nothing is
  * recorded, saved or sent.
  */
+@androidx.annotation.OptIn(androidx.camera.core.ExperimentalGetImage::class)
 @Composable
 fun PassportScannerDialog(app: AppModel, onDone: (PassportScan) -> Unit, onClose: () -> Unit) {
     val w = app.words

@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -70,6 +71,7 @@ fun PackagesScreen(app: AppModel) {
     val w = app.words
     val scope = rememberCoroutineScope()
     var error by remember { mutableStateOf("") }
+    var passesError by remember { mutableStateOf("") }
     var notice by remember { mutableStateOf("") }
     var carID by remember { mutableStateOf<Int?>(null) }
     var offerID by remember { mutableStateOf<Int?>(null) }
@@ -91,7 +93,8 @@ fun PackagesScreen(app: AppModel) {
         // Offers from the last visit may belong to another car.
         app.offers = emptyList()
         offerID = null
-        error = app.loadPasses() ?: ""
+        passesError = app.loadPasses() ?: ""
+        error = passesError
         if (app.cars.isEmpty()) app.loadCars()
         carID = app.selectedCar?.id
         prepared = true
@@ -105,7 +108,7 @@ fun PackagesScreen(app: AppModel) {
         val failure = app.loadOffers(id) ?: ""
         if (carID != id) return@LaunchedEffect
         // A car whose body type waits has no offers; its card says why.
-        if (app.cars.firstOrNull { it.id == id }?.bodyStatus == BodyStatus.Confirmed) error = failure
+        if (app.cars.firstOrNull { it.id == id }?.bodyStatus == BodyStatus.Confirmed) error = failure.ifEmpty { passesError }
         offerID = app.offers.firstOrNull()?.id
     }
     LaunchedEffect(offerID) { priceID = app.offers.firstOrNull { it.id == offerID }?.prices?.firstOrNull()?.id }
@@ -144,7 +147,7 @@ fun PackagesScreen(app: AppModel) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s8), verticalArrangement = Arrangement.spacedBy(Space.s8)) {
                 app.cars.forEach { car -> Chip(displayPlate(car.plate), selected = car.id == carID) { carID = car.id } }
             }
-            waitingCar?.let { CarBodyCard(app, it) }
+            waitingCar?.let { key(it.id) { CarBodyCard(app, it) } }
             if (washOffers.isNotEmpty()) {
                 SectionHeader(w.washTitle, Modifier.padding(top = Space.s16))
                 washOffers.forEach { item -> WashOfferCard(item, selected = item.id == offerID) { offerID = item.id } }
@@ -187,7 +190,8 @@ fun PackagesScreen(app: AppModel) {
         CheckoutDialog(url) { paid ->
             checkout = null
             scope.launch {
-                error = app.loadPasses() ?: ""
+                passesError = app.loadPasses() ?: ""
+                error = passesError
                 if (error.isEmpty()) {
                     if (paid == false) error = app.text(CopyKey.paymentFailed) else notice = app.text(CopyKey.paymentClosed)
                 }

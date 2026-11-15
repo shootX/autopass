@@ -84,3 +84,8 @@ The owner rejected the custom camera and whole-card OCR (2026-11-02) and chose t
 ## 2026-11-06 — Giveaways removed (owner)
 
 The owner took giveaways out of the app for now. A ticket is bought with points and points with money, so a paid entry for a prize reads as a lottery, which App Review allows only with a licence (Guideline 5.3.4). The shop shows vouchers only; `ShopProduct` has no `kind`; `tickets`, `my_tickets` and `tickets/buy` are not used. The backend and the website keep their giveaway parts. Bring giveaways back only with a licence or a free way to enter.
+
+## 2026-11-15 — Android review fixes
+
+Every Android change call in `DataStore.kt` runs inside `finish` (`withContext(NonCancellable)`): a screen closed mid-request no longer skips the refresh after a change the server already made (points after a voucher, cars after an edit, sign-out after account delete). Busy/refreshing flags use `remember`, not `rememberSaveable`, so a recreated activity never restores a spinner whose request was cancelled. Per-item sheets and cards are keyed by id. Building from a folder with Georgian letters needs `LANG`/`LC_ALL=en_US.UTF-8`, or the Kotlin daemon can't find the sources.
+

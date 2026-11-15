@@ -334,13 +334,11 @@ private fun openMaps(context: Context, branch: Branch, title: String) {
     val lat = branch.latitude
     val lng = branch.longitude
     val geo = Intent(Intent.ACTION_VIEW, Uri.parse("geo:$lat,$lng?q=$lat,$lng(${Uri.encode(branch.name)})"))
+    val web = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/dir/?api=1&destination=$lat,$lng"))
+    // A chooser always opens, even empty: ask first whether any app takes geo: (declared in <queries>).
     try {
-        context.startActivity(Intent.createChooser(geo, title))
-    } catch (_: ActivityNotFoundException) {
-        try {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/dir/?api=1&destination=$lat,$lng")))
-        } catch (_: ActivityNotFoundException) {}
-    }
+        context.startActivity(if (geo.resolveActivity(context.packageManager) != null) Intent.createChooser(geo, title) else web)
+    } catch (_: ActivityNotFoundException) {}
 }
 
 /** One review per branch: stars and an optional comment. */

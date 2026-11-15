@@ -50,6 +50,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -115,7 +116,8 @@ fun AuthScreen(app: AppModel, pendingInvite: String?, start: Step = Step.Login) 
     var setupToken by rememberSaveable { mutableStateOf("") }
     var notice by rememberSaveable { mutableStateOf("") }
     var error by rememberSaveable { mutableStateOf("") }
-    var busy by rememberSaveable { mutableStateOf(false) }
+    // Not saveable: a recreation cancels the request, and a restored true would leave the spinner forever.
+    var busy by remember { mutableStateOf(false) }
     var showPassword by rememberSaveable { mutableStateOf(false) }
     var inviteCode by rememberSaveable { mutableStateOf(Referral.code ?: "") }
 
@@ -160,6 +162,7 @@ fun AuthScreen(app: AppModel, pendingInvite: String?, start: Step = Step.Login) 
     }
 
     fun submit() {
+        if (busy) return
         error = ""
         focus.clearFocus()
         scope.launch {
@@ -207,6 +210,7 @@ fun AuthScreen(app: AppModel, pendingInvite: String?, start: Step = Step.Login) 
     }
 
     fun resend() {
+        if (busy) return
         error = ""
         scope.launch {
             busy = true

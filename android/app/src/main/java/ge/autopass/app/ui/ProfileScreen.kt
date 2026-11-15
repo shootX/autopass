@@ -29,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import android.content.ActivityNotFoundException
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -152,7 +153,7 @@ fun ProfileScreen(app: AppModel) {
             }
             ListRow(Icons.AutoMirrored.Outlined.HelpOutline, w.help, showsDivider = true) { nav.push(Route.Help) }
             ListRow(Icons.Outlined.Lock, app.text(CopyKey.privacy)) {
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Server.privacy)))
+                try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Server.privacy))) } catch (_: ActivityNotFoundException) {}
             }
         }
         ListGroup(Modifier.padding(top = Space.s8)) {
