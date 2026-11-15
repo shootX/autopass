@@ -40,7 +40,7 @@ CI (`.github/workflows/android.yml`) runs the tests and uploads the debug APK as
 | `QRView` (ShieldBox, brightness) | `ui/QRScreen.kt`, `ui/QrViews.kt` (FLAG_SECURE, full brightness) |
 | `InAppCheckout` (WKWebView) | `ui/Checkout.kt` (WebView) |
 | `CarsView`, `CarColors`, `CarBodyViews` | `ui/CarsScreen.kt`, `ui/CarBodyCard.kt` |
-| `BranchesView` (MapKit) | `ui/BranchesScreen.kt` (Mapbox) |
+| `BranchesView` (Mapbox) | `ui/BranchesScreen.kt` (Mapbox) |
 | `ShopView`, `VoucherHistoryView`, `PointsView` | `ui/ShopScreen.kt`, `ui/PointsScreen.kt` |
 | `ProfileView`, `AccountViews` | `ui/ProfileScreen.kt`, `ui/AccountScreens.kt` |
 

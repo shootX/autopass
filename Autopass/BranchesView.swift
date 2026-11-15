@@ -1,19 +1,21 @@
-import MapKit
+import CoreLocation
+import MapboxMaps
 import SwiftUI
 import UIKit
 
 struct BranchesView: View {
+    /// The Mapbox public token comes from Secrets.xcconfig (see Autopass.xcconfig); without it, the list only.
+    static let hasMaps = (Bundle.main.object(forInfoDictionaryKey: "MBXAccessToken") as? String)?.hasPrefix("pk.") == true
+
     @Environment(AppModel.self) private var app
     @Environment(\.appLanguage) private var lang
     @State private var query = ""
     @State private var error = ""
-    @State private var showList = false
+    @State private var showList = !BranchesView.hasMaps
     @State private var picked: Int?
     @State private var services: Set<String> = []
-    @State private var camera: MapCameraPosition = .region(MKCoordinateRegion(
-        center: CLLocationCoordinate2D(latitude: 41.7151, longitude: 44.8271),
-        span: MKCoordinateSpan(latitudeDelta: 0.45, longitudeDelta: 0.45)
-    ))
+    // Tbilisi until the branches load, as on Android.
+    @State private var viewport: Viewport = .camera(center: CLLocationCoordinate2D(latitude: 41.7151, longitude: 44.8271), zoom: 10)
 
     private var w: Words { Words(lang: lang) }
 
@@ -41,7 +43,7 @@ struct BranchesView: View {
                     .padding(.top, Theme.Space.s16)
                 searchField
                 if !serviceNames.isEmpty { serviceFilter }
-                modeSwitch
+                if BranchesView.hasMaps { modeSwitch }
                 if !error.isEmpty { Note(text: error, bad: true) }
                 if !showList { map }
                 if shown.isEmpty, error.isEmpty {
@@ -93,16 +95,19 @@ struct BranchesView: View {
     }
 
     private var map: some View {
-        Map(position: $camera) {
-            ForEach(shown.filter(\.hasPoint)) { branch in
-                Annotation(branch.name, coordinate: branch.coordinate, anchor: .bottom) {
+        Map(viewport: $viewport) {
+            ForEvery(shown.filter(\.hasPoint)) { branch in
+                MapViewAnnotation(coordinate: branch.coordinate) {
                     Button { picked = branch.id } label: { BranchPin() }
                         .buttonStyle(.plain)
                         .accessibilityLabel(branch.name)
                 }
-                .annotationTitles(.hidden)
+                .variableAnchors([ViewAnnotationAnchorConfig(anchor: .bottom)])
+                .allowOverlap(true)
             }
         }
+        // Like Android: no scale bar or compass; the Mapbox logo and attribution stay (Mapbox terms).
+        .ornamentOptions(OrnamentOptions(scaleBar: ScaleBarViewOptions(visibility: .hidden), compass: CompassViewOptions(visibility: .hidden)))
         .frame(height: 300)
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card))
         .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card).strokeBorder(Theme.hairline, lineWidth: 1))
@@ -138,10 +143,7 @@ struct BranchesView: View {
 
     private func focus() {
         guard let branch = app.branches.first(where: \.hasPoint) else { return }
-        camera = .region(MKCoordinateRegion(
-            center: branch.coordinate,
-            span: MKCoordinateSpan(latitudeDelta: 0.25, longitudeDelta: 0.25)
-        ))
+        viewport = .camera(center: branch.coordinate, zoom: 11)
     }
 }
 

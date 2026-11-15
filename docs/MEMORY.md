@@ -89,3 +89,7 @@ The owner took giveaways out of the app for now. A ticket is bought with points 
 
 Every Android change call in `DataStore.kt` runs inside `finish` (`withContext(NonCancellable)`): a screen closed mid-request no longer skips the refresh after a change the server already made (points after a voucher, cars after an edit, sign-out after account delete). Busy/refreshing flags use `remember`, not `rememberSaveable`, so a recreated activity never restores a spinner whose request was cancelled. Per-item sheets and cards are keyed by id. Building from a folder with Georgian letters needs `LANG`/`LC_ALL=en_US.UTF-8`, or the Kotlin daemon can't find the sources.
 
+## 2026-11-15 — iOS branches map on Mapbox
+
+The iOS branches map is Mapbox (`MapboxMaps` via SPM, no download token needed), like Android: wash-box pins, Tbilisi at zoom 10 until branches load, then the first branch at zoom 11, no scale bar or compass. The public token stays out of git: `Autopass.xcconfig` (base config of the target) includes the ignored `Secrets.xcconfig` with `MAPBOX_ACCESS_TOKEN = pk.…`, and `Info.plist` carries it as `MBXAccessToken`. Without it (CI, a fresh clone) the build passes and the tab shows the list only. A release build needs `Secrets.xcconfig` on the machine that archives it.
+
