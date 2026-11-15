@@ -1,5 +1,6 @@
 package ge.autopass.app.ui
 
+import ge.autopass.app.Features
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -96,11 +97,11 @@ fun MainScreen(app: AppModel) {
             TabItem(Icons.Outlined.Person, Icons.Filled.Person, app.text(CopyKey.profile)),
         )
     } else {
-        listOf(
+        listOfNotNull(
             TabItem(Icons.Outlined.Home, Icons.Filled.Home, app.text(CopyKey.home)),
             TabItem(Icons.Outlined.Map, Icons.Filled.Map, app.words.branchesTitle),
             TabItem(Icons.Outlined.QrCode, Icons.Filled.QrCode, "QR"),
-            TabItem(Icons.Outlined.ShoppingBag, Icons.Filled.ShoppingBag, app.text(CopyKey.shop)),
+            TabItem(Icons.Outlined.ShoppingBag, Icons.Filled.ShoppingBag, app.text(CopyKey.shop)).takeIf { Features.SHOP },
             TabItem(Icons.Outlined.Person, Icons.Filled.Person, app.text(CopyKey.profile)),
         )
     }

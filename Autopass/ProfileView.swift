@@ -32,14 +32,16 @@ struct ProfileView: View {
                         ListRow(icon: "car", title: app.text(.cars), subtitle: w.carCount(app.cars.count), showsDivider: true) {
                             route = .cars
                         }
-                        ListRow(icon: "drop", title: app.text(.packages), subtitle: packageLine, showsDivider: true) {
+                        ListRow(icon: "drop", title: app.text(.packages), subtitle: packageLine, showsDivider: Features.shop) {
                             route = .packages
                         }
-                        ListRow(icon: "star", title: app.text(.myPoints), subtitle: pointsLine, showsDivider: true) {
-                            route = .points
-                        }
-                        ListRow(icon: "tag", title: app.text(.myVouchers)) {
-                            route = .vouchers
+                        if Features.shop {
+                            ListRow(icon: "star", title: app.text(.myPoints), subtitle: pointsLine, showsDivider: true) {
+                                route = .points
+                            }
+                            ListRow(icon: "tag", title: app.text(.myVouchers)) {
+                                route = .vouchers
+                            }
                         }
                     }
                 }

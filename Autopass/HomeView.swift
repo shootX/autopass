@@ -180,24 +180,26 @@ struct HomeScreen: View {
             AutopassLogo()
                 .frame(width: 128)
             Spacer(minLength: Theme.Space.s8)
-            NavigationLink { PointsView() } label: {
-                HStack(spacing: Theme.Space.s6) {
-                    Image(systemName: "star.fill")
-                        .appFont(size: 14, weight: .bold)
-                        .foregroundStyle(Theme.champagne)
-                        .accessibilityHidden(true)
-                    Text(points.formatted())
-                        .textBodyStrong()
-                        .foregroundStyle(Theme.ink)
+            if Features.shop {
+                NavigationLink { PointsView() } label: {
+                    HStack(spacing: Theme.Space.s6) {
+                        Image(systemName: "star.fill")
+                            .appFont(size: 14, weight: .bold)
+                            .foregroundStyle(Theme.champagne)
+                            .accessibilityHidden(true)
+                        Text(points.formatted())
+                            .textBodyStrong()
+                            .foregroundStyle(Theme.ink)
+                    }
+                    .padding(.horizontal, Theme.Space.s14)
+                    .frame(minHeight: 44)
+                    .background(Theme.surface, in: Capsule())
+                    .overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 1))
+                    .sh1()
                 }
-                .padding(.horizontal, Theme.Space.s14)
-                .frame(minHeight: 44)
-                .background(Theme.surface, in: Capsule())
-                .overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 1))
-                .sh1()
+                .buttonStyle(.plain)
+                .accessibilityLabel(w.pointsSpoken(points))
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(w.pointsSpoken(points))
         }
     }
 

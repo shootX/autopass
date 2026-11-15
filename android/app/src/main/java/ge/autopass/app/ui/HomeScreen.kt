@@ -1,5 +1,6 @@
 package ge.autopass.app.ui
 
+import ge.autopass.app.Features
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -130,20 +131,22 @@ fun HomeScreen(app: AppModel) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     AutopassLogo(modifier = Modifier.width(128.dp))
                     Box(Modifier.weight(1f))
-                    val points = app.user?.spendable ?: 0
-                    Row(
-                        Modifier
-                            .heightIn(min = 44.dp)
-                            .card(22.dp)
-                            .clip(CircleShape)
-                            .clickable(role = Role.Button) { nav.push(Route.Points) }
-                            .padding(horizontal = Space.s14)
-                            .semantics(mergeDescendants = true) { contentDescription = w.pointsSpoken(points) },
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(Space.s6),
-                    ) {
-                        Icon(Icons.Filled.Star, contentDescription = null, tint = AppColors.Champagne, modifier = Modifier.size(16.dp))
-                        AppText(formatNumber(points), Type.bodyStrong())
+                    if (Features.SHOP) {
+                        val points = app.user?.spendable ?: 0
+                        Row(
+                            Modifier
+                                .heightIn(min = 44.dp)
+                                .card(22.dp)
+                                .clip(CircleShape)
+                                .clickable(role = Role.Button) { nav.push(Route.Points) }
+                                .padding(horizontal = Space.s14)
+                                .semantics(mergeDescendants = true) { contentDescription = w.pointsSpoken(points) },
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Space.s6),
+                        ) {
+                            Icon(Icons.Filled.Star, contentDescription = null, tint = AppColors.Champagne, modifier = Modifier.size(16.dp))
+                            AppText(formatNumber(points), Type.bodyStrong())
+                        }
                     }
                 }
 

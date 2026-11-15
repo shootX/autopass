@@ -1,5 +1,6 @@
 package ge.autopass.app.ui
 
+import ge.autopass.app.Features
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -135,9 +136,11 @@ fun ProfileScreen(app: AppModel) {
         if (!isManager) {
             ListGroup {
                 ListRow(Icons.Outlined.DirectionsCar, app.text(CopyKey.cars), w.carCount(app.cars.size), showsDivider = true) { nav.push(Route.Cars) }
-                ListRow(Icons.Outlined.WaterDrop, app.text(CopyKey.packages), packageLine, showsDivider = true) { nav.push(Route.Packages) }
-                ListRow(Icons.Outlined.StarOutline, app.text(CopyKey.myPoints), "${formatNumber(user?.spendable ?: 0)} · ${app.text(CopyKey.referrals)}", showsDivider = true) { nav.push(Route.Points) }
-                ListRow(Icons.Outlined.LocalOffer, app.text(CopyKey.myVouchers)) { nav.push(Route.Vouchers) }
+                ListRow(Icons.Outlined.WaterDrop, app.text(CopyKey.packages), packageLine, showsDivider = Features.SHOP) { nav.push(Route.Packages) }
+                if (Features.SHOP) {
+                    ListRow(Icons.Outlined.StarOutline, app.text(CopyKey.myPoints), "${formatNumber(user?.spendable ?: 0)} · ${app.text(CopyKey.referrals)}", showsDivider = true) { nav.push(Route.Points) }
+                    ListRow(Icons.Outlined.LocalOffer, app.text(CopyKey.myVouchers)) { nav.push(Route.Vouchers) }
+                }
             }
         }
 

@@ -23,6 +23,7 @@ import ge.autopass.app.ui.PointsScreen
 import java.time.LocalDate
 import ge.autopass.app.ui.AuthScreen
 import ge.autopass.app.ui.MainScreen
+import ge.autopass.app.ui.ShopScreen
 import ge.autopass.app.ui.Step
 import ge.autopass.app.ui.theme.LocalLang
 import org.junit.Rule
@@ -84,7 +85,8 @@ class ScreensTest {
     @Test fun home() = shot { app -> sample(app); app.tab = 0; MainScreen(app) }
     @Test fun branches() = shot { app -> sample(app); app.tab = 1; MainScreen(app) }
     @Test fun qr() = shot { app -> sample(app); QRPreview(app) }
-    @Test fun shop() = shot { app -> sample(app); app.tab = 3; MainScreen(app) }
+    // The shop tab may be switched off (Features.SHOP); the screen itself stays covered.
+    @Test fun shop() = shot { app -> sample(app); Pushed(app) { ShopScreen(app) } }
     @Test fun packages() = shot { app -> sample(app); Pushed(app) { PackagesScreen(app) } }
     @Test fun cars() = shot { app -> sample(app); Pushed(app) { CarsScreen(app) } }
     @Test fun carAdd() = shot("en") { app -> sample(app); Pushed(app) { CarAddScreen(app) } }
@@ -115,7 +117,7 @@ class ScreensTest {
 
     @Test fun profile() = shot { app ->
         app.showForPreview(driver)
-        app.tab = 4
+        app.tab = if (Features.SHOP) 4 else 3
         MainScreen(app)
     }
 }

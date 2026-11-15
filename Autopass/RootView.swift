@@ -122,7 +122,7 @@ struct MainView: View {
                 case 0: HomeView()
                 case 1: BranchesView()
                 case 2: QRView()
-                case 3: ShopView()
+                case 3 where Features.shop: ShopView()
                 default: ProfileView()
                 }
             }
@@ -137,12 +137,11 @@ struct MainView: View {
                 ("person", app.text(.profile)),
             ]
         }
+        let shop: [(icon: String, title: String)] = Features.shop ? [("bag", app.text(.shop))] : []
         return [
             ("house", app.text(.home)),
             ("map", Words(lang: app.lang).branchesTitle),
             ("qrcode", "QR"),
-            ("bag", app.text(.shop)),
-            ("person", app.text(.profile)),
-        ]
+        ] + shop + [("person", app.text(.profile))]
     }
 }
