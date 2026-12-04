@@ -5,6 +5,7 @@ namespace App\Services\Payments;
 use App\Models\Package;
 use App\Models\TbcPayment;
 use App\Models\User;
+use App\Services\FleetInvites;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -21,6 +22,10 @@ class PackagePurchase
             // All package reservations for an owner are serialised; no provider request inside this lock.
             $owner = User::query()->lockForUpdate()->findOrFail($user->id);
             $car = $owner->cars()->with('model')->findOrFail($data['car_id']);
+            if (FleetInvites::isCompanyCar((int) $car->id)) {
+                // Checked again under the owner's lock: a car that joined a company meanwhile is not sold a package.
+                throw ValidationException::withMessages(['car_id' => __('cars.company_car_no_packages')]);
+            }
             if ($car->carType() === null) {
                 throw ValidationException::withMessages(['car_id' => __('cars.body_unconfirmed')]);
             }

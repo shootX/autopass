@@ -172,6 +172,8 @@ it('preserves an explicit matching driver body confirmation during the company b
 
 it('keeps the purchased category when the catalogue changes while a payment is open', function () {
     $f = cwFleet();
+    // A company car is never sold a package (owner's rule, 2026-12-04): the driver's car here is a private one.
+    $f['car']->forceFill(['user_car_id' => null])->save();
     $plan = Package::create(['car_type' => 'sedan', 'count_washes' => 4]);
     $price = $plan->prices()->create(['month' => 1, 'price' => 40]);
     $flitt = Mockery::mock(FlittCheckout::class)->makePartial();

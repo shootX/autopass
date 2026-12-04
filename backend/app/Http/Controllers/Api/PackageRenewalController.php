@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\UserPackage;
+use App\Services\FleetInvites;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -18,6 +19,10 @@ class PackageRenewalController extends Controller
         }
         $data = $request->validate(['renewal' => 'required|boolean']);
 
+        if ($data['renewal'] && FleetInvites::isCompanyCar((int) $userPackage->user_car_id)) {
+            // A company car's own older package runs out; it is not bought again for it.
+            return response()->json(['success' => false, 'error' => __('cars.company_car_no_packages'), 'code' => 'company_car'], 422);
+        }
         if ($data['renewal'] && ! filled($userPackage->rectoken)) {
             return response()->json(['success' => false, 'error' => __('points.renewal_no_card'), 'code' => 'renewal_no_card'], 422);
         }

@@ -13,6 +13,7 @@ return [
     'body_type_invalid' => 'This body type does not match the model and year.',
     'package_body_mismatch' => 'This package was bought for another body type. Contact support to resolve it.',
     'body_unconfirmed' => 'The body type of this car is not confirmed yet. Confirm the body type first.',
+    'company_car_no_packages' => 'This is a company car. Packages can\'t be bought for it: the company assigns its package.',
     'body_confirmed' => 'The body type of this car is already confirmed. Contact support to change it.',
     'body_unavailable' => 'The body type could not be checked: the car catalog is not answering. Try again later.',
     'body_unknown' => 'The car catalog does not name a body type for this car. Contact support to confirm it.',
