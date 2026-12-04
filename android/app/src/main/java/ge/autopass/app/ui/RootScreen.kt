@@ -159,6 +159,7 @@ private fun RouteScreen(app: AppModel, route: Route) {
     val nav = LocalNav.current
     when (route) {
         Route.Packages -> PackagesScreen(app)
+        is Route.CompanyPackage -> CompanyPackageScreen(route.company)
         is Route.PackageDetail -> PackageDetailScreen(route.plan) { nav.popToRoot(); app.tab = 2 }
         Route.Cars -> CarsScreen(app)
         Route.CarAdd -> CarAddScreen(app)

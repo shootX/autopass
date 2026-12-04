@@ -204,14 +204,20 @@ fun HomeScreen(app: AppModel) {
                         } else {
                             PrimaryButton(w.showQR, icon = Icons.Outlined.QrCode, onClick = onQR)
                         }
-                    } else {
+                    } else if (car.companyCar == null) {
+                        // A company car is never sold a package: its company gives it one.
                         PrimaryButton(w.key(CopyKey.pickPackage)) { nav.push(Route.Packages) }
                     }
                     // Tiles
                     Row(horizontalArrangement = Arrangement.spacedBy(Space.s10)) {
                         Tile(Icons.Outlined.LocationOn, w.pick("ფილიალები", "Branches", "Филиалы"), Modifier.weight(1f), onBranches)
                         Tile(Icons.Outlined.WaterDrop, w.pick("პაკეტები", "Packages", "Пакеты"), Modifier.weight(1f)) {
-                            if (plan != null && !plan.blocksQR) nav.push(Route.PackageDetail(plan)) else nav.push(Route.Packages)
+                            val owned = car.companyCar
+                            when {
+                                plan != null && !plan.blocksQR -> nav.push(Route.PackageDetail(plan))
+                                owned != null -> nav.push(Route.CompanyPackage(owned))
+                                else -> nav.push(Route.Packages)
+                            }
                         }
                     }
                     if (branch != null && branch.name.isNotEmpty()) {

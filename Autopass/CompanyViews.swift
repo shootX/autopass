@@ -42,6 +42,23 @@ struct CompanyCard: View {
     }
 }
 
+/// The Packages tile of a company car: what the company gave it, and why nothing is sold here.
+struct CompanyPackageView: View {
+    let company: CompanyCar
+    @Environment(\.appLanguage) private var lang
+    private var w: Words { Words(lang: lang) }
+
+    var body: some View {
+        Screen {
+            CompanyCard(company: company)
+            Note(text: w.companyAssignsPackage)
+        }
+        .navigationTitle(w.pick("პაკეტები", "Packages", "Пакеты"))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
+    }
+}
+
 /// The manager's result for a company car: company, mode and what is left or what the driver pays, or why it can't wash.
 struct CompanyScanResult: View {
     let hit: ScanHit
@@ -219,6 +236,23 @@ extension Words {
     var companyDiscount: String { pick("ირეცხება კომპანიის ფასდაკლებით", "Washes at the company discount", "Моется со скидкой компании") }
     var companyModeWashes: String { pick("რეცხვის პაკეტით", "Wash package", "По пакету моек") }
     var companyModeDiscount: String { pick("ფასდაკლებით", "Discount", "Со скидкой") }
+
+    /// A company car is never sold a package: the company gives it one (owner's rule, 2026-12-04).
+    var companyAssignsPackage: String {
+        pick(
+            "ეს კომპანიის მანქანაა. მასზე პაკეტი არ იყიდება: პაკეტს კომპანია ანიჭებს.",
+            "This is a company car. Packages aren't sold for it: the company gives it its package.",
+            "Это машина компании. Пакет для неё не покупается: пакет назначает компания."
+        )
+    }
+
+    var companyOnlyCars: String {
+        pick(
+            "შენი ყველა მანქანა კომპანიისაა. პაკეტს მათ კომპანია ანიჭებს, ყიდვა მხოლოდ პირად მანქანაზეა.",
+            "All your cars belong to a company. The company gives them their package; packages are sold for private cars only.",
+            "Все ваши машины принадлежат компании. Пакет им назначает компания, купить пакет можно только для личной машины."
+        )
+    }
 
     var companyPaysOnSite: String { pick("მძღოლი იხდის ადგილზე", "The driver pays on site", "Водитель платит на месте") }
 
