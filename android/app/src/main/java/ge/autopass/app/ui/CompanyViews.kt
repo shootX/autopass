@@ -64,6 +64,16 @@ fun CompanyCard(company: CompanyCar) {
     }
 }
 
+/** The Packages tile of a company car: the company's card and why no package is sold here. */
+@Composable
+fun CompanyPackageScreen(company: CompanyCar) {
+    val w = words()
+    PushedScreen(title = w.pick("პაკეტები", "Packages", "Пакеты")) {
+        CompanyCard(company)
+        Note(w.companyAssignsPackage)
+    }
+}
+
 /**
  * A company named a car the driver already has. The car and its packages join the company only after this yes;
  * a no keeps them the driver's. Swiping it away asks again on the next app start.

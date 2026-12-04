@@ -22,6 +22,7 @@ struct HomeView: View {
                 carImage: car?.image,
                 plan: plan,
                 company: car.flatMap { app.companyCar(plate: $0.plate) },
+                companyOwned: car?.companyCar,
                 cars: app.cars.map { ($0.id, $0.model.isEmpty ? displayPlate($0.plate) : $0.model) },
                 selectedCarID: car?.id,
                 branchName: branch?.name,
@@ -84,6 +85,8 @@ struct HomeScreen: View {
     var plan: PackagePlan?
     /// A company car shows the company's washes in place of a package.
     var company: CompanyCar? = nil
+    /// Set for every company car, also while its own older package is the one shown: no package is sold for it.
+    var companyOwned: CompanyCar? = nil
     var cars: [(id: Int, title: String)] = []
     var selectedCarID: Int?
     var branchName: String?
@@ -139,7 +142,7 @@ struct HomeScreen: View {
                         } else {
                             QRButton(action: onQR)
                         }
-                    } else if !carName.isEmpty {
+                    } else if !carName.isEmpty, companyOwned == nil {
                         packageLink(w.key(.pickPackage))
                     }
                     tiles
@@ -313,6 +316,8 @@ struct HomeScreen: View {
             NavigationLink {
                 if let plan, !plan.blocksQR {
                     PackageDetailView(plan: plan, onQR: onQR)
+                } else if let companyOwned {
+                    CompanyPackageView(company: companyOwned)
                 } else {
                     PackagesView()
                 }

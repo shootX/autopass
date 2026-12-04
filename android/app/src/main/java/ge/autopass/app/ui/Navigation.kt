@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import ge.autopass.app.data.CompanyCar
 import ge.autopass.app.data.PackagePlan
 import ge.autopass.app.ui.theme.AppColors
 import ge.autopass.app.ui.theme.Space
@@ -36,6 +37,8 @@ import ge.autopass.app.ui.theme.Type
 sealed interface Route {
     data object Packages : Route
     data class PackageDetail(val plan: PackagePlan) : Route
+    /** The Packages tile of a company car: what the company gave it; nothing is sold for it. */
+    data class CompanyPackage(val company: CompanyCar) : Route
     data object Cars : Route
     data object CarAdd : Route
     data object Points : Route

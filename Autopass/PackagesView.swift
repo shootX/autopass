@@ -27,6 +27,8 @@ struct PackagesView: View {
     private var washOffers: [CatalogOffer] { app.offers.filter { $0.discount == nil } }
     private var discountOffers: [CatalogOffer] { app.offers.filter { $0.discount != nil } }
     private var w: Words { Words(lang: app.lang) }
+    /// A company car gets its package from the company: only private cars are offered packages here.
+    private var buyableCars: [Car] { app.cars.filter { $0.companyCar == nil } }
 
     var body: some View {
         Screen {
@@ -49,10 +51,12 @@ struct PackagesView: View {
             if app.cars.isEmpty {
                 EmptyState(icon: "car", title: app.text(.noCars))
                     .padding(.top, Theme.Space.s16)
+            } else if buyableCars.isEmpty {
+                Note(text: w.companyOnlyCars)
             } else {
                 section(app.text(.car))
                 WrapLayout {
-                    ForEach(app.cars) { car in
+                    ForEach(buyableCars) { car in
                         Chip(title: displayPlate(car.plate), selected: car.id == carID) { carID = car.id }
                     }
                 }
@@ -86,7 +90,7 @@ struct PackagesView: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             // No offers for this car (the server found no package for its body type): nothing to pay for.
-            if !app.cars.isEmpty, !app.offers.isEmpty {
+            if !buyableCars.isEmpty, carID != nil, !app.offers.isEmpty {
                 PrimaryButton(title: price.map { w.pay(lariLabel($0.price)) } ?? app.text(.buy), loading: busy, action: buy)
                     .padding(.horizontal, Theme.Space.screen)
                     .padding(.top, Theme.Space.s22)
@@ -220,7 +224,7 @@ struct PackagesView: View {
         error = await app.loadPasses() ?? ""
         if app.cars.isEmpty { _ = await app.loadCars() }
         // The car picked on Home; one whose body type waits shows its card to confirm the type first.
-        carID = app.selectedCar?.id
+        carID = buyableCars.first { $0.id == app.selectedCar?.id }?.id ?? buyableCars.first?.id
         if let carID {
             let failure = await app.loadOffers(carID: carID)
             if waitingCar == nil { error = failure ?? error }

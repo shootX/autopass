@@ -195,6 +195,22 @@ class Words(val lang: String) {
     val companyModeWashes: String get() = run { pick("რეცხვის პაკეტით", "Wash package", "По пакету моек") }
     val companyModeDiscount: String get() = run { pick("ფასდაკლებით", "Discount", "Со скидкой") }
 
+    /** A company car is never sold a package: the company gives it one (owner's rule, 2026-12-04). */
+    val companyAssignsPackage: String get() = run {
+        pick(
+            "ეს კომპანიის მანქანაა. მასზე პაკეტი არ იყიდება: პაკეტს კომპანია ანიჭებს.",
+            "This is a company car. Packages aren't sold for it: the company gives it its package.",
+            "Это машина компании. Пакет для неё не покупается: пакет назначает компания.",
+        )
+    }
+    val companyOnlyCars: String get() = run {
+        pick(
+            "შენი ყველა მანქანა კომპანიისაა. პაკეტს მათ კომპანია ანიჭებს, ყიდვა მხოლოდ პირად მანქანაზეა.",
+            "All your cars belong to a company. The company gives them their package; packages are sold for private cars only.",
+            "Все ваши машины принадлежат компании. Пакет им назначает компания, купить пакет можно только для личной машины.",
+        )
+    }
+
     val companyPaysOnSite: String get() = run { pick("მძღოლი იხდის ადგილზე", "The driver pays on site", "Водитель платит на месте") }
 
 

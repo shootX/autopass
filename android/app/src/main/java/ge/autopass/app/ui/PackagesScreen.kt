@@ -88,6 +88,8 @@ fun PackagesScreen(app: AppModel) {
     val price = offer?.prices?.firstOrNull { it.id == priceID }
     val washOffers = app.offers.filter { it.discount == null }
     val discountOffers = app.offers.filter { it.discount != null }
+    // A company car gets its package from the company: only private cars are offered packages here.
+    val buyableCars = app.cars.filter { it.companyCar == null }
 
     LaunchedEffect(Unit) {
         // Offers from the last visit may belong to another car.
@@ -96,7 +98,8 @@ fun PackagesScreen(app: AppModel) {
         passesError = app.loadPasses() ?: ""
         error = passesError
         if (app.cars.isEmpty()) app.loadCars()
-        carID = app.selectedCar?.id
+        val buyable = app.cars.filter { it.companyCar == null }
+        carID = buyable.firstOrNull { it.id == app.selectedCar?.id }?.id ?: buyable.firstOrNull()?.id
         prepared = true
     }
     // A car pick (or its type just confirmed on the card): that car's offers, never the last car's.
@@ -126,7 +129,7 @@ fun PackagesScreen(app: AppModel) {
 
     PushedScreen(
         title = app.text(CopyKey.packages),
-        bottom = if (app.cars.isNotEmpty() && app.offers.isNotEmpty()) {
+        bottom = if (buyableCars.isNotEmpty() && carID != null && app.offers.isNotEmpty()) {
             { PrimaryButton(price?.let { w.pay(lariLabel(it.price)) } ?: app.text(CopyKey.buy), loading = busy) { buy() } }
         } else null,
     ) {
@@ -142,10 +145,12 @@ fun PackagesScreen(app: AppModel) {
         }
         if (app.cars.isEmpty()) {
             Box(Modifier.padding(top = Space.s16)) { EmptyState(Icons.Outlined.DirectionsCar, app.text(CopyKey.noCars)) }
+        } else if (buyableCars.isEmpty()) {
+            Note(w.companyOnlyCars)
         } else {
             SectionHeader(app.text(CopyKey.car), Modifier.padding(top = Space.s16))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s8), verticalArrangement = Arrangement.spacedBy(Space.s8)) {
-                app.cars.forEach { car -> Chip(displayPlate(car.plate), selected = car.id == carID) { carID = car.id } }
+                buyableCars.forEach { car -> Chip(displayPlate(car.plate), selected = car.id == carID) { carID = car.id } }
             }
             waitingCar?.let { key(it.id) { CarBodyCard(app, it) } }
             if (washOffers.isNotEmpty()) {
