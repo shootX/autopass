@@ -381,6 +381,8 @@ class FleetInvites
                     'activation_error' => null,
                     'activated_at' => now(),
                 ])->save();
+                // The driver's own packages on it run out and are not renewed: the company gives this car its package.
+                UserPackage::query()->where('user_car_id', $userCar->id)->where('auto_renew', true)->update(['auto_renew' => false]);
 
                 return $userCar;
             });

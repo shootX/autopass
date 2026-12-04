@@ -11,11 +11,13 @@ use App\Models\PackageWash;
 use App\Models\User;
 use App\Models\UserCar;
 use App\Models\UserPackage;
+use App\Services\FleetInvites;
 use App\Services\Payments\PackagePurchase;
 use App\Support\QrCodeId;
 use Carbon\Carbon;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -45,6 +47,11 @@ class PackagesController extends Controller
             $userCar = $user->cars()->where('id', $request->carid)->first();
             if (! $userCar) {
                 return response()->json(['success' => false, 'error' => 'ავტომობილი ვერ მოიძებნა']);
+            }
+
+            if (FleetInvites::isCompanyCar((int) $userCar->id)) {
+                // A company car gets only the package its company prepared; none is sold for it (owner's rule, 2026-12-04).
+                return self::companyCarRefusal();
             }
 
             $carType = $userCar->carType();
@@ -98,6 +105,9 @@ class PackagesController extends Controller
             'sub_term' => 'required_without:package_id|integer|min:1',
         ]);
         $car = $request->user()->cars()->find($data['car_id']);
+        if ($car && FleetInvites::isCompanyCar((int) $car->id)) {
+            return self::companyCarRefusal();
+        }
         if ($car && ! $car->bodyConfirmed()) {
             return response()->json(['success' => false, 'error' => __('cars.body_unconfirmed'), 'error_code' => 'body_unconfirmed'], 422);
         }
@@ -116,6 +126,11 @@ class PackagesController extends Controller
         }
 
         return response()->json(['success' => true, 'url' => $url]);
+    }
+
+    private static function companyCarRefusal(): JsonResponse
+    {
+        return response()->json(['success' => false, 'error' => __('cars.company_car_no_packages'), 'error_code' => 'company_car'], 403);
     }
 
     public function myPackages(Request $request)
