@@ -236,6 +236,38 @@ class SmsGatewayTest extends TestCase
         return $user->fresh();
     }
 
+    public function test_default_sender_is_the_registered_autopass_ge(): void
+    {
+        $this->assertSame('Autopass.Ge', config('sms.office.sender'));
+    }
+
+    public function test_sms_test_command_reports_accepted_and_provider_errors(): void
+    {
+        Config::set('sms.driver', 'smsoffice');
+        Config::set('sms.office.key', 'office-key');
+        Config::set('sms.office.sender', 'Autopass.Ge');
+        $this->app->forgetInstance(SmsGateway::class);
+
+        Http::fakeSequence()
+            ->push(['Success' => true, 'Message' => 'ok', 'Output' => [], 'ErrorCode' => 0], 200)
+            ->push(['Success' => false, 'Message' => 'sender', 'Output' => null, 'ErrorCode' => 150], 200);
+
+        $this->artisan('sms:test', ['phone' => '555 11 22 33'])
+            ->expectsOutputToContain('Accepted by SMSOffice')
+            ->assertSuccessful();
+
+        Http::assertSent(fn ($request) => $request['destination'] === '995555112233'
+            && $request['sender'] === 'Autopass.Ge'
+            && $request['key'] === 'office-key');
+
+        $this->artisan('sms:test', ['phone' => '555112233'])
+            ->expectsOutputToContain('sender is not registered')
+            ->assertFailed();
+
+        $this->artisan('sms:test', ['phone' => '12345'])->assertExitCode(2);
+        Http::assertSentCount(2);
+    }
+
     private function message(string $destination, string $content, string $reference = 'ref12345678901234567'): SmsMessage
     {
         return new SmsMessage($destination, $content, 'verify', $reference);
