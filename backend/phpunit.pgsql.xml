@@ -44,6 +44,8 @@
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
         <env name="SMS_DRIVER" value="mock"/>
+        <!-- Legacy register/login tests use any number; FleetOnlyLoginTest turns the fleet-only rule on. -->
+        <env name="SECURITY_FLEET_ONLY_LOGIN" value="false"/>
         <env name="SMS_MOCK_INBOX_ENABLED" value="true"/>
     </php>
 </phpunit>

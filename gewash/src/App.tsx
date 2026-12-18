@@ -1,6 +1,7 @@
 import { useEffect } from "react";
+import InvitePage from "./components/InvitePage";
 import PrivacyPage from "./components/PrivacyPage";
-import { privacyLang, shellRoute } from "./lib/shellRoute";
+import { inviteToken, privacyLang, shellRoute } from "./lib/shellRoute";
 
 function storedLang(): string | null {
   try {
@@ -22,6 +23,9 @@ export default function App() {
   const route = shellRoute(window.location.pathname);
   if (route === "privacy") {
     return <PrivacyPage lang={privacyLang(window.location.search, storedLang())} />;
+  }
+  if (route === "invite") {
+    return <InvitePage token={inviteToken(window.location.pathname) ?? ""} />;
   }
   if (route === "home") {
     return (

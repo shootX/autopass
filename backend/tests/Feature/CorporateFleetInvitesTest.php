@@ -91,7 +91,7 @@ it('invites the driver by SMS when the admin adds a car with a phone', function 
         ->assertSee(__('admin.fleet_status_invited'))->assertSee('555 12 34 56')->assertSee('/cars/'.$car->id.'/invite', false);
 });
 
-it('links the driver to the app, not to the removed web panel', function () {
+it('links the driver to the app with a one-time sign-in link, not to the removed web panel', function () {
     $model = fiCatalog();
     $corp = fiCorp();
     config(['app.url' => 'https://autopass.ge', 'services.app_stores.ios' => null]);
@@ -106,8 +106,9 @@ it('links the driver to the app, not to the removed web panel', function () {
 
     $sms = app(MockSmsGateway::class)->messages;
     expect($sms)->toHaveCount(2)
-        ->and($sms[0]['content'])->toEndWith('https://autopass.ge')->not->toContain('/auth')
-        ->and($sms[1]['content'])->toContain('https://apps.apple.com/app/id1');
+        // Since 2026-12-18 each invite carries its own one-time sign-in link; the page behind it has the store links.
+        ->and($sms[0]['content'])->toMatch('#https://autopass\.ge/i/[A-Za-z0-9_-]{22}$#')->not->toContain('/auth')
+        ->and($sms[1]['content'])->toMatch('#https://autopass\.ge/i/[A-Za-z0-9_-]{22}$#');
 });
 
 it('requires a valid driver phone in the manual form', function () {

@@ -26,6 +26,25 @@ All requests from the SPA that may set or send the cookie must use `credentials:
 `/api/refresh`, `/api/refresh/logout`, `/api/logout`. CORS: only origins in `CORS_ALLOWED_ORIGINS` (comma list, `*` is
 ignored) get `Access-Control-Allow-Origin`; `Access-Control-Allow-Credentials: true`.
 
+### App sign-in without a password (2026-12-18)
+
+Only numbers a company named as a fleet car's driver, and car-wash staff, may sign in (`App\Services\Security\AppAccess`,
+`SECURITY_FLEET_ONLY_LOGIN`, default on). Any other number gets 403 `{code: "not_in_fleet"}`; a number whose cars or
+company are all blocked gets 403 `{code: "fleet_blocked"}`. The same rule closes `/api/login` and `/api/register` for
+old app builds and signs a driver out at the next `/api/refresh` once access is gone.
+
+- `POST /api/auth/code` `{phone}` → `{temp_code}`; one-time 6-digit SMS code (5 min, 5 tries, 1 SMS a minute and 5 an hour per
+  number, 20 an hour per IP). The SMS ends with `@autopass.ge #<code>` so iOS and Android offer the code above the keyboard.
+  A driver's account is created here the first time. `SECURITY_REVIEW_PHONE` + `SECURITY_REVIEW_CODE`: the store-review
+  number gets that fixed code and no SMS.
+- `POST /api/auth/verify` `{temp_code, code}` → the same body and cookie as `/api/login`.
+- `POST /api/auth/link` `{token}` → the same; `token` is the last part of `https://autopass.ge/i/<token>` from a company
+  invite SMS. One use, 72 h (`SECURITY_INVITE_LINK_TTL_HOURS`), only while that car still has that driver, is not blocked
+  and its company is not blocked. A new invite replaces the car's old link. Only a SHA-256 of the token is stored
+  (`fleet_login_links`). The web page `/i/<token>` (gewash shell) never sends the token; it offers `autopass://login?t=<token>`
+  and the store links from `GET /api/app-links`. `/.well-known/apple-app-site-association` and `assetlinks.json` (gewash/public)
+  let iOS and Android open `/i/*` in the app directly.
+
 ### POST /api/login
 Body `{phone, password}` → 200
 `{success, access_token, token_type: "bearer", expires_in, user}` + `Set-Cookie: ap_refresh=…`.

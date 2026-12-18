@@ -10,7 +10,9 @@ use App\Models\UserPushToken;
 use App\Services\AccountDeletion;
 use App\Services\FleetInvites;
 use App\Services\Security\ActionGrantService;
+use App\Services\Security\AppAccess;
 use App\Services\Security\AuthChallengeException;
+use App\Services\Security\FleetLoginLinks;
 use App\Services\Security\RefreshTokens;
 use App\Services\Security\SmsChallengeService;
 use App\Services\Sms\IssuedSms;
@@ -31,6 +33,163 @@ class AuthController extends Controller
 {
     public function __construct(private RefreshTokens $refreshTokens) {}
 
+    /**
+     * POST /api/auth/code. Sign-in step 1 (2026-12-18): a one-time SMS code to the phone. Only fleet drivers and
+     * car-wash staff get one (AppAccess); a driver's account is made here the first time. No password.
+     */
+    public function authCode(Request $request, SmsChallengeService $sms)
+    {
+        Phone::matchStored($request);
+        $phone = Phone::normalize((string) $request->input('phone'));
+        if ($phone === null) {
+            return response()->json(['success' => false, 'error' => 'ნომრის ფორმატი არასწორია.'], 422);
+        }
+
+        $user = User::query()->where('phone', (string) $request->input('phone'))->first()
+            ?? User::query()->where('phone', $phone)->first();
+        $access = AppAccess::forPhone($phone, $user);
+        if ($access !== AppAccess::OK) {
+            return AppAccess::denied($access);
+        }
+        if ($user?->ban) {
+            return response()->json(['success' => false, 'code' => 'blocked', 'error' => 'ანგარიში დაბლოკილია.'], 403);
+        }
+
+        $createdNow = false;
+        if (! $user) {
+            try {
+                $user = $this->newDriver($phone);
+                $createdNow = true;
+            } catch (UniqueConstraintViolationException) {
+                $user = User::query()->where('phone', $phone)->first();
+                if (! $user) {
+                    return response()->json(['success' => false, 'error' => 'Please try again.'], 409);
+                }
+            }
+        }
+
+        $reviewCode = (string) config('security.review_code');
+        if ($reviewCode !== '' && preg_match('/^\d{6}$/', $reviewCode) && Phone::normalize((string) config('security.review_phone')) === $phone) {
+            return response()->json([
+                'success' => true,
+                'temp_code' => $sms->issueWithoutSms($user, 'login', $reviewCode),
+                'delivery' => SmsStatus::Accepted->value,
+                'message' => 'მოთხოვნა მიღებულია. შეიყვანეთ კოდი, როცა შეტყობინება მოგივათ.',
+            ]);
+        }
+
+        try {
+            $issued = $sms->issueQueued($user, 'login');
+        } catch (AuthChallengeException $e) {
+            return $this->challengeError($e);
+        }
+
+        return $this->smsJson($issued, $createdNow, $user);
+    }
+
+    /** POST /api/auth/verify. Sign-in step 2: the SMS code gives a session. */
+    public function authVerify(Request $request, SmsChallengeService $sms)
+    {
+        $validator = Validator::make($request->all(), [
+            'temp_code' => 'required|string',
+            'code' => 'required|digits:6',
+        ]);
+        if ($validator->fails()) {
+            return response()->json(['success' => false, 'error' => 'კოდი არასწორია.'], 422);
+        }
+
+        try {
+            $row = $sms->verify((string) $request->temp_code, (string) $request->code, 'login');
+        } catch (AuthChallengeException $e) {
+            return response()->json(['success' => false, 'error' => 'კოდი არასწორია ან ვადა გაუვიდა.'], $e->status);
+        }
+
+        $user = $row->user;
+        if (! $user) {
+            return response()->json(['success' => false, 'error' => 'კოდი არასწორია ან ვადა გაუვიდა.'], 422);
+        }
+
+        return $this->signIn($user);
+    }
+
+    /**
+     * POST /api/auth/link. The one-time link from a company's invite SMS (autopass.ge/i/<token>), opened in the
+     * app: it signs in the car's driver, once.
+     */
+    public function authLink(Request $request)
+    {
+        $phone = FleetLoginLinks::consume((string) $request->input('token'));
+        if ($phone === null) {
+            return response()->json([
+                'success' => false,
+                'code' => 'link_invalid',
+                'error' => 'ეს ლინკი აღარ მოქმედებს. შედით ნომრით და SMS კოდით.',
+            ], 422);
+        }
+
+        $user = User::query()->where('phone', $phone)->first();
+        if (! $user) {
+            try {
+                $user = $this->newDriver($phone);
+            } catch (UniqueConstraintViolationException) {
+                $user = User::query()->where('phone', $phone)->firstOrFail();
+            }
+        }
+
+        return $this->signIn($user);
+    }
+
+    /** The checks every passwordless sign-in shares, then a new session. */
+    private function signIn(User $user): JsonResponse
+    {
+        if ($user->ban) {
+            return response()->json(['success' => false, 'code' => 'blocked', 'error' => 'ანგარიში დაბლოკილია.'], 403);
+        }
+        $access = AppAccess::forUser($user);
+        if ($access !== AppAccess::OK) {
+            return AppAccess::denied($access);
+        }
+
+        if ($user->phone_verified_at === null) {
+            $user->forceFill(['phone_verified_at' => now()])->save();
+        }
+        if ($user->password_reset_required) {
+            // Nothing to reset any more: the app has no password.
+            $user->forceFill(['password_reset_required' => false])->save();
+        }
+
+        $family = bin2hex(random_bytes(16));
+        [, , $cookie] = $this->refreshTokens->start($user->fresh(), $family);
+        $token = JWTAuth::claims(['sess' => now()->timestamp, 'sid' => $family])->fromUser($user->fresh());
+        // An account deleted in the app less than 90 days ago comes back by signing in with the same phone.
+        $restored = AccountDeletion::restore($user);
+        FleetInvites::activateFor($user);
+
+        return response()->json([
+            'success' => true,
+            'access_token' => $token,
+            'token_type' => 'bearer',
+            'expires_in' => auth('api')->factory()->getTTL() * 60,
+            'user' => $user->fresh(),
+            'restored' => $restored,
+        ])->withCookie($cookie);
+    }
+
+    private function newDriver(string $phone): User
+    {
+        return User::query()->forceCreate([
+            'name' => null,
+            'surname' => null,
+            'email' => null,
+            'phone' => $phone,
+            'password' => Str::password(40),
+            'date_of_birth' => null,
+            'role' => User::ROLE_USER,
+            'referral_id' => null,
+            'ref_code' => $this->newRefCode(),
+        ]);
+    }
+
     public function register(Request $request, SmsChallengeService $sms)
     {
         Phone::prepare($request);
@@ -46,6 +205,11 @@ class AuthController extends Controller
         }
 
         $existing = User::query()->where('phone', $request->phone)->first();
+        // Old app builds still call /register: it, too, is only for numbers a company added (2026-12-18).
+        $access = AppAccess::forPhone((string) $request->phone, $existing);
+        if ($access !== AppAccess::OK) {
+            return AppAccess::denied($access);
+        }
         if ($existing && $existing->phone_verified_at) {
             // Same answer as for a new number, so /register can't be used to list customers.
             return $this->decoySmsJson(hashLikeNewUser: true);
@@ -184,6 +348,11 @@ class AuthController extends Controller
             return response()->json(['success' => false, 'error' => 'Account is blocked'], 403);
         }
 
+        $access = AppAccess::forUser($user);
+        if ($access !== AppAccess::OK) {
+            return AppAccess::denied($access);
+        }
+
         if ($user->password_reset_required) {
             return response()->json([
                 'success' => false,
@@ -249,6 +418,13 @@ class AuthController extends Controller
                     ->withCookie($this->refreshTokens->forget());
             }
             [$user, $family, $sess] = $consumed;
+            // A driver whose company took the car away (or blocked it) is signed out at the next refresh.
+            $access = AppAccess::forUser($user);
+            if ($access !== AppAccess::OK) {
+                $this->refreshTokens->revokeFamily($family);
+
+                return AppAccess::denied($access)->withCookie($this->refreshTokens->forget());
+            }
             [, , $cookie] = $this->refreshTokens->start($user, $family, $sess);
             $token = JWTAuth::claims(['sess' => $sess, 'sid' => $family])->fromUser($user);
         } finally {
@@ -319,6 +495,13 @@ class AuthController extends Controller
         try {
             if (JWTAuth::manager()->getBlacklist()->has($payload)) {
                 return response()->json(['success' => false, 'error' => 'Unauthorized'], 401);
+            }
+            $access = AppAccess::forUser($user);
+            if ($access !== AppAccess::OK) {
+                JWTAuth::setToken($old)->invalidate();
+                $this->refreshTokens->revokeFamily($payload->get('sid'));
+
+                return AppAccess::denied($access);
             }
             $family = $payload->get('sid') ?: bin2hex(random_bytes(16));
             $token = JWTAuth::claims(['sess' => $sess, 'sid' => $family])->fromUser($user);

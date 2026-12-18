@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "ge.autopass.app",
+      "sha256_cert_fingerprints": [
+        "F0:1C:F7:FB:24:22:BA:0C:06:E4:39:D7:F0:14:A3:34:B1:50:51:76:65:A0:3D:52:29:4A:6B:C8:60:7A:3A:54"
+      ]
+    }
+  }
+]

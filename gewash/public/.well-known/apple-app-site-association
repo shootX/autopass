@@ -1,0 +1,12 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["5963NXV865.cc.socialsave.autopass"],
+        "components": [
+          { "/": "/i/*", "comment": "One-time sign-in link from a company invite SMS" }
+        ]
+      }
+    ]
+  }
+}

@@ -563,7 +563,7 @@ return [
     'fleet_car_blocked' => 'Car blocked.',
     'fleet_car_unblocked' => 'Car unblocked.',
     'fleet_company_car_locked' => 'This is a company car. The company removes it or changes its plate.',
-    'fleet_invite_sms' => ':company added you to their fleet (:plate). Sign in to Autopass with this number: :url',
+    'fleet_invite_sms' => ':company added you to their fleet (:plate). Open to sign in: :url',
     'cw_title' => 'Washes',
     'cw_total' => 'Total washes',
     'cw_allocated' => 'On cars',

@@ -116,6 +116,29 @@ class SmsChallengeService
         return new IssuedSms($publicId, $result);
     }
 
+    /**
+     * The store-review number: a challenge with the fixed code from config and no SMS. Only AuthController
+     * calls this, and only for security.review_phone.
+     */
+    public function issueWithoutSms(User $user, string $type, string $code): string
+    {
+        $publicId = bin2hex(random_bytes(16));
+        DB::transaction(function () use ($user, $type, $code, $publicId) {
+            SmsTemp::query()->where('user_id', $user->id)->where('type', $type)->whereNull('consumed_at')
+                ->update(['consumed_at' => now()]);
+            SmsTemp::query()->create([
+                'type' => $type,
+                'user_id' => $user->id,
+                'code' => self::codeHash($code, $publicId),
+                'public_id' => $publicId,
+                'attempts' => 0,
+                'expires_at' => now()->addMinutes((int) config('security.sms_ttl_minutes')),
+            ]);
+        });
+
+        return $publicId;
+    }
+
     public function verify(string $publicId, string $code, string $type, ?int $userId = null): SmsTemp
     {
         $publicId = trim($publicId);
@@ -179,12 +202,19 @@ class SmsChallengeService
     private function message(string $type, string $code): string
     {
         return match ($type) {
+            // The last line lets iOS and Android offer the code above the keyboard (domain-bound code).
+            'login' => 'Autopass კოდი: '.$code."\n\n@".self::host().' #'.$code,
             'verify' => 'Registration code: '.$code,
             'reset' => 'Change password code: '.$code,
             'change' => 'Phone verify code: '.$code,
             'use_voucher' => 'Voucher use code: '.$code,
             default => 'Code: '.$code,
         };
+    }
+
+    private static function host(): string
+    {
+        return (string) (parse_url((string) config('app.url'), PHP_URL_HOST) ?: 'autopass.ge');
     }
 
     /** Keyed per challenge, so a leaked sms_temps row can't be brute-forced offline (10^6 codes). */

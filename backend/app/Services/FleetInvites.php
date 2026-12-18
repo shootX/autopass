@@ -12,6 +12,7 @@ use App\Models\FleetCar;
 use App\Models\User;
 use App\Models\UserCar;
 use App\Models\UserPackage;
+use App\Services\Security\FleetLoginLinks;
 use App\Services\Sms\SmsMessage;
 use App\Support\Phone;
 use Illuminate\Database\QueryException;
@@ -63,8 +64,8 @@ class FleetInvites
         $content = __('admin.fleet_invite_sms', [
             'company' => $company,
             'plate' => FleetCars::formatPlate($car->plate),
-            // The web panel is gone (2026-11-01): the driver signs in through the app.
-            'url' => config('services.app_stores.ios') ?: rtrim((string) config('app.url'), '/'),
+            // A one-time sign-in link (2026-12-18): it opens the app, or a page with the app's download links.
+            'url' => ($token = FleetLoginLinks::issue($car)) !== null ? FleetLoginLinks::url($token) : rtrim((string) config('app.url'), '/'),
         ], 'ka');
 
         SendSms::dispatch(new SmsMessage(
