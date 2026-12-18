@@ -125,7 +125,8 @@ actor APIClient {
         }
         // Only the server saying the session is over (401) signs out. A busy server (429), a server error (5xx)
         // or a refresh still racing another one (409) keeps the saved session for the next try.
-        if http.statusCode == 401 {
+        // 403 here: the company took the car away or blocked it (2026-12-18), so the session is over too.
+        if http.statusCode == 401 || http.statusCode == 403 {
             accessToken = nil
             KeychainStore.clear()
             throw APIError.unauthorized

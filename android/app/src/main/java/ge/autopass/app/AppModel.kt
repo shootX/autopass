@@ -16,6 +16,7 @@ import ge.autopass.app.data.Visit
 import ge.autopass.app.data.WashPass
 import ge.autopass.app.data.ApiClient
 import ge.autopass.app.data.ApiError
+import ge.autopass.app.data.AppLock
 import ge.autopass.app.data.FleetInvite
 import ge.autopass.app.data.Json
 import ge.autopass.app.data.Prefs
@@ -54,6 +55,9 @@ class AppModel : ViewModel() {
 
     /** The sign-in brought back an account deleted less than 90 days ago; the main screen says so once. */
     var accountRestored by mutableStateOf(false)
+
+    /** Why the last invite link didn't sign in; the sign-in screen shows it. */
+    var linkError by mutableStateOf("")
 
     private var started = false
 
@@ -125,24 +129,35 @@ class AppModel : ViewModel() {
                 }
                 return@launch
             }
+            if (user != null && !force) AppLock.lockIfSet()
             phase = if (user == null) Phase.SignedOut else Phase.Ready
         }
     }
 
-    suspend fun login(phone: String, password: String) {
-        val json = ApiClient.send("login", "POST", mapOf("phone" to phone, "password" to password), authorized = false)
+    /** Sign-in step 2 (no password since 2026-12-18): the one-time SMS code. */
+    suspend fun signIn(tempCode: String, code: String) {
+        val json = ApiClient.send("auth/verify", "POST", mapOf("temp_code" to tempCode, "code" to code), authorized = false)
         adopt(json)
         accountRestored = json.bool("restored") == true
     }
 
-    suspend fun finishRegistration(setupToken: String, password: String) {
-        val json = ApiClient.send(
-            "register/set_password",
-            "POST",
-            mapOf("setup_token" to setupToken, "password" to password),
-            authorized = false,
-        )
-        adopt(json)
+    /**
+     * The one-time link from a company invite SMS (autopass.ge/i/<token>). A phone that is already signed in keeps
+     * its session and ignores the link.
+     */
+    fun openInviteLink(token: String) {
+        if (phase == Phase.Ready) return
+        linkError = ""
+        viewModelScope.launch {
+            try {
+                val json = ApiClient.send("auth/link", "POST", mapOf("token" to token), authorized = false)
+                adopt(json)
+                accountRestored = json.bool("restored") == true
+            } catch (e: Exception) {
+                linkError = describe(e)
+                if (phase == Phase.Restoring) phase = Phase.SignedOut
+            }
+        }
     }
 
     fun logout() {
@@ -151,6 +166,7 @@ class AppModel : ViewModel() {
 
     suspend fun forceSignOut() {
         ApiClient.endSession()
+        AppLock.reset()
         clearLists()
         user = null
         tab = 0

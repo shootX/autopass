@@ -22,6 +22,8 @@ import ge.autopass.app.ui.PackagesScreen
 import ge.autopass.app.ui.PointsScreen
 import java.time.LocalDate
 import ge.autopass.app.ui.AuthScreen
+import ge.autopass.app.ui.LockScreen
+import ge.autopass.app.ui.QuickUnlockSetup
 import ge.autopass.app.ui.MainScreen
 import ge.autopass.app.ui.ShopScreen
 import ge.autopass.app.ui.Step
@@ -50,11 +52,11 @@ class ScreensTest {
         pushBooking = true, pushRenewal = true, pushPromo = true,
     )
 
-    @Test fun loginKa() = shot { AuthScreen(it, null) }
-    @Test fun loginEn() = shot("en") { AuthScreen(it, null) }
-    @Test fun registerPhone() = shot { AuthScreen(it, null, Step.RegisterPhone) }
-    @Test fun registerCode() = shot { AuthScreen(it, null, Step.RegisterCode) }
-    @Test fun resetPassword() = shot("ru") { AuthScreen(it, null, Step.ResetPassword) }
+    @Test fun loginKa() = shot { AuthScreen(it) }
+    @Test fun loginEn() = shot("en") { AuthScreen(it) }
+    @Test fun loginCode() = shot { AuthScreen(it, Step.Code) }
+    @Test fun lockScreen() = shot { LockScreen(it) }
+    @Test fun quickUnlockSetup() = shot { QuickUnlockSetup(it) {} }
     private fun sample(app: AppModel) {
         app.showForPreview(driver)
         val end = LocalDate.now().plusDays(18).toString()

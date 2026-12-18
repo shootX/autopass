@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
 import ge.autopass.app.AppModel
+import ge.autopass.app.data.AppLock
 import ge.autopass.app.bestPass
 import ge.autopass.app.data.displayPlate
 import ge.autopass.app.deleteAccount
@@ -50,7 +51,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.Email
-import androidx.compose.material.icons.outlined.Key
+import androidx.compose.material.icons.outlined.Fingerprint
 import androidx.compose.material.icons.outlined.LocalOffer
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Person
@@ -149,7 +150,7 @@ fun ProfileScreen(app: AppModel) {
             ListRow(Icons.Outlined.Person, w.personalData, personLine, showsDivider = true) { nav.push(Route.ProfileEdit) }
             ListRow(Icons.Outlined.Phone, w.changePhone, spokenPhone(user?.phone ?: ""), showsDivider = true) { nav.push(Route.ChangePhone) }
             ListRow(Icons.Outlined.Email, w.email, emailLine, showsDivider = true) { nav.push(Route.Email) }
-            ListRow(Icons.Outlined.Key, w.changePassword, showsDivider = true) { nav.push(Route.ChangePassword) }
+            ListRow(Icons.Outlined.Fingerprint, quickUnlockTitle(w), trailing = if (AppLock.hasPin) w.pick("ჩართული", "On", "Вкл.") else null, showsDivider = true) { nav.push(Route.QuickUnlock) }
             ListRow(Icons.Outlined.Notifications, w.notifications, showsDivider = true) { nav.push(Route.Notifications) }
             ListRow(Icons.Outlined.Language, app.text(CopyKey.language), trailing = Words.languageName(app.lang), showsDivider = true) {
                 choosingLanguage = true

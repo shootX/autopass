@@ -38,12 +38,9 @@ import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.QrCode
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -71,10 +68,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
@@ -84,7 +78,6 @@ import ge.autopass.app.AppModel
 import ge.autopass.app.data.ApiClient
 import ge.autopass.app.data.ApiError
 import ge.autopass.app.data.PhoneInput
-import ge.autopass.app.data.Referral
 import ge.autopass.app.data.Server
 import ge.autopass.app.i18n.CopyKey
 import ge.autopass.app.ui.theme.AppColors
@@ -95,11 +88,11 @@ import ge.autopass.app.ui.theme.appFont
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-enum class Step { Login, RegisterPhone, RegisterCode, RegisterPassword, ResetPhone, ResetCode, ResetPassword }
+enum class Step { Phone, Code }
 
-/** Sign in, register with an SMS code, and reset the password: the same three flows as the iOS AuthView. */
+/** Sign in without a password (2026-12-18): the phone number, then a one-time SMS code. Same as the iOS AuthView. */
 @Composable
-fun AuthScreen(app: AppModel, pendingInvite: String?, start: Step = Step.Login) {
+fun AuthScreen(app: AppModel, start: Step = Step.Phone) {
     val w = app.words
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
@@ -107,102 +100,55 @@ fun AuthScreen(app: AppModel, pendingInvite: String?, start: Step = Step.Login) 
 
     var step by rememberSaveable { mutableStateOf(start) }
     var phone by rememberSaveable { mutableStateOf("") }
-    var password by rememberSaveable { mutableStateOf("") }
-    var repeatPassword by rememberSaveable { mutableStateOf("") }
     var agreed by rememberSaveable { mutableStateOf(false) }
     var resendAt by rememberSaveable { mutableLongStateOf(0L) }
     var code by rememberSaveable { mutableStateOf("") }
     var tempCode by rememberSaveable { mutableStateOf("") }
-    var setupToken by rememberSaveable { mutableStateOf("") }
     var notice by rememberSaveable { mutableStateOf("") }
     var error by rememberSaveable { mutableStateOf("") }
     // Not saveable: a recreation cancels the request, and a restored true would leave the spinner forever.
     var busy by remember { mutableStateOf(false) }
-    var showPassword by rememberSaveable { mutableStateOf(false) }
-    var inviteCode by rememberSaveable { mutableStateOf(Referral.code ?: "") }
 
-    // An invite link opened while this screen is up.
-    LaunchedEffect(pendingInvite) { if (pendingInvite != null) inviteCode = pendingInvite }
+    // An invite link that could not sign in (spent, expired) says why here.
+    LaunchedEffect(app.linkError) { if (app.linkError.isNotEmpty()) error = app.linkError }
 
     fun go(next: Step) {
-        step = next; error = ""; notice = ""; code = ""; password = ""; repeatPassword = ""
+        step = next; error = ""; notice = ""; code = ""
     }
 
-    fun shown(thrown: Throwable): String {
-        if (thrown == ApiError.Network) return app.text(CopyKey.network)
-        if (thrown == ApiError.ResetRequired) return app.text(CopyKey.resetRequired)
-        if (step != Step.Login) return app.describe(thrown)
-        // 401 is the server's answer to a wrong phone or password; its own text comes in Russian only.
-        if (thrown is ApiError.Rejected) return app.text(CopyKey.badLogin)
-        val text = app.describe(thrown)
-        val raw = text.lowercase()
-        if (raw.contains("6") && (raw.contains("парол") || raw.contains("password") || raw.contains("პაროლ"))) return app.text(CopyKey.shortPassword)
-        return text
-    }
-
-    suspend fun sendCode(path: String, next: Step) {
+    suspend fun sendCode() {
         val formatted = PhoneInput.api(phone) ?: run { error = app.text(CopyKey.invalidPhone); return }
-        val body = mutableMapOf<String, Any?>("phone" to formatted)
-        if (path == "register" && inviteCode.length == 5) body["code"] = inviteCode
-        val json = ApiClient.send(path, "POST", body, authorized = false)
+        val json = ApiClient.send("auth/code", "POST", mapOf("phone" to formatted), authorized = false)
         tempCode = json.string("temp_code") ?: ""
         if (tempCode.isEmpty()) throw ApiError.Server(json.failureText ?: app.text(CopyKey.errorGeneric))
         notice = if (json.string("delivery") == "simulated") app.text(CopyKey.testSms) else app.text(CopyKey.smsHint)
         resendAt = System.currentTimeMillis() + 60_000
-        step = next
+        step = Step.Code
+        code = ""
         error = ""
-    }
-
-    suspend fun verify(path: String, next: Step) {
-        if (code.length != 6 || !code.all { it.isDigit() }) { error = app.text(CopyKey.smsCode); return }
-        val json = ApiClient.send(path, "POST", mapOf("temp_code" to tempCode, "code" to code), authorized = false)
-        setupToken = json.string("setup_token") ?: ""
-        if (setupToken.length < 20) throw ApiError.Server(json.failureText ?: app.text(CopyKey.errorGeneric))
-        step = next; notice = ""; error = ""
     }
 
     fun submit() {
         if (busy) return
         error = ""
+        app.linkError = ""
         focus.clearFocus()
         scope.launch {
             busy = true
             try {
                 when (step) {
-                    Step.Login -> {
-                        val formatted = PhoneInput.api(phone) ?: run { error = app.text(CopyKey.invalidPhone); return@launch }
-                        if (password.length < 6) { error = app.text(CopyKey.shortPassword); return@launch }
-                        app.login(formatted, password)
-                    }
-                    Step.RegisterPhone -> {
+                    Step.Phone -> {
                         if (!agreed) { error = w.consentNeeded; return@launch }
-                        sendCode("register", Step.RegisterCode)
+                        sendCode()
                     }
-                    Step.RegisterCode -> verify("register/verify", Step.RegisterPassword)
-                    Step.RegisterPassword -> {
-                        if (password.length < 6) { error = app.text(CopyKey.shortPassword); return@launch }
-                        if (password != repeatPassword) { error = w.passwordsDiffer; return@launch }
-                        app.finishRegistration(setupToken, password)
-                        Referral.clear()
-                    }
-                    Step.ResetPhone -> sendCode("change_password", Step.ResetCode)
-                    Step.ResetCode -> verify("change_password/verify", Step.ResetPassword)
-                    Step.ResetPassword -> {
-                        if (password.length < 6) { error = app.text(CopyKey.shortPassword); return@launch }
-                        if (password != repeatPassword) { error = w.passwordsDiffer; return@launch }
-                        ApiClient.send(
-                            "change_password/verify_submit",
-                            "POST",
-                            mapOf("setup_token" to setupToken, "password" to password),
-                            authorized = false,
-                        )
-                        go(Step.Login)
-                        notice = app.text(CopyKey.passwordChanged)
+                    Step.Code -> {
+                        if (code.length != 6 || !code.all { it.isDigit() }) { error = app.text(CopyKey.smsCode); return@launch }
+                        app.signIn(tempCode, code)
                     }
                 }
             } catch (thrown: Exception) {
-                if (thrown == ApiError.ResetRequired) step = Step.ResetPhone
-                error = shown(thrown)
+                error = app.describe(thrown)
+                if (step == Step.Code) code = ""
             } finally {
                 busy = false
             }
@@ -215,9 +161,9 @@ fun AuthScreen(app: AppModel, pendingInvite: String?, start: Step = Step.Login) 
         scope.launch {
             busy = true
             try {
-                sendCode(if (step == Step.RegisterCode) "register" else "change_password", step)
+                sendCode()
             } catch (thrown: Exception) {
-                error = shown(thrown)
+                error = app.describe(thrown)
             } finally {
                 busy = false
             }
@@ -225,44 +171,11 @@ fun AuthScreen(app: AppModel, pendingInvite: String?, start: Step = Step.Login) 
     }
 
     val phoneBad = error == app.text(CopyKey.invalidPhone)
-    val passwordBad = error == app.text(CopyKey.shortPassword)
     val codeBad = error == app.text(CopyKey.smsCode)
-    val repeatBad = error == w.passwordsDiffer
     val consentBad = error == w.consentNeeded
 
-    val mintLabel = when (step) {
-        Step.Login -> "AUTOPASS · ${app.text(CopyKey.login)}"
-        Step.RegisterPhone -> "${app.text(CopyKey.register)} · 1/3"
-        Step.RegisterCode -> "${app.text(CopyKey.register)} · 2/3"
-        Step.RegisterPassword -> "${app.text(CopyKey.register)} · 3/3"
-        else -> "AUTOPASS · ${w.pick("აღდგენა", "Reset", "Восстановление")}"
-    }
-    val title = when (step) {
-        Step.Login -> app.text(CopyKey.welcome)
-        Step.RegisterPhone, Step.RegisterCode, Step.RegisterPassword -> app.text(CopyKey.register)
-        else -> app.text(CopyKey.forgot)
-    }
-    val subline = when (step) {
-        Step.Login -> app.text(CopyKey.welcomeSub)
-        Step.RegisterCode, Step.ResetCode -> app.text(CopyKey.smsHint)
-        else -> ""
-    }
-    val actionTitle = when (step) {
-        Step.Login -> app.text(CopyKey.login)
-        Step.RegisterPassword, Step.ResetPassword -> app.text(CopyKey.save)
-        else -> app.text(CopyKey.next)
-    }
-
-    // System back walks the steps back to sign-in instead of closing the app.
-    androidx.activity.compose.BackHandler(enabled = step != Step.Login) {
-        go(
-            when (step) {
-                Step.RegisterCode -> Step.RegisterPhone
-                Step.ResetCode -> Step.ResetPhone
-                else -> Step.Login
-            },
-        )
-    }
+    // System back from the code goes back to the number instead of closing the app.
+    androidx.activity.compose.BackHandler(enabled = step != Step.Phone) { go(Step.Phone) }
 
     // On small screens or with the keyboard up the form scrolls; otherwise the sheet sits at the bottom.
     BoxWithConstraints(
@@ -285,22 +198,22 @@ fun AuthScreen(app: AppModel, pendingInvite: String?, start: Step = Step.Login) 
                 .windowInsetsPadding(WindowInsets.statusBars)
                 .padding(horizontal = 24.dp)
                 .padding(top = 8.dp, bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(if (step == Step.Login) 28.dp else Space.s16),
+            verticalArrangement = Arrangement.spacedBy(if (step == Step.Phone) 28.dp else Space.s16),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                 AutopassLogo(onNavy = true, modifier = Modifier.height(88.dp))
                 Spacer(Modifier.weight(1f))
                 LanguageMenu(app)
             }
-            if (step != Step.Login) {
-                AppText(mintLabel, appFont(13, FontWeight.SemiBold), color = AppColors.Mint, modifier = Modifier.padding(top = Space.s8))
+            if (step == Step.Code) {
+                AppText("AUTOPASS · ${app.text(CopyKey.login)}", appFont(13, FontWeight.SemiBold), color = AppColors.Mint, modifier = Modifier.padding(top = Space.s8))
             }
             AppText(
-                if (step == Step.Login) w.pick("კეთილი იყოს\nთქვენი მობრძანება", "Welcome\nto Autopass", "Добро\nпожаловать") else title,
-                appFont(if (step == Step.Login) 32 else 34, FontWeight.SemiBold).copy(lineHeight = if (step == Step.Login) 40.sp else 40.sp),
+                if (step == Step.Phone) w.pick("კეთილი იყოს\nთქვენი მობრძანება", "Welcome\nto Autopass", "Добро\nпожаловать") else app.text(CopyKey.welcome),
+                appFont(if (step == Step.Phone) 32 else 34, FontWeight.SemiBold).copy(lineHeight = 40.sp),
                 color = Color.White,
             )
-            if (step == Step.Login) {
+            if (step == Step.Phone) {
                 Column {
                     Box(Modifier.padding(top = 16.dp).width(40.dp).height(3.dp).background(AppColors.Mint, CircleShape))
                     Column(Modifier.padding(top = 32.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -311,7 +224,7 @@ fun AuthScreen(app: AppModel, pendingInvite: String?, start: Step = Step.Login) 
                 }
             } else {
                 Box(Modifier.width(36.dp).height(3.dp).background(AppColors.Mint, CircleShape))
-                if (subline.isNotEmpty()) AppText(subline, appFont(TextRole.Subheadline), color = AppColors.OnNavyMuted)
+                AppText(app.text(CopyKey.smsHint), appFont(TextRole.Subheadline), color = AppColors.OnNavyMuted)
             }
         }
         // White sheet with the form
@@ -330,7 +243,7 @@ fun AuthScreen(app: AppModel, pendingInvite: String?, start: Step = Step.Login) 
             if (error.isNotEmpty()) Banner(error, bad = true)
             if (notice.isNotEmpty()) Banner(notice, bad = false)
 
-            if (step == Step.Login || step == Step.RegisterPhone || step == Step.ResetPhone) {
+            if (step == Step.Phone) {
                 Labeled(app.text(CopyKey.phone)) {
                     AppField(
                         value = phone,
@@ -338,87 +251,13 @@ fun AuthScreen(app: AppModel, pendingInvite: String?, start: Step = Step.Login) 
                         visual = PhoneGrouping,
                         placeholder = "599 12 34 56",
                         bad = phoneBad,
-                        keyboard = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Next),
+                        keyboard = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Done),
+                        actions = KeyboardActions(onDone = { submit() }),
                         leading = {
                             GeorgiaFlag()
                             AppText("+995", appFont(TextRole.Body, FontWeight.SemiBold))
                             Box(Modifier.width(1.dp).height(22.dp).background(AppColors.Hairline))
                         },
-                    )
-                }
-            }
-            if (step == Step.Login || step == Step.RegisterPassword || step == Step.ResetPassword) {
-                Labeled(app.text(CopyKey.password)) {
-                    PasswordField(
-                        value = password,
-                        onValueChange = { password = it },
-                        placeholder = app.text(CopyKey.password),
-                        visible = showPassword,
-                        bad = passwordBad,
-                        onToggle = { showPassword = !showPassword },
-                        toggleLabel = if (showPassword) w.pick("პაროლის დამალვა", "Hide password", "Скрыть пароль") else w.pick("პაროლის ჩვენება", "Show password", "Показать пароль"),
-                        done = step == Step.Login,
-                        onDone = { submit() },
-                    )
-                    if (step != Step.Login) {
-                        AppText(w.pick("მინიმუმ 6 სიმბოლო", "At least 6 characters", "Не меньше 6 символов"), appFont(TextRole.Footnote), color = if (passwordBad) AppColors.Danger else AppColors.Muted)
-                    }
-                }
-            }
-            if (step == Step.RegisterPassword || step == Step.ResetPassword) {
-                Labeled(w.repeatPassword) {
-                    PasswordField(
-                        value = repeatPassword,
-                        onValueChange = { repeatPassword = it },
-                        placeholder = w.repeatPassword,
-                        visible = showPassword,
-                        bad = repeatBad,
-                        onToggle = null,
-                        toggleLabel = "",
-                        done = true,
-                        onDone = { submit() },
-                    )
-                }
-            }
-            if (step == Step.RegisterCode || step == Step.ResetCode) {
-                Labeled(app.text(CopyKey.smsCode)) {
-                    AppField(
-                        value = code,
-                        onValueChange = { code = it.filter { c -> c.isDigit() }.take(6) },
-                        placeholder = "000000",
-                        bad = codeBad,
-                        keyboard = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
-                        actions = KeyboardActions(onDone = { submit() }),
-                        textStyle = appFont(22, FontWeight.Bold),
-                        align = TextAlign.Center,
-                    )
-                }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    var now by androidx.compose.runtime.remember { mutableLongStateOf(System.currentTimeMillis()) }
-                    LaunchedEffect(resendAt) {
-                        while (System.currentTimeMillis() < resendAt) {
-                            now = System.currentTimeMillis()
-                            delay(500)
-                        }
-                        now = System.currentTimeMillis()
-                    }
-                    val left = maxOf(0L, (resendAt - now + 999) / 1000).toInt()
-                    LinkButton(
-                        if (left > 0) w.resendIn(left) else w.resend,
-                        enabled = left == 0 && !busy,
-                        color = if (left > 0) AppColors.Muted else AppColors.Navy,
-                    ) { resend() }
-                    Spacer(Modifier.weight(1f))
-                    LinkButton(w.changeNumber) { go(if (step == Step.RegisterCode) Step.RegisterPhone else Step.ResetPhone) }
-                }
-            }
-            if (step == Step.RegisterPhone) {
-                Labeled(w.inviteCode) {
-                    AppField(
-                        value = inviteCode,
-                        onValueChange = { inviteCode = it.uppercase().filter { c -> c.isLetterOrDigit() && c.code < 128 }.take(5) },
-                        placeholder = w.inviteCodeHint,
-                        keyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, keyboardType = KeyboardType.Ascii, autoCorrectEnabled = false),
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s6)) {
@@ -444,22 +283,60 @@ fun AuthScreen(app: AppModel, pendingInvite: String?, start: Step = Step.Login) 
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Server.privacy)))
                     }
                 }
+            } else {
+                Labeled(app.text(CopyKey.smsCode)) {
+                    AppField(
+                        value = code,
+                        onValueChange = {
+                            code = it.filter { c -> c.isDigit() }.take(6)
+                            // The code pasted or filled in from the SMS: sign in without another tap.
+                            if (code.length == 6 && !busy) submit()
+                        },
+                        placeholder = "000000",
+                        bad = codeBad,
+                        keyboard = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
+                        actions = KeyboardActions(onDone = { submit() }),
+                        textStyle = appFont(22, FontWeight.Bold),
+                        align = TextAlign.Center,
+                    )
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+                    LaunchedEffect(resendAt) {
+                        while (System.currentTimeMillis() < resendAt) {
+                            now = System.currentTimeMillis()
+                            delay(500)
+                        }
+                        now = System.currentTimeMillis()
+                    }
+                    val left = maxOf(0L, (resendAt - now + 999) / 1000).toInt()
+                    LinkButton(
+                        if (left > 0) w.resendIn(left) else w.resend,
+                        enabled = left == 0 && !busy,
+                        color = if (left > 0) AppColors.Muted else AppColors.Navy,
+                    ) { resend() }
+                    Spacer(Modifier.weight(1f))
+                    LinkButton(w.changeNumber) { go(Step.Phone) }
+                }
             }
 
-            PrimaryButton(actionTitle, loading = busy) { submit() }
+            PrimaryButton(
+                if (step == Step.Phone) w.pick("კოდის მიღება", "Get a code", "Получить код") else app.text(CopyKey.login),
+                loading = busy,
+            ) { submit() }
 
-            if (step == Step.Login) {
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.s4)) {
-                    LinkButton(app.text(CopyKey.forgot)) { go(Step.ResetPhone) }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s6)) {
-                        AppText(app.text(CopyKey.noAccount), appFont(TextRole.Subheadline), color = AppColors.Muted)
-                        LinkButton(app.text(CopyKey.register)) { go(Step.RegisterPhone) }
-                    }
-                }
-            } else {
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    LinkButton(app.text(CopyKey.login)) { go(Step.Login) }
-                }
+            if (step == Step.Phone) {
+                AppText(
+                    w.pick(
+                        "შესვლა შეუძლია მძღოლს, რომლის ნომერიც კომპანიამ ავტოპარკში დაამატა.",
+                        "Drivers whose number a company added to its fleet can sign in.",
+                        "Войти может водитель, чей номер компания добавила в автопарк.",
+                    ),
+                    appFont(TextRole.Footnote),
+                    color = AppColors.Muted,
+                    align = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                )
             }
         }
     }
@@ -506,41 +383,6 @@ private fun LoginTag(icon: androidx.compose.ui.graphics.vector.ImageVector, titl
         Icon(icon, contentDescription = null, tint = AppColors.Mint, modifier = Modifier.size(16.dp))
         AppText(title, appFont(13), color = AppColors.Mint)
     }
-}
-
-@Composable
-private fun PasswordField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    placeholder: String,
-    visible: Boolean,
-    bad: Boolean,
-    onToggle: (() -> Unit)?,
-    toggleLabel: String,
-    done: Boolean,
-    onDone: () -> Unit,
-) {
-    AppField(
-        value = value,
-        onValueChange = onValueChange,
-        placeholder = placeholder,
-        bad = bad,
-        // Password keyboards on Android are Latin, which is what the iOS LatinPasswordField forces.
-        keyboard = KeyboardOptions(
-            keyboardType = if (visible) KeyboardType.Ascii else KeyboardType.Password,
-            autoCorrectEnabled = false,
-            imeAction = if (done) ImeAction.Done else ImeAction.Next,
-        ),
-        actions = KeyboardActions(onDone = { onDone() }),
-        visual = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
-        trailing = if (onToggle != null) {
-            {
-                IconButton(onClick = onToggle, modifier = Modifier.semantics { contentDescription = toggleLabel }) {
-                    Icon(if (visible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, contentDescription = null, tint = AppColors.Ink2)
-                }
-            }
-        } else null,
-    )
 }
 
 @Composable

@@ -47,7 +47,7 @@ sealed interface Route {
     data object Notifications : Route
     data object ChangePhone : Route
     data object Email : Route
-    data object ChangePassword : Route
+    data object QuickUnlock : Route
     data object Help : Route
     data class ShopDetail(val productID: Int, val ownedID: Int? = null) : Route
     data object ShopCatalog : Route
