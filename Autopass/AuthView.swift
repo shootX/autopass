@@ -12,6 +12,7 @@ struct AuthView: View {
     @State private var error: String
     @State private var busy = false
     @FocusState private var focused: Field?
+    @State private var phoneFocused = false
 
     /// No password since 2026-12-18: the phone number, then a one-time SMS code.
     fileprivate enum Step { case phone, code }
@@ -43,7 +44,7 @@ struct AuthView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background { AuthBackdrop() }
         .onChange(of: phone) { _, value in
-            let next = groupedPhone(value)
+            let next = PhoneTextField.grouped(value)
             if next != value { phone = next }
         }
         .onChange(of: code) { _, value in
@@ -273,11 +274,7 @@ struct AuthView: View {
                 .fill(Theme.hairline)
                 .frame(width: 1, height: 22)
                 .accessibilityHidden(true)
-            TextField("", text: $phone, prompt: Text("599 12 34 56").foregroundStyle(Theme.placeholder))
-                .keyboardType(.phonePad)
-                .textContentType(.telephoneNumber)
-                .focused($focused, equals: .phone)
-                .foregroundStyle(Theme.ink)
+            PhoneTextField(text: $phone, focused: $phoneFocused)
         }
         .padding(.horizontal, Theme.Space.s16)
         .frame(minHeight: Theme.Space.button)
@@ -285,7 +282,7 @@ struct AuthView: View {
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.field))
         .overlay(
             RoundedRectangle(cornerRadius: Theme.Radius.field)
-                .strokeBorder(phoneBad ? Theme.danger : (focused == .phone ? Theme.navy : Theme.fieldStroke), lineWidth: phoneBad || focused == .phone ? 2 : 1)
+                .strokeBorder(phoneBad ? Theme.danger : (phoneFocused ? Theme.navy : Theme.fieldStroke), lineWidth: phoneBad || phoneFocused ? 2 : 1)
         )
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(app.text(.phone)), +995")
@@ -397,22 +394,6 @@ struct AuthView: View {
                 self.error = app.describe(error)
             }
         }
-    }
-
-    private func groupedPhone(_ raw: String) -> String {
-        // Autofill and paste bring "+995 5xx…"; keep only the 9 local digits.
-        var all = raw.filter(\.isNumber)
-        if all.count > 9, all.hasPrefix("995") { all.removeFirst(3) }
-        let digits = all.prefix(9)
-        var parts: [String] = []
-        var index = digits.startIndex
-        for size in [3, 2, 2, 2] {
-            guard index < digits.endIndex else { break }
-            let end = digits.index(index, offsetBy: size, limitedBy: digits.endIndex) ?? digits.endIndex
-            parts.append(String(digits[index..<end]))
-            index = end
-        }
-        return parts.joined(separator: " ")
     }
 }
 
