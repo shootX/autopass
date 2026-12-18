@@ -21,12 +21,28 @@ android {
         (project.findProperty("abi") as String?)?.let { ndk { abiFilters += it } }
     }
 
+    // The Autopass signing key (2026-12-18). The keystore and its password never go into the repository: pass
+    // -PautopassKeystore=/path/autopass-release.jks -PautopassKeystorePassword=... (or put them in ~/.gradle/gradle.properties).
+    // https://autopass.ge/.well-known/assetlinks.json names this key, so only APKs signed with it open the
+    // https://autopass.ge/i/... sign-in links straight in the app. Without the properties builds keep the debug key.
+    val keystore = project.findProperty("autopassKeystore") as String?
+    val autopassKey = keystore?.let {
+        signingConfigs.create("autopass") {
+            storeFile = file(it)
+            storePassword = project.findProperty("autopassKeystorePassword") as String?
+            keyAlias = (project.findProperty("autopassKeyAlias") as String?) ?: "autopass"
+            keyPassword = storePassword
+        }
+    }
+
     buildTypes {
         debug {
+            autopassKey?.let { signingConfig = it }
             val server = (project.findProperty("autopassServer") as String?) ?: "https://autopass.ge"
             buildConfigField("String", "SERVER", "\"$server\"")
         }
         release {
+            autopassKey?.let { signingConfig = it }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -56,6 +72,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel)
     implementation(libs.androidx.security.crypto)
     implementation(libs.androidx.splashscreen)
+    implementation(libs.androidx.biometric)
+    implementation(libs.androidx.fragment)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)

@@ -54,6 +54,14 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="autopass.ge" android:pathPrefix="/ref/" />
             </intent-filter>
+            <!-- The one-time sign-in link of a company invite SMS, https://autopass.ge/i/<token> (2026-12-18).
+                 Verified through https://autopass.ge/.well-known/assetlinks.json, so it opens straight in the app. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="autopass.ge" android:pathPrefix="/i/" />
+            </intent-filter>
         </activity>
     </application>
 </manifest>

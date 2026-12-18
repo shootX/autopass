@@ -10,7 +10,13 @@ struct AutopassApp: App {
             RootView()
                 .environment(app)
                 .tint(Theme.navy)
-                .onOpenURL { url in Referral.remember(url) }
+                .onOpenURL { url in
+                    if let token = InviteLink.token(url) {
+                        Task { await app.openInviteLink(token) }
+                    } else {
+                        Referral.remember(url)
+                    }
+                }
         }
     }
 }

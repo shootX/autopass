@@ -29,6 +29,10 @@ final class AppModel {
     var fleetInvites: [FleetInvite] = []
     /// The sign-in brought back an account deleted less than 90 days ago; the main screen says so once.
     var accountRestored = false
+    /// PIN / Face ID quick unlock on this phone.
+    let lock = AppLock()
+    /// Why the last invite link didn't sign in; the sign-in screen shows it.
+    var linkError = ""
     private var started = false
 
     init() {
@@ -101,28 +105,35 @@ final class AppModel {
             phase = .offline
             return
         }
+        if user != nil, !force { lock.lockIfSet() }
         phase = user == nil ? .signedOut : .ready
     }
 
-    func login(phone: String, password: String) async throws {
+    /// Sign-in step 2 (no password since 2026-12-18): the one-time SMS code.
+    func signIn(tempCode: String, code: String) async throws {
         let json = try await APIClient.shared.send(
-            "login",
+            "auth/verify",
             method: "POST",
-            body: ["phone": phone, "password": password],
+            body: ["temp_code": tempCode, "code": code],
             authorized: false
         )
         try await adopt(json)
         accountRestored = json.bool("restored") == true
     }
 
-    func finishRegistration(setupToken: String, password: String) async throws {
-        let json = try await APIClient.shared.send(
-            "register/set_password",
-            method: "POST",
-            body: ["setup_token": setupToken, "password": password],
-            authorized: false
-        )
-        try await adopt(json)
+    /// The one-time link from a company invite SMS (autopass.ge/i/<token>). A phone that is already signed in
+    /// keeps its session and ignores the link.
+    func openInviteLink(_ token: String) async {
+        guard phase != .ready else { return }
+        linkError = ""
+        do {
+            let json = try await APIClient.shared.send("auth/link", method: "POST", body: ["token": token], authorized: false)
+            try await adopt(json)
+            accountRestored = json.bool("restored") == true
+        } catch {
+            linkError = describe(error)
+            if phase == .restoring { phase = .signedOut }
+        }
     }
 
     func logout() async {
@@ -131,6 +142,7 @@ final class AppModel {
 
     func forceSignOut() async {
         await APIClient.shared.endSession()
+        lock.reset()
         clearLists()
         user = nil
         tab = 0

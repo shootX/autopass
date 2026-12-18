@@ -2,8 +2,10 @@ import SwiftUI
 
 struct RootView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.scenePhase) private var scenePhase
     @State private var animationDone = false
     @State private var splashVisible = true
+    @State private var offerQuickUnlock = false
 
     var body: some View {
         ZStack {
@@ -19,6 +21,11 @@ struct RootView: View {
                     offline
                 }
             }
+            if app.phase == .ready, app.lock.locked {
+                LockView()
+                    .transition(.opacity)
+                    .zIndex(0.5)
+            }
             if splashVisible {
                 SplashView {
                     animationDone = true
@@ -33,10 +40,28 @@ struct RootView: View {
         .environment(\.appLanguage, app.lang)
         .environment(\.font, .custom(AppFont.postScriptName(lang: app.lang, weight: .regular), size: 17, relativeTo: .body))
         // The splash and the sign-in screen sit on navy, so their status bar text is white.
-        .preferredColorScheme(splashVisible || app.phase == .restoring || app.phase == .signedOut ? .dark : .light)
+        .preferredColorScheme(splashVisible || app.phase == .restoring || app.phase == .signedOut || (app.phase == .ready && app.lock.locked) ? .dark : .light)
         .task { await app.restore() }
         .task(id: app.phase) {
             if app.phase == .ready { await PushRegistration.start() }
+        }
+        // After the first sign-in: offer a PIN and Face ID / Touch ID, once.
+        .task(id: app.phase) {
+            if app.phase == .ready, !app.lock.hasPin, !app.lock.offered {
+                try? await Task.sleep(for: .milliseconds(600))
+                if app.phase == .ready, !app.lock.hasPin, !app.lock.offered { offerQuickUnlock = true }
+            }
+        }
+        .fullScreenCover(isPresented: $offerQuickUnlock) {
+            QuickUnlockSetupView()
+                .environment(app)
+        }
+        .onChange(of: scenePhase) { _, phase in
+            switch phase {
+            case .background: app.lock.enteredBackground()
+            case .active: app.lock.becameActive()
+            default: break
+            }
         }
     }
 

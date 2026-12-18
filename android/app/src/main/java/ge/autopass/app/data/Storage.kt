@@ -38,6 +38,11 @@ object SecureStore {
     fun read(): String? = prefs?.getString(KEY, null)?.takeIf { it.isNotEmpty() }
     fun save(value: String) { prefs?.edit()?.putString(KEY, value)?.apply() }
     fun clear() { prefs?.edit()?.remove(KEY)?.apply() }
+
+    /** Other secrets of this phone (the quick-unlock PIN hash). */
+    fun get(key: String): String? = prefs?.getString(key, null)?.takeIf { it.isNotEmpty() }
+    fun put(key: String, value: String) { prefs?.edit()?.putString(key, value)?.apply() }
+    fun remove(key: String) { prefs?.edit()?.remove(key)?.apply() }
 }
 
 /** Plain settings: the app language and an invite code waiting for registration. */
@@ -51,6 +56,15 @@ object Prefs {
     var lang: String
         get() = prefs?.getString("autopass.lang", "ka")?.takeIf { it in listOf("ka", "en", "ru") } ?: "ka"
         set(value) { prefs?.edit()?.putString("autopass.lang", value)?.apply() }
+
+    /** Quick unlock: Face ID's twin (fingerprint) is on, and the PIN offer was shown once. */
+    var biometrics: Boolean
+        get() = prefs?.getBoolean("autopass.lock.biometrics", false) ?: false
+        set(value) { prefs?.edit()?.putBoolean("autopass.lock.biometrics", value)?.apply() }
+
+    var lockOffered: Boolean
+        get() = prefs?.getBoolean("autopass.lock.offered", false) ?: false
+        set(value) { prefs?.edit()?.putBoolean("autopass.lock.offered", value)?.apply() }
 
     var referralCode: String?
         get() = prefs?.getString("autopass.referralCode", null)

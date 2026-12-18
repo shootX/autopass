@@ -48,6 +48,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ge.autopass.app.AppModel
 import ge.autopass.app.Phase
+import ge.autopass.app.data.AppLock
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.LaunchedEffect
 import ge.autopass.app.i18n.CopyKey
 import ge.autopass.app.ui.theme.AppColors
 import ge.autopass.app.ui.theme.Space
@@ -55,19 +58,32 @@ import ge.autopass.app.ui.theme.TextRole
 import ge.autopass.app.ui.theme.appFont
 
 @Composable
-fun RootScreen(app: AppModel, pendingInvite: String?, onDarkChrome: (Boolean) -> Unit) {
+fun RootScreen(app: AppModel, onDarkChrome: (Boolean) -> Unit) {
     var animationDone by remember { mutableStateOf(false) }
     val splashVisible = !animationDone || app.phase == Phase.Restoring
-    // The splash and the sign-in screen sit on navy, so their status bar icons are white.
-    onDarkChrome(splashVisible || app.phase == Phase.SignedOut)
+    val locked = app.phase == Phase.Ready && AppLock.locked
+    // Quick unlock is offered once, a moment after the first sign-in on this phone.
+    var offering by remember { mutableStateOf(false) }
+    LaunchedEffect(app.phase) {
+        if (app.phase == Phase.Ready && !AppLock.hasPin && !AppLock.offered) {
+            delay(600)
+            offering = true
+        } else if (app.phase != Phase.Ready) {
+            offering = false
+        }
+    }
+    // The splash, the sign-in screen and the lock sit on navy, so their status bar icons are white.
+    onDarkChrome(splashVisible || app.phase == Phase.SignedOut || locked || offering)
 
     Box(Modifier.fillMaxSize().background(AppColors.Background)) {
         when (app.phase) {
             Phase.Restoring -> Box(Modifier.fillMaxSize().background(AppColors.Navy))
-            Phase.SignedOut -> AuthScreen(app, pendingInvite)
+            Phase.SignedOut -> AuthScreen(app)
             Phase.Ready -> MainScreen(app)
             Phase.Offline -> OfflineScreen(app)
         }
+        if (offering && !locked) QuickUnlockSetup(app) { offering = false }
+        if (locked) LockScreen(app)
         AnimatedVisibility(visible = splashVisible, exit = fadeOut(tween(250))) {
             SplashScreen { animationDone = true }
         }
@@ -169,7 +185,7 @@ private fun RouteScreen(app: AppModel, route: Route) {
         Route.Notifications -> NotificationSettingsScreen(app)
         Route.ChangePhone -> ChangePhoneScreen(app)
         Route.Email -> EmailScreen(app)
-        Route.ChangePassword -> ChangePasswordScreen(app)
+        Route.QuickUnlock -> QuickUnlockSettingsScreen(app)
         Route.Help -> HelpScreen(app)
         is Route.ShopDetail -> ShopDetailScreen(app, route.productID, route.ownedID)
         Route.ShopCatalog -> ShopCatalogScreen(app)

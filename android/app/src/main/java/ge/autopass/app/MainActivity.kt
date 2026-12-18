@@ -3,24 +3,23 @@ package ge.autopass.app
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.fragment.app.FragmentActivity
+import ge.autopass.app.data.AppLock
+import ge.autopass.app.data.InviteLink
 import ge.autopass.app.data.Referral
 import ge.autopass.app.ui.RootScreen
 import ge.autopass.app.ui.theme.LocalLang
 
-class MainActivity : ComponentActivity() {
+/** A FragmentActivity because the fingerprint prompt (BiometricPrompt) needs one. */
+class MainActivity : FragmentActivity() {
     private val app: AppModel by viewModels()
-    private var pendingInvite by mutableStateOf<String?>(null)
     private var darkChrome: Boolean? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -31,7 +30,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             CompositionLocalProvider(LocalLang provides app.lang) {
                 LaunchedEffect(Unit) { app.restore() }
-                RootScreen(app, pendingInvite) { dark -> applyChrome(dark) }
+                RootScreen(app) { dark -> applyChrome(dark) }
             }
         }
     }
@@ -41,12 +40,27 @@ class MainActivity : ComponentActivity() {
         handle(intent)
     }
 
-    /** An invite link (`geocar://ref?code=…`, `/ref/XXXXX`) is kept until the new driver registers. */
+    override fun onStart() {
+        super.onStart()
+        AppLock.becameActive()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) AppLock.enteredBackground()
+    }
+
+    /**
+     * A company invite's one-time sign-in link (autopass.ge/i/…, autopass://login?t=…) signs in. A referral link
+     * (`geocar://ref?code=…`, `/ref/XXXXX`) is kept as before.
+     */
     private fun handle(intent: Intent?) {
         val url = intent?.data?.toString() ?: return
-        val code = Referral.parse(url) ?: return
+        InviteLink.token(url)?.let {
+            app.openInviteLink(it)
+            return
+        }
         Referral.remember(url)
-        pendingInvite = code
     }
 
     /** White status/navigation icons on navy screens, dark icons on white ones. */
