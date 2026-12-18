@@ -65,6 +65,16 @@ Route::post('/ref/check-hash', [ReferralsController::class, 'checkHash'])->middl
 
 Route::post('/device/register', [AuthController::class, 'registerDevice']);
 
+// Store links for the invite page autopass.ge/i/... (no token involved).
+Route::get('/app-links', fn () => response()->json([
+    'ios' => config('services.app_stores.ios') ?: null,
+    'android' => config('services.app_stores.android') ?: rtrim((string) config('app.url'), '/').'/autopass.apk',
+]))->middleware('throttle:public');
+// Passwordless app sign-in (2026-12-18): phone + one-time SMS code, or the one-time link from a company invite.
+Route::post('/auth/code', [AuthController::class, 'authCode'])->middleware('throttle:otp-send');
+Route::post('/auth/verify', [AuthController::class, 'authVerify'])->middleware('throttle:otp');
+Route::post('/auth/link', [AuthController::class, 'authLink'])->middleware('throttle:otp');
+// Old app builds (password). Turned off once the new builds are out.
 Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:otp-send');
 Route::post('/register/verify', [AuthController::class, 'verify'])->middleware('throttle:otp');
 Route::post('/register/set_password', [AuthController::class, 'set_password'])->middleware('throttle:otp');

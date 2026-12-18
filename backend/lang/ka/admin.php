@@ -563,7 +563,7 @@ return [
     'fleet_car_blocked' => 'მანქანა დაიბლოკა.',
     'fleet_car_unblocked' => 'მანქანა განიბლოკა.',
     'fleet_company_car_locked' => 'ეს კომპანიის მანქანაა. მის წაშლას ან ნომრის შეცვლას კომპანია აკეთებს.',
-    'fleet_invite_sms' => ':company დაგამატათ თავის ავტოპარკში (:plate). შედით Autopass-ში ამ ნომრით: :url',
+    'fleet_invite_sms' => ':company დაგამატათ თავის ავტოპარკში (:plate). შესასვლელად გახსენით: :url',
     'cw_title' => 'რეცხვები',
     'cw_total' => 'სულ რეცხვა',
     'cw_allocated' => 'მანქანებზე',

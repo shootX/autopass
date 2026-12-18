@@ -36,6 +36,18 @@ return [
     'otp_per_phone_hourly' => (int) env('SECURITY_OTP_PER_PHONE_HOURLY', 5),
     'otp_daily_global_limit' => (int) env('SECURITY_OTP_DAILY_GLOBAL_LIMIT', 2000),
 
+    // Only drivers of corporate fleet cars (and car-wash staff) may sign in to the app; no self sign-up
+    // (owner's rule, 2026-12-18). See App\Services\Security\AppAccess.
+    'fleet_only_login' => (bool) env('SECURITY_FLEET_ONLY_LOGIN', true),
+
+    // App Store / Google Play review: this one number signs in with this fixed code and no SMS goes out.
+    // Both empty = off. The number still has to be a driver of a (demo) company car.
+    'review_phone' => env('SECURITY_REVIEW_PHONE'),
+    'review_code' => env('SECURITY_REVIEW_CODE'),
+
+    // The one-time sign-in link in a company's invite SMS (autopass.ge/i/...).
+    'invite_link_ttl_hours' => (int) env('SECURITY_INVITE_LINK_TTL_HOURS', 72),
+
     // Comma-separated proxy IPs/CIDRs whose X-Forwarded-* headers are trusted ('*' = any).
     'trusted_proxies' => env('TRUSTED_PROXIES'),
 

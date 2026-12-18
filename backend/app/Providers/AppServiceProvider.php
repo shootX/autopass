@@ -48,6 +48,8 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('otp-send', function (Request $request) {
             $limits = [
                 Limit::perMinute(5)->by('otp-ip:'.$request->ip()),
+                // One address can't walk through many numbers (each number already has its own limit).
+                Limit::perHour(20)->by('otp-ip-hour:'.$request->ip()),
                 Limit::perDay((int) config('security.otp_daily_global_limit'))->by('otp-global'),
             ];
             $phone = substr(Phone::digits((string) $request->input('phone', '')), -9);
