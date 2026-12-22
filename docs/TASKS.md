@@ -592,3 +592,13 @@ voucher-checker: `temp_code` მხოლოდ სტრინგია, რი
 - [x] Landing: sample phone removed, privacy link `/privacy`, "GeoCar.Ge" dropped from the footer.
 - [ ] Server (owner): Cloudflare client IP in Caddy + `TRUSTED_PROXIES`, Caddy paths for the company panel files, new APK at /autopass.apk, Cloudflare Access on admin.autopass.ge, delete the test promo banner (DEPLOY_RUNBOOK 2026-12-22).
 - Tests: `FullAudit20261222Test`.
+
+## 2026-12-22 — Corporate API for companies' own systems
+- [x] Cars carry the driver's name and surname (required for new cars), an insurance contract number (admin and company only) and the company's own id. `PATCH /api/corporate/vehicles/{plate | id:OWN}` changes every field, all or nothing; a package or washes can be given when the car is added.
+- [x] Company panel > API key: live and test key for 5 minutes after a code sent to the company e-mail. The admin sees only the last 4 characters and can cancel a key.
+- [x] Test key (`test_...`): the real code on a demo fleet, rolled back after each request, no SMS.
+- [x] MCP server `POST /api/corporate/mcp`: read, add, change, pick a package, block. No delete (owner).
+- [x] Public docs `lending/content/api-docs.html` (ka/en/ru, short address `/api/docs`) with `openapi.json`.
+- [ ] Server (owner): outgoing mail must work (`MAIL_*`), or no code arrives and no key can be seen.
+- [ ] Companies with an old key: it works, but can be shown only after they create a new one.
+- Tests: `CorporateVehicleDetailsTest`, `CorporateApiKeysTest`, `CorporateMcpTest`.

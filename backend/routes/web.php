@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\ReferralsController;
 use App\Http\Controllers\FleetCatalogController;
+use App\Http\Controllers\PartnerApiKeysController;
 use App\Http\Controllers\PartnerFleetController;
 use App\Http\Controllers\PartnerInvoicesController;
 use App\Http\Controllers\PartnerPanelController;
@@ -48,7 +49,10 @@ Route::prefix('partner')->group(function () {
         Route::get('/catalog/years', [FleetCatalogController::class, 'years'])->middleware('throttle:60,1');
         Route::get('/catalog/body-types', [FleetCatalogController::class, 'bodyTypes'])->middleware('throttle:60,1');
         Route::get('/template', [PartnerPanelController::class, 'template'])->name('partner.template');
-        Route::post('/token', [PartnerPanelController::class, 'token'])->name('partner.token');
+        Route::get('/api-keys', [PartnerApiKeysController::class, 'index'])->name('partner.api_keys');
+        Route::post('/api-keys/code', [PartnerApiKeysController::class, 'sendCode'])->middleware('throttle:10,1')->name('partner.api_keys.code');
+        Route::post('/api-keys/open', [PartnerApiKeysController::class, 'open'])->middleware('throttle:10,1')->name('partner.api_keys.open');
+        Route::post('/api-keys/reset', [PartnerApiKeysController::class, 'reset'])->middleware('throttle:10,1')->name('partner.api_keys.reset');
     });
 });
 

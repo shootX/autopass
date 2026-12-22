@@ -21,7 +21,7 @@
 
 კორპორატიული კლიენტი
   → /partner (სესია, CorporatePanel)
-  → ან /api/corporate/vehicles (Bearer / X-Api-Key = corporate_clients.api_token)
+  → ან /api/corporate/vehicles (Bearer / X-Api-Key = corporate_clients.api_token, middleware `CorporateApi`; `test_` გასაღები = `CorporateSandbox`) ან MCP /api/corporate/mcp
 
 სტუმარი
   → lending/ (სტატიკური HTML/CSS/JS)

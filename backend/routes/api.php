@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\CarCatalogController;
 use App\Http\Controllers\Api\CarsController;
 use App\Http\Controllers\Api\ContactsController;
 use App\Http\Controllers\Api\CorporateFleetController;
+use App\Http\Controllers\Api\CorporateMcpController;
 use App\Http\Controllers\Api\CorporateWashController;
 use App\Http\Controllers\Api\FaqController;
 use App\Http\Controllers\Api\FleetConsentController;
@@ -25,6 +26,8 @@ use App\Http\Controllers\Api\SiteController;
 use App\Http\Controllers\Api\StatisticsController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\VouchersController;
+use App\Http\Controllers\PartnerApiKeysController;
+use App\Http\Middleware\CorporateApi;
 use App\Http\Middleware\CorsMiddleware;
 use App\Http\Middleware\EnsureApiSession;
 use App\Http\Middleware\EnsurePartnerReady;
@@ -224,13 +227,19 @@ Route::middleware('throttle:public')->get('/promo', function () {
     return response()->json(['success' => true, 'promo' => $promo]);
 });
 
-Route::prefix('/corporate')->middleware('throttle:corporate-api')->group(function () {
+// A short address for developers: autopass.ge/api/docs.
+Route::get('/docs', fn () => redirect(PartnerApiKeysController::docsUrl()));
+
+Route::prefix('/corporate')->middleware(['throttle:corporate-api', CorporateApi::class])->group(function () {
+    Route::post('/mcp', [CorporateMcpController::class, 'handle']);
     Route::get('/balance', [CorporateFleetController::class, 'balance']);
     Route::get('/discounts', [CorporateFleetController::class, 'discounts']);
     Route::get('/vehicles', [CorporateFleetController::class, 'index']);
     Route::post('/vehicles', [CorporateFleetController::class, 'store']);
-    Route::patch('/vehicles/{plate}', [CorporateFleetController::class, 'update']);
-    Route::delete('/vehicles/{plate}', [CorporateFleetController::class, 'destroy']);
+    // {ref}: the plate, or the company's own id as id:CAR-0042.
+    Route::get('/vehicles/{ref}', [CorporateFleetController::class, 'show']);
+    Route::patch('/vehicles/{ref}', [CorporateFleetController::class, 'update']);
+    Route::delete('/vehicles/{ref}', [CorporateFleetController::class, 'destroy']);
 });
 
 Route::prefix('/partner')->middleware([CorsMiddleware::class])->group(function () {

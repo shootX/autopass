@@ -20,6 +20,8 @@
             <file>tests/Feature/QaReport20261104Test.php</file>
             <file>tests/Feature/QaAudit20261104FixesTest.php</file>
             <file>tests/Feature/FullAudit20261222Test.php</file>
+            <file>tests/Feature/CorporateApiKeysTest.php</file>
+            <file>tests/Feature/CorporateMcpTest.php</file>
             <directory>tests/Integration</directory>
         </testsuite>
     </testsuites>

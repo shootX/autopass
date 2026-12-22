@@ -151,7 +151,7 @@ class PartnerPanelController extends Controller
 
     public function logout(Request $request)
     {
-        $request->session()->forget('corporate_client_id');
+        $request->session()->forget(['corporate_client_id', 'corporate_keys_open']);
         $request->session()->regenerate();
 
         return redirect()->route('partner.login');
@@ -279,22 +279,16 @@ class PartnerPanelController extends Controller
         ]);
     }
 
-    public function token(Request $request)
-    {
-        $corporate = $this->client($request);
-        $corporate->forceFill(['api_token' => CorporateClient::makeToken()])->save();
-
-        return redirect()->route('partner.fleet')
-            ->with('message', __('admin.corporate_token_reset'))
-            ->with('corporate_api_token', $corporate->api_token);
-    }
-
     /** The form's car: catalog brand and model ids, year and body type. */
     private function carFields(Request $request): array|RedirectResponse
     {
         $data = $request->validate([
             'plate' => ['required', 'string', 'max:20'],
             'phone' => ['required', 'string', 'max:32'],
+            'driver_name' => ['required', 'string', 'max:64'],
+            'driver_surname' => ['required', 'string', 'max:64'],
+            'insurance_contract' => ['nullable', 'string', 'max:64'],
+            'external_id' => ['nullable', 'string', 'max:64'],
             'brand_id' => ['required', 'integer', 'min:1'],
             'model_id' => ['required', 'integer', 'min:1'],
             'year' => ['required', 'integer'],

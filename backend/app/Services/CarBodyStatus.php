@@ -165,6 +165,12 @@ class CarBodyStatus
                 }
             }
             $locked->forceFill($attributes)->save();
+            if ($locked->pending_package_id && $locked->bodyConfirmed()) {
+                // The company named a discount package while the type was open: it starts now, if still offered.
+                $package = CorporateDiscounts::find($locked->client, (int) $locked->pending_package_id);
+                $package ? CorporateWashes::setMode($locked, FleetCar::MODE_DISCOUNT, $package)
+                    : $locked->forceFill(['pending_package_id' => null])->save();
+            }
             $car->setRawAttributes($locked->getAttributes(), true);
         });
     }
