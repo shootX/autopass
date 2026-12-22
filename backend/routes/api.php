@@ -229,8 +229,10 @@ Route::prefix('/corporate')->middleware('throttle:corporate-api')->group(functio
     Route::get('/discounts', [CorporateFleetController::class, 'discounts']);
     Route::get('/vehicles', [CorporateFleetController::class, 'index']);
     Route::post('/vehicles', [CorporateFleetController::class, 'store']);
-    Route::patch('/vehicles/{plate}', [CorporateFleetController::class, 'update']);
-    Route::delete('/vehicles/{plate}', [CorporateFleetController::class, 'destroy']);
+    // {ref}: the plate, or the company's own id as id:CAR-0042.
+    Route::get('/vehicles/{ref}', [CorporateFleetController::class, 'show']);
+    Route::patch('/vehicles/{ref}', [CorporateFleetController::class, 'update']);
+    Route::delete('/vehicles/{ref}', [CorporateFleetController::class, 'destroy']);
 });
 
 Route::prefix('/partner')->middleware([CorsMiddleware::class])->group(function () {

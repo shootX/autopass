@@ -43,8 +43,9 @@ class FleetCar extends Model
         'catalog_model_id',
         'generation_id',
     ];
+    // driver_name, driver_surname, insurance_contract and external_id by FleetCarDetails;
     // status, driver_phone, user_id, user_car_id and the invite timestamps are set by FleetInvites only;
-    // mode, corporate_package_id, washes_left and the QR code by CorporateWashes and CorporateQr.
+    // mode, corporate_package_id, pending_package_id, washes_left and the QR code by CorporateWashes and CorporateQr.
 
     protected $casts = [
         'invited_at' => 'datetime',

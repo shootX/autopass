@@ -7,7 +7,9 @@ use App\Services\CarBody;
 use App\Services\CarBodyStatus;
 use App\Services\CorporateDiscounts;
 use App\Services\CorporateWashes;
+use App\Services\FleetCarDetails;
 use App\Services\FleetInvites;
+use App\Support\Phone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -17,15 +19,32 @@ trait FleetCarActions
 {
     protected function changeDriver(Request $request, FleetCar $car, string $back): RedirectResponse
     {
-        $data = $request->validate(['phone' => ['required', 'string', 'max:32']]);
+        $data = $request->validate([
+            'phone' => ['required', 'string', 'max:32'],
+            'driver_name' => ['sometimes', 'required', 'string', 'max:64'],
+            'driver_surname' => ['sometimes', 'required', 'string', 'max:64'],
+            'insurance_contract' => ['sometimes', 'nullable', 'string', 'max:64'],
+        ]);
         $car->loadMissing('client');
-        $result = FleetInvites::setDriver($car, $data['phone']);
+        $phone = Phone::normalize($data['phone']);
+        $plan = FleetCarDetails::plan($car, array_diff_key($data, ['phone' => true]));
+        if (is_string($plan)) {
+            return redirect($back)->withErrors(['fleet' => __('admin.fleet_reason_'.$plan)]);
+        }
+        if ($phone !== null && $phone === $car->driver_phone) {
+            // The same driver: only the name or the insurance contract changes, no new SMS.
+            FleetCarDetails::apply($car, $plan, 'company');
+
+            return redirect($back)->with('message', __('admin.fleet_details_saved'));
+        }
+        $result = FleetInvites::setDriver($car, $data['phone'], $data);
         if ($result === 'phone_invalid') {
             return redirect($back)->withErrors(['fleet' => __('admin.fleet_phone_invalid')]);
         }
         if ($result === FleetInvites::AWAITING_DRIVER) {
             return redirect($back)->withErrors(['fleet' => __('admin.fleet_invite_driver_consent')]);
         }
+        FleetCarDetails::apply($car, $plan, 'company');
 
         if ($result === 'too_soon') {
             // Saved; the SMS waits for the one-a-minute window and then goes out by itself.

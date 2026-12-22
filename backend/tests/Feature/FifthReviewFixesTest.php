@@ -91,7 +91,7 @@ it('waits for the driver to pick an ambiguous company body and assigns no discou
     $f = cwFleet();
     $key = ['X-Api-Key' => $f['corp']->api_token];
     $this->postJson('/api/corporate/vehicles', ['plate' => 'AF101AF', 'brand' => 'Toyota', 'model' => 'Avensis',
-        'year' => 2016, 'body_type' => 'wagon', 'phone' => $f['driver']->phone], $key)
+        'year' => 2016, 'body_type' => 'wagon', 'phone' => $f['driver']->phone, 'driver_name' => 'Gio', 'driver_surname' => 'Beridze'], $key)
         ->assertOk()->assertJsonPath('pending.0.body_status', 'choose');
     $car = FleetCar::query()->where('plate', 'AF101AF')->sole();
     $this->withToken(cwAs($f['driver']))->getJson('/api/me')->assertOk();

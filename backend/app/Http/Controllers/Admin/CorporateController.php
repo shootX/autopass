@@ -253,6 +253,10 @@ class CorporateController extends Controller
         $data = $request->validate([
             'plate' => ['required', 'string', 'max:20'],
             'phone' => ['required', 'string', 'max:32'],
+            'driver_name' => ['required', 'string', 'max:64'],
+            'driver_surname' => ['required', 'string', 'max:64'],
+            'insurance_contract' => ['nullable', 'string', 'max:64'],
+            'external_id' => ['nullable', 'string', 'max:64'],
             'brand_id' => ['required', 'integer', 'min:1'],
             'model_id' => ['required', 'integer', 'min:1'],
             'year' => ['required', 'integer'],

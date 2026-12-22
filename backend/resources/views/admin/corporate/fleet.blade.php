@@ -16,6 +16,16 @@
                         @error('plate')<small class="d-block" style="color:red;">{{ $message }}</small>@enderror
                     </div>
                     <div class="form-group mt-3">
+                        <label for="fleet_driver_name">{{ __('admin.fleet_driver_name') }}<span class="text-danger">*</span></label>
+                        <input class="form-control" id="fleet_driver_name" name="driver_name" required maxlength="64" value="{{ old('driver_name') }}">
+                        @error('driver_name')<small class="d-block" style="color:red;">{{ $message }}</small>@enderror
+                    </div>
+                    <div class="form-group mt-3">
+                        <label for="fleet_driver_surname">{{ __('admin.fleet_driver_surname') }}<span class="text-danger">*</span></label>
+                        <input class="form-control" id="fleet_driver_surname" name="driver_surname" required maxlength="64" value="{{ old('driver_surname') }}">
+                        @error('driver_surname')<small class="d-block" style="color:red;">{{ $message }}</small>@enderror
+                    </div>
+                    <div class="form-group mt-3">
                         <label for="fleet_phone">{{ __('admin.fleet_driver_phone') }}<span class="text-danger">*</span></label>
                         <input class="form-control" id="fleet_phone" name="phone" required maxlength="32" placeholder="5XX XX XX XX" value="{{ old('phone') }}">
                         <small>{{ __('admin.fleet_phone_hint') }}</small>
@@ -56,6 +66,16 @@
                         </select>
                         <small class="d-block">{{ __('admin.fleet_body_hint') }}</small>
                         @error('body_type')<small style="color:red;">{{ $message }}</small>@enderror
+                    </div>
+                    <div class="form-group mt-3">
+                        <label for="fleet_insurance_contract">{{ __('admin.fleet_insurance') }} <span class="text-muted">({{ __('admin.fleet_optional') }})</span></label>
+                        <input class="form-control" id="fleet_insurance_contract" name="insurance_contract" maxlength="64" value="{{ old('insurance_contract') }}">
+                        @error('insurance_contract')<small class="d-block" style="color:red;">{{ $message }}</small>@enderror
+                    </div>
+                    <div class="form-group mt-3">
+                        <label for="fleet_external_id">{{ __('admin.fleet_external_id') }} <span class="text-muted">({{ __('admin.fleet_optional') }})</span></label>
+                        <input class="form-control" id="fleet_external_id" name="external_id" maxlength="64" value="{{ old('external_id') }}">
+                        @error('external_id')<small class="d-block" style="color:red;">{{ $message }}</small>@enderror
                     </div>
                     <div class="small mt-2 text-danger" id="fleet_catalog_error" hidden>{{ __('admin.fleet_catalog_failed') }}</div>
                     <button class="btn btn-primary mt-3" type="submit">{{ __('admin.add') }}</button>
@@ -100,8 +120,8 @@
                 </form>
                 <pre class="mt-3 mb-0" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;">POST {{ url('/api/corporate/vehicles') }}
 X-Api-Key: <span id="fleet-token-inline">{{ $masked }}</span>
-{"plate":"AB123CD","brand":"Toyota","model":"Camry","year":2019,"body_type":"sedan","phone":"555 12 34 56"}
-{"plate":"AB124CD","brand":"Toyota","model":"Avensis","year":2016,"body_type":"wagon","phone":"555 12 34 57"}
+{"plate":"AB123CD","brand":"Toyota","model":"Camry","year":2019,"body_type":"sedan","driver_name":"Giorgi","driver_surname":"Beridze","phone":"555 12 34 56"}
+{"plate":"AB124CD","brand":"Toyota","model":"Avensis","year":2016,"body_type":"wagon","driver_name":"Nino","driver_surname":"Kapanadze","phone":"555 12 34 57"}
 
 PATCH {{ url('/api/corporate/vehicles/AB123CD') }}
 {"mode":"washes","washes":4}
@@ -144,7 +164,7 @@ GET {{ url('/api/corporate/balance') }}</pre>
                 <th>{{ __('admin.plate') }}</th>
                 <th>{{ __('admin.brand') }}</th>
                 <th>{{ __('admin.model') }}</th>
-                <th>{{ __('admin.fleet_driver_phone') }}</th>
+                <th>{{ __('admin.fleet_driver') }}</th>
                 <th>{{ __('admin.status') }}</th>
                 <th>{{ __('admin.cw_mode') }}</th>
                 <th>{{ __('admin.cw_car_washes') }}</th>
@@ -155,11 +175,15 @@ GET {{ url('/api/corporate/balance') }}</pre>
             <tbody>
             @forelse($cars as $car)
                 <tr>
-                    <td>{{ \App\Services\FleetCars::formatPlate($car->plate) }}</td>
+                    <td>{{ \App\Services\FleetCars::formatPlate($car->plate) }}@if($car->external_id)<small class="d-block text-muted">{{ $car->external_id }}</small>@endif</td>
                     <td>{{ $car->brand }}</td>
                     <td>{{ $car->model }}@if($car->year) <span class="text-muted">{{ $car->year }}</span>@endif
                         @include('admin.corporate.fleet-body')</td>
-                    <td>{{ $car->driver_phone ?: '—' }}</td>
+                    <td>
+                        @if($car->driver_name)<div>{{ $car->driver_name }} {{ $car->driver_surname }}</div>@endif
+                        {{ $car->driver_phone ?: '—' }}
+                        @if($car->insurance_contract)<small class="d-block text-muted">{{ __('admin.fleet_insurance') }}: {{ $car->insurance_contract }}</small>@endif
+                    </td>
                     <td>
                         <span class="badge {{ $statusBadge[$car->status] ?? 'bg-secondary' }}">{{ __('admin.fleet_status_'.$car->status) }}</span>
                         @if($car->activation_error)
@@ -179,7 +203,7 @@ GET {{ url('/api/corporate/balance') }}</pre>
                     <td>{{ __('admin.fleet_source_'.$car->source) }}</td>
                     <td>
                         <div class="btn-group">
-                            <a class="btn btn-sm btn-outline-secondary fleet-driver" data-id="{{ $car->id }}" data-phone="{{ $car->driver_phone }}" title="{{ __('admin.fleet_change_driver') }}"><i class="fas fa-phone"></i></a>
+                            <a class="btn btn-sm btn-outline-secondary fleet-driver" data-id="{{ $car->id }}" data-phone="{{ $car->driver_phone }}" data-name="{{ $car->driver_name }}" data-surname="{{ $car->driver_surname }}" data-insurance="{{ $car->insurance_contract }}" title="{{ __('admin.fleet_edit_driver') }}"><i class="fas fa-user-pen"></i></a>
                             @if($car->status === 'invited' && $car->driver_phone)
                                 <form method="POST" action="{{ $carBase.'/'.$car->id.'/invite' }}" class="d-inline">@csrf<button type="submit" class="btn btn-sm btn-outline-primary" title="{{ __('admin.fleet_invite_resend') }}"><i class="fas fa-paper-plane"></i></button></form>
                             @endif
@@ -335,22 +359,37 @@ GET {{ url('/api/corporate/balance') }}</pre>
             });
         });
 
+        // The driver's name, phone and insurance contract. Another phone is another driver and sends an invite.
         $('.fleet-driver').on('click', function () {
             const id = $(this).data('id');
-            const phone = String($(this).data('phone') || '');
+            const fields = [
+                ['driver_name', I18N.fleet_driver_name, String($(this).attr('data-name') || ''), true],
+                ['driver_surname', I18N.fleet_driver_surname, String($(this).attr('data-surname') || ''), true],
+                ['phone', I18N.fleet_driver_phone, String($(this).attr('data-phone') || ''), true],
+                ['insurance_contract', I18N.fleet_insurance + ' (' + I18N.fleet_optional + ')', String($(this).attr('data-insurance') || ''), false],
+            ];
             $.confirm({
-                title: I18N.fleet_change_driver,
-                content: '<div class="form-group"><label for="fleet_driver_input">' + I18N.fleet_driver_phone + '</label>'
-                    + '<input class="form-control" id="fleet_driver_input" maxlength="32" placeholder="5XX XX XX XX">'
-                    + '<small class="d-block mt-1">' + I18N.fleet_change_driver_hint + '</small></div>',
-                onContentReady: function () { this.$content.find('#fleet_driver_input').val(phone).trigger('focus'); },
+                title: I18N.fleet_edit_driver,
+                content: fields.map(([name, label]) => '<div class="form-group mt-2"><label for="fleet_edit_' + name + '">' + label + '</label>'
+                    + '<input class="form-control" id="fleet_edit_' + name + '" maxlength="64"></div>').join('')
+                    + '<small class="d-block mt-1">' + I18N.fleet_change_driver_hint + '</small>',
+                onContentReady: function () {
+                    fields.forEach(([name, , value]) => this.$content.find('#fleet_edit_' + name).val(value));
+                    this.$content.find('#fleet_edit_driver_name').trigger('focus');
+                },
                 buttons: {
                     yes: { text: I18N.save, btnClass: 'btn-blue', action: function () {
-                        const value = String(this.$content.find('#fleet_driver_input').val() || '').trim();
-                        if (value === '') return false;
                         const form = $('<form method="POST" style="display:none"></form>').attr('action', @json($carBase) + '/' + id + '/driver');
                         form.append($('<input type="hidden" name="_token">').val(@json(csrf_token())));
-                        form.append($('<input type="hidden" name="phone">').val(value));
+                        for (const [name, , , required] of fields) {
+                            const input = this.$content.find('#fleet_edit_' + name);
+                            const value = String(input.val() || '').trim();
+                            if (required && value === '') {
+                                input.addClass('is-invalid').trigger('focus');
+                                return false;
+                            }
+                            form.append($('<input type="hidden">').attr('name', name).val(value));
+                        }
                         $('body').append(form);
                         form.trigger('submit');
                     }},

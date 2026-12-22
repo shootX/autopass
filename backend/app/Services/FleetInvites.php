@@ -83,9 +83,10 @@ class FleetInvites
      * changes, the app car too. That app car goes to the new driver, with its running packages, the first time
      * they sign in (owner's rule, 2026-11-03). The new driver is invited.
      *
+     * @param  array{driver_name?: ?string, driver_surname?: ?string}  $names  the new driver's; the old name never stays
      * @return 'sent'|'no_phone'|'blocked'|'too_soon'|'phone_invalid'|'driver_consent'
      */
-    public static function setDriver(FleetCar $car, ?string $phone): string
+    public static function setDriver(FleetCar $car, ?string $phone, array $names = []): string
     {
         $phone = trim((string) $phone);
         $normalized = $phone === '' ? null : Phone::normalize($phone);
@@ -93,7 +94,7 @@ class FleetInvites
             return 'phone_invalid';
         }
 
-        $result = DB::transaction(function () use ($car, $normalized) {
+        $result = DB::transaction(function () use ($car, $normalized, $names) {
             CorporateClient::query()->whereKey($car->corporate_client_id)->lockForUpdate()->firstOrFail();
             $locked = FleetCar::query()->whereKey($car->id)->lockForUpdate()->firstOrFail();
             $car->setRawAttributes($locked->getAttributes(), true);
@@ -107,6 +108,8 @@ class FleetInvites
             $previous = $car->user_car_id ? UserCar::query()->find($car->user_car_id) : null;
             $car->forceFill([
                 'driver_phone' => $normalized,
+                'driver_name' => $names['driver_name'] ?? null,
+                'driver_surname' => $names['driver_surname'] ?? null,
                 'driver_consented_at' => null,
                 'status' => $car->status === FleetCar::STATUS_BLOCKED ? FleetCar::STATUS_BLOCKED : FleetCar::STATUS_INVITED,
                 'handover_user_car_id' => $car->user_car_id ?? $car->handover_user_car_id,
@@ -270,7 +273,8 @@ class FleetInvites
             if (! self::answerable($locked, $user)) {
                 return false;
             }
-            $locked->forceFill(['activation_error' => self::DECLINED, 'driver_consent_required' => false,
+            // Without the driver's yes the company keeps no name of theirs either.
+            $locked->forceFill(['activation_error' => self::DECLINED, 'driver_name' => null, 'driver_surname' => null, 'driver_consent_required' => false,
                 'status' => FleetCar::STATUS_INVITED, 'user_id' => null, 'user_car_id' => null,
                 'handover_user_car_id' => null, 'driver_consented_at' => null,
                 'qr_code' => null, 'qr_expires_at' => null])->save();
@@ -427,7 +431,8 @@ class FleetInvites
         $userCar->forceFill(['user_id' => $user->id])->save();
     }
 
-    private static function modelId(FleetCar $car): ?int
+    /** The app's own model row of a company car's catalog model. */
+    public static function modelId(FleetCar $car): ?int
     {
         if ($car->catalog_source && $car->catalog_model_id) {
             $id = app(CarCatalog::class)->resolveModelId($car->catalog_source, (int) $car->catalog_model_id, (int) $car->catalog_brand_id ?: null);
@@ -446,7 +451,7 @@ class FleetInvites
     }
 
     /** The generation name and photo of the company's catalog car, best effort: the car is linked without them. */
-    private static function trim(FleetCar $car): array
+    public static function trim(FleetCar $car): array
     {
         if ($car->catalog_source !== CarCatalog::REMOTE || ! $car->generation_id) {
             return [];

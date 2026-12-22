@@ -2,11 +2,11 @@
 
 namespace App\Services;
 
-use App\Models\BodyType;
 use App\Models\CorporateClient;
 use App\Models\FleetCar;
 use App\Support\Phone;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 
 class FleetCars
 {
@@ -18,6 +18,14 @@ class FleetCars
     public static function validPlate(string $plate): bool
     {
         return (bool) preg_match('/^[A-Z]{2}[0-9]{3}[A-Z]{2}$/', self::plate($plate));
+    }
+
+    /** A plate belongs to one fleet, whichever company has it. */
+    public static function plateTaken(string $plate): bool
+    {
+        return FleetCar::query()
+            ->whereRaw("upper(replace(replace(plate, ' ', ''), '-', '')) = ?", [self::plate($plate)])
+            ->exists();
     }
 
     public static function formatPlate(string $plate): string
@@ -64,7 +72,7 @@ class FleetCars
     }
 
     /** Sheet columns in the order a sheet without a header row has them. */
-    private const COLUMNS = ['plate', 'brand', 'model', 'year', 'body_type', 'phone'];
+    private const COLUMNS = ['plate', 'brand', 'model', 'year', 'body_type', 'phone', 'driver_name', 'driver_surname', 'insurance_contract', 'external_id'];
 
     /**
      * Adds a car and, when a driver phone is given, sends the driver the invite SMS. The brand and model are
@@ -72,16 +80,16 @@ class FleetCars
      * automatically, but an ambiguous/incomplete list waits for the driver to pick. Unknown types are refused;
      * unavailable catalog data leaves the car unconfirmed. No QR or package allocation precedes confirmation.
      *
-     * @param  array<string, mixed>  $row  plate, brand, model (or brand_id, model_id), year, body_type, phone
+     * @param  array<string, mixed>  $row  plate, brand, model (or brand_id, model_id), year, body_type, phone,
+     *                                     driver_name, driver_surname and, if known, insurance_contract, external_id
      * @param  array{status: string, types: list<string>}|null  $body
-     * @return 'added'|'duplicate'|'invalid'|'unknown_model'|'year_invalid'|'body_type_required'|'body_type_invalid'|'body_type_mismatch'|'phone_invalid'
+     * @return string 'added', 'duplicate', 'invalid', 'phone_invalid', 'phone_required' or a reason of FleetCarDetails
      */
-    public static function add(CorporateClient $client, array $row, string $source, ?array &$body = null): string
+    public static function add(CorporateClient $client, array $row, string $source, ?array &$body = null, ?FleetCar &$car = null): string
     {
         $body = ['status' => CarBody::UNKNOWN, 'types' => []];
-        $text = fn (string $key) => isset($row[$key]) && is_scalar($row[$key]) ? trim((string) $row[$key]) : '';
-        $plate = self::plate($text('plate'));
-        $phone = $text('phone');
+        $plate = self::plate(FleetCarDetails::text($row, 'plate'));
+        $phone = FleetCarDetails::text($row, 'phone');
 
         if (! self::validPlate($plate)) {
             return 'invalid';
@@ -89,80 +97,31 @@ class FleetCars
         if ($phone !== '' && Phone::normalize($phone) === null) {
             return 'phone_invalid';
         }
-
-        $model = self::catalogModel($text('brand'), $text('model'), (int) $text('brand_id'), (int) $text('model_id'));
-        if (! $model) {
-            return 'unknown_model';
+        $catalog = FleetCarDetails::catalog($row, $body);
+        if (is_string($catalog)) {
+            return $catalog;
         }
-        $year = $text('year');
-        $years = ctype_digit($year) ? app(CarCatalog::class)->modelYears($model['source'], $model['brand_id'], $model['model_id']) : null;
-        if (! ctype_digit($year) || (int) $year < CarCatalog::MIN_YEAR || (int) $year > (int) now()->year + 1
-            || ($years !== null && ! in_array((int) $year, $years, true))) {
-            return 'year_invalid';
+        if ($phone === '') {
+            return 'phone_required';
         }
-
-        // The company always names the body type; geoapi.ge confirms it (below) and adds the generation.
-        if ($text('body_type') === '') {
-            return 'body_type_required';
+        $fields = FleetCarDetails::fields($client, $row + ['driver_name' => '', 'driver_surname' => '']);
+        if (is_string($fields)) {
+            return $fields;
         }
-        $type = BodyType::keyFor($text('body_type'));
-        $known = array_keys(BodyType::options());
-        if ($type === null || ! in_array($type, $known, true)) {
-            $body['types'] = $known;
-
-            return 'body_type_invalid';
-        }
-        $options = app(CarBody::class)->options($model['source'], $model['brand_id'], $model['model_id'], (int) $year);
-        // When geoapi.ge names every body this model had that year, the company picks one of those.
-        if ($options['types'] !== [] && ! $options['incomplete'] && ! in_array($type, $options['types'], true)) {
-            $body['types'] = $options['types'];
-
-            return 'body_type_mismatch';
-        }
-        // The type is confirmed only when geoapi.ge lists it. With no list, an incomplete one without this type,
-        // or geoapi.ge down, the car is saved but waits: no washes until a re-check finds the type or an admin
-        // confirms one. The company's type stays as the hint for both.
-        $listed = in_array($type, $options['types'], true);
-        // Several possible bodies belong to the driver's decision, even when the company named one.
-        $confirmed = $listed && $options['status'] === CarBody::CONFIRMED;
-        $status = $confirmed ? CarBody::CONFIRMED : ($options['types'] === [] ? CarBody::UNKNOWN : CarBody::CHOOSE);
-        $generations = $confirmed ? ($options['generations'][$type] ?? []) : [];
-        $body = ['status' => $status, 'types' => $options['types']];
-
-        $taken = FleetCar::query()
-            ->whereRaw("upper(replace(replace(plate, ' ', ''), '-', '')) = ?", [$plate])
-            ->exists();
-        if ($taken) {
+        if (self::plateTaken($plate)) {
             return 'duplicate';
         }
 
         try {
-            $car = FleetCar::query()->create([
-                'corporate_client_id' => $client->id,
-                'plate' => $plate,
-                'brand' => mb_substr($model['brand'], 0, 64),
-                'model' => mb_substr($model['model'], 0, 64),
-                'source' => $source,
-                'year' => (int) $year,
-                'catalog_source' => $model['source'],
-                'catalog_brand_id' => $model['brand_id'],
-                'catalog_model_id' => $model['model_id'],
-                'car_type' => $confirmed ? $type : null,
-                'body_status' => $status,
-                'body_options' => $options['types'] === [] ? null : $options['types'],
-                'body_incomplete' => $options['incomplete'],
-                'body_source' => $confirmed ? CarBody::BY_CATALOG : null,
-                'body_requested' => $type,
-                // Not checked while geoapi.ge is down, so cars:check-bodies tries again.
-                'body_checked_at' => $options['unavailable'] ? null : now(),
-                'generation_id' => count($generations) === 1 ? $generations[0] : null,
-            ]);
+            $car = new FleetCar(['corporate_client_id' => $client->id, 'plate' => $plate, 'source' => $source] + $catalog);
+            // In a savepoint, so a parallel add of the same plate doesn't end the caller's transaction on Postgres.
+            DB::transaction(fn () => $car->forceFill($fields)->save());
         } catch (QueryException) {
             return 'duplicate';
         }
 
         $car->setRelation('client', $client);
-        FleetInvites::setDriver($car, $phone);
+        FleetInvites::setDriver($car, $phone, $fields);
 
         return 'added';
     }
@@ -209,7 +168,10 @@ class FleetCars
     {
         return match ($result) {
             'duplicate' => ['plate' => __('admin.fleet_plate_taken')],
-            'phone_invalid' => ['phone' => __('admin.fleet_phone_invalid')],
+            'phone_invalid', 'phone_required' => ['phone' => __('admin.fleet_phone_invalid')],
+            'driver_name_required', 'driver_name_invalid' => ['driver_name' => __('admin.fleet_reason_'.$result)],
+            'insurance_contract_invalid' => ['insurance_contract' => __('admin.fleet_reason_'.$result)],
+            'external_id_invalid', 'external_id_taken' => ['external_id' => __('admin.fleet_reason_'.$result)],
             'unknown_model' => ['model_id' => __('admin.fleet_reason_unknown_model')],
             'year_invalid' => ['year' => __('admin.fleet_reason_year_invalid')],
             'body_type_required', 'body_type_invalid' => ['body_type' => __('admin.fleet_reason_'.$result)],
@@ -220,12 +182,12 @@ class FleetCars
 
     public static function templateCsv(): string
     {
-        return "\xEF\xBB\xBFნომერი,მარკა,მოდელი,წელი,ძარა,ტელეფონი\nAB123CD,Toyota,Corolla,2018,sedan,555 12 34 56\n";
+        return "\xEF\xBB\xBFნომერი,მარკა,მოდელი,წელი,ძარა,ტელეფონი,სახელი,გვარი,დაზღვევის კონტრაქტი,შიდა ნომერი\nAB123CD,Toyota,Corolla,2018,sedan,555 12 34 56,გიორგი,ბერიძე,,\n";
     }
 
     /**
      * @param  array<int, mixed>  $row
-     * @return array{plate: int, brand: int, model: int, year?: int, body_type?: int, phone?: int}|null
+     * @return array<string, int>|null the column of each field; null when the row is not a header
      */
     private static function headerMap(array $row): ?array
     {
@@ -236,6 +198,10 @@ class FleetCars
             'year' => ['year', 'წელი', 'გამოშვების წელი', 'год', 'год выпуска'],
             'body_type' => ['body', 'body type', 'body_type', 'ძარა', 'ძარის ტიპი', 'кузов', 'тип кузова'],
             'phone' => ['phone', 'ტელეფონი', 'მძღოლის ტელეფონი', 'телефон'],
+            'driver_name' => ['driver_name', 'name', 'სახელი', 'მძღოლის სახელი', 'имя'],
+            'driver_surname' => ['driver_surname', 'surname', 'გვარი', 'მძღოლის გვარი', 'фамилия'],
+            'insurance_contract' => ['insurance_contract', 'insurance', 'დაზღვევა', 'დაზღვევის კონტრაქტი', 'страховка'],
+            'external_id' => ['external_id', 'id', 'შიდა ნომერი', 'внутренний номер'],
         ];
         $map = [];
         foreach ($row as $index => $cell) {

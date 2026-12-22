@@ -27,13 +27,13 @@ it('requires the body type over the API but waits for the driver on ambiguous ge
     [$corp, $key] = bodyCorp();
 
     $this->postJson('/api/corporate/vehicles', ['vehicles' => [
-        ['plate' => 'AA111AA', 'brand' => 'Toyota', 'model' => 'Avensis', 'year' => 2021, 'body_type' => 'suv'],
+        ['plate' => 'AA111AA', 'brand' => 'Toyota', 'model' => 'Avensis', 'year' => 2021, 'body_type' => 'suv', 'phone' => '555 00 11 22', 'driver_name' => 'Gio', 'driver_surname' => 'Beridze'],
         ['plate' => 'AA222AA', 'brand' => 'Toyota', 'model' => 'Avensis', 'year' => 2016],
-        ['plate' => 'AA333AA', 'brand' => 'Toyota', 'model' => 'Avensis', 'year' => 2016, 'body_type' => 'უნივერსალი'],
-        ['plate' => 'AA444AA', 'brand' => 'Toyota', 'model' => 'Avensis', 'year' => 2016, 'body_type' => 'suv'],
-        ['plate' => 'AA445AA', 'brand' => 'Toyota', 'model' => 'Avensis', 'year' => 2016, 'body_type' => 'boat'],
-        ['plate' => 'AA555AA', 'brand' => 'Toyota', 'model' => 'Avensis', 'body_type' => 'sedan'],
-        ['plate' => 'AA666AA', 'brand' => 'Toyota', 'model' => 'Avensis', 'year' => 2005, 'body_type' => 'sedan'],
+        ['plate' => 'AA333AA', 'brand' => 'Toyota', 'model' => 'Avensis', 'year' => 2016, 'body_type' => 'უნივერსალი', 'phone' => '555 00 11 22', 'driver_name' => 'Gio', 'driver_surname' => 'Beridze'],
+        ['plate' => 'AA444AA', 'brand' => 'Toyota', 'model' => 'Avensis', 'year' => 2016, 'body_type' => 'suv', 'phone' => '555 00 11 22', 'driver_name' => 'Gio', 'driver_surname' => 'Beridze'],
+        ['plate' => 'AA445AA', 'brand' => 'Toyota', 'model' => 'Avensis', 'year' => 2016, 'body_type' => 'boat', 'phone' => '555 00 11 22', 'driver_name' => 'Gio', 'driver_surname' => 'Beridze'],
+        ['plate' => 'AA555AA', 'brand' => 'Toyota', 'model' => 'Avensis', 'body_type' => 'sedan', 'phone' => '555 00 11 22', 'driver_name' => 'Gio', 'driver_surname' => 'Beridze'],
+        ['plate' => 'AA666AA', 'brand' => 'Toyota', 'model' => 'Avensis', 'year' => 2005, 'body_type' => 'sedan', 'phone' => '555 00 11 22', 'driver_name' => 'Gio', 'driver_surname' => 'Beridze'],
     ]], $key)->assertOk()
         ->assertJsonPath('added', 2)
         ->assertJsonPath('pending.0', ['plate' => 'AA333AA', 'body_status' => 'choose', 'body_types' => ['sedan', 'wagon']])
@@ -60,7 +60,7 @@ it('requires the body type over the API but waits for the driver on ambiguous ge
 it('requires the body type column of a sheet and lists the rows without one', function () {
     fakeYearCatalog();
     [$corp] = bodyCorp();
-    $csv = "ნომერი,მარკა,მოდელი,წელი,ძარა,ტელეფონი\nAA111AA,Toyota,Avensis,2016,Station wagon,\nAA222AA,Toyota,Avensis,2016,,\nAA223AA,Toyota,Avensis,2016,boat,\n";
+    $csv = "ნომერი,მარკა,მოდელი,წელი,ძარა,ტელეფონი,სახელი,გვარი\nAA111AA,Toyota,Avensis,2016,Station wagon,555 00 11 22,Gio,Beridze\nAA222AA,Toyota,Avensis,2016,,\nAA223AA,Toyota,Avensis,2016,boat,\n";
 
     $this->withSession(['corporate_client_id' => $corp->id, 'corporate_session_version' => 1])
         ->post('/partner/import', ['file' => UploadedFile::fake()->createWithContent('fleet.csv', $csv)])
@@ -88,7 +88,7 @@ it('fills the panel form from the catalog and always asks the body type', functi
     $panel->getJson('/partner/catalog/body-types?'.http_build_query($pick + ['year' => 2021]))->assertOk()
         ->assertJsonPath('status', 'confirmed')->assertJsonPath('body_types.0.key', 'suv');
 
-    $form = ['phone' => '555 12 34 56', 'brand_id' => 501, 'model_id' => 7, 'year' => 2016];
+    $form = ['phone' => '555 12 34 56', 'driver_name' => 'Gio', 'driver_surname' => 'Beridze', 'brand_id' => 501, 'model_id' => 7, 'year' => 2016];
     $panel->post('/partner/cars', $form + ['plate' => 'AA776AA'])->assertSessionHasErrors('body_type');
     $panel->post('/partner/cars', $form + ['plate' => 'AA776AA', 'body_type' => 'boat'])->assertSessionHasErrors('body_type');
     $panel->post('/partner/cars', $form + ['plate' => 'AA777AA', 'body_type' => 'sedan'])->assertSessionHasNoErrors()
@@ -111,7 +111,7 @@ it('prices an ambiguous company car only after the driver confirms its body', fu
         ['car_type' => 'wagon', 'full_price' => 40, 'percent' => 50],
     ]);
     $this->postJson('/api/corporate/vehicles', ['plate' => 'AA888AA', 'brand' => 'Toyota', 'model' => 'Avensis', 'year' => 2016,
-        'body_type' => 'wagon', 'phone' => '555 12 34 56'], $key)->assertOk()->assertJsonPath('added', 1);
+        'body_type' => 'wagon', 'phone' => '555 12 34 56', 'driver_name' => 'Gio', 'driver_surname' => 'Beridze'], $key)->assertOk()->assertJsonPath('added', 1);
     $car = FleetCar::query()->where('plate', 'AA888AA')->firstOrFail();
     $car->forceFill(['mode' => FleetCar::MODE_DISCOUNT, 'corporate_package_id' => $package->id])->save();
 
@@ -137,8 +137,8 @@ it('keeps a company car waiting when geoapi.ge cannot confirm the type, until a 
     config(['services.carapi.url' => 'https://geoapi.test/api/v1', 'services.carapi.secret' => 'geoapi_sk_test']);
     $down = true;
     $generations = [
-        ['id' => '71', 'name' => 'T27 Sedan', 'year_start' => 2012, 'year_end' => 2018, 'body_type' => 'Sedan'],
-        ['id' => '72', 'name' => 'T27 Wagon', 'year_start' => 2014, 'year_end' => 2018, 'body_type' => 'Station wagon'],
+        ['id' => '71', 'name' => 'T27 Sedan', 'year_start' => 2012, 'year_end' => 2018, 'body_type' => 'Sedan', 'phone' => '555 00 11 22', 'driver_name' => 'Gio', 'driver_surname' => 'Beridze'],
+        ['id' => '72', 'name' => 'T27 Wagon', 'year_start' => 2014, 'year_end' => 2018, 'body_type' => 'Station wagon', 'phone' => '555 00 11 22', 'driver_name' => 'Gio', 'driver_surname' => 'Beridze'],
     ];
     Http::fake([
         'geoapi.test/api/v1/models/7/generations*' => function () use (&$down, $generations) {
@@ -152,7 +152,7 @@ it('keeps a company car waiting when geoapi.ge cannot confirm the type, until a 
     ]);
 
     $this->postJson('/api/corporate/vehicles', ['vehicles' => [
-        ['plate' => 'AB111AB', 'brand' => 'Toyota', 'model' => 'Avensis', 'year' => 2016, 'body_type' => 'wagon'],
+        ['plate' => 'AB111AB', 'brand' => 'Toyota', 'model' => 'Avensis', 'year' => 2016, 'body_type' => 'wagon', 'phone' => '555 00 11 22', 'driver_name' => 'Gio', 'driver_surname' => 'Beridze'],
     ]], $key)->assertOk()
         ->assertJsonPath('added', 1)
         ->assertJsonPath('pending.0', ['plate' => 'AB111AB', 'body_status' => 'unknown', 'body_types' => []]);
@@ -175,13 +175,13 @@ it('leaves an incomplete body list for the driver even when the company named a 
     [$corp, $key] = bodyCorp();
     // 2016: a sedan generation, and one geoapi.ge names no body for, so the list may be missing types.
     fakeYearCatalog([
-        ['id' => '71', 'name' => 'T27 Sedan', 'year_start' => 2012, 'year_end' => 2018, 'body_type' => 'Sedan'],
+        ['id' => '71', 'name' => 'T27 Sedan', 'year_start' => 2012, 'year_end' => 2018, 'body_type' => 'Sedan', 'phone' => '555 00 11 22', 'driver_name' => 'Gio', 'driver_surname' => 'Beridze'],
         ['id' => '74', 'name' => 'T27', 'year_start' => 2014, 'year_end' => 2018, 'body_type' => null],
     ]);
 
     $this->postJson('/api/corporate/vehicles', ['vehicles' => [
-        ['plate' => 'AB211AB', 'brand' => 'Toyota', 'model' => 'Avensis', 'year' => 2016, 'body_type' => 'sedan'],
-        ['plate' => 'AB222AB', 'brand' => 'Toyota', 'model' => 'Avensis', 'year' => 2016, 'body_type' => 'wagon', 'phone' => '555 12 34 56'],
+        ['plate' => 'AB211AB', 'brand' => 'Toyota', 'model' => 'Avensis', 'year' => 2016, 'body_type' => 'sedan', 'phone' => '555 00 11 22', 'driver_name' => 'Gio', 'driver_surname' => 'Beridze'],
+        ['plate' => 'AB222AB', 'brand' => 'Toyota', 'model' => 'Avensis', 'year' => 2016, 'body_type' => 'wagon', 'phone' => '555 12 34 56', 'driver_name' => 'Gio', 'driver_surname' => 'Beridze'],
     ]], $key)->assertOk()
         ->assertJsonPath('added', 2)
         ->assertJsonCount(2, 'pending')

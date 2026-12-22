@@ -168,7 +168,7 @@ class CorporateWashes
             return false;
         }
         $package = $mode === FleetCar::MODE_DISCOUNT ? ($package ?? CorporateDiscounts::fallback($car)) : null;
-        $car->forceFill(['mode' => $mode, 'corporate_package_id' => $package?->id])->save();
+        $car->forceFill(['mode' => $mode, 'corporate_package_id' => $package?->id, 'pending_package_id' => null])->save();
         $car->setRelation('discountPackage', $package);
 
         return true;
