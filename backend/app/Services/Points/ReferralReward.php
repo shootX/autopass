@@ -23,7 +23,10 @@ class ReferralReward
             return 0;
         }
 
-        $points = (int) floor(((float) $payment->amount * $percent / 100) / PointsPricing::unitPrice());
+        // In whole tetri, so 5 GEL x 6% at 0.10 is 3 points, not 2.999... -> 2.
+        $paidCents = (int) round((float) $payment->amount * 100);
+        $unitCents = max(1, (int) round(PointsPricing::unitPrice() * 100));
+        $points = intdiv($paidCents * $percent, 100 * $unitCents);
         $payment->forceFill(['referral_paid' => true])->save();
         if ($points < 1) {
             return 0;

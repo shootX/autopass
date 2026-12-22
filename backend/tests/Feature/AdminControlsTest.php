@@ -1,6 +1,8 @@
 <?php
 
+use App\Enums\AppointmentStatus;
 use App\Jobs\SendPush;
+use App\Models\Appointment;
 use App\Models\BodyType;
 use App\Models\CarBrand;
 use App\Models\CarModel;
@@ -23,6 +25,7 @@ use App\Services\PushService;
 use App\Support\AppSettings;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 
 function controlsPackage(User $user, ?string $rectoken = 'REC1'): UserPackage
 {
@@ -237,7 +240,16 @@ it('renames a brand and saves a model', function () {
 it('takes a review without a comment once per branch and answers 422 in the driver language', function () {
     $manager = makeUser('555940090', User::ROLE_MANAGER);
     $wash = CarWash::create(['name' => 'Review branch', 'address' => 'Addr', 'location' => '41.7,44.8', 'manager_id' => $manager->id, 'work_time_start' => '09:00', 'work_time_end' => '20:00']);
-    $token = auth('api')->login(makeUser('555940091'));
+    $driver = makeUser('555940091');
+    $token = auth('api')->login($driver);
+
+    // Only a branch that washed the car can be rated (2026-12-22).
+    $this->withToken($token)->postJson('/api/myreviews/add', ['car_wash_id' => $wash->id, 'stars' => 5])
+        ->assertStatus(422)->assertJsonPath('code', 'no_wash');
+    $model = CarModel::create(['name' => 'Review model', 'brand_id' => CarBrand::create(['name' => 'Review brand'])->id, 'type' => 'sedan']);
+    $car = UserCar::create(['car_type' => 'sedan', 'body_status' => 'confirmed', 'user_id' => $driver->id, 'model_id' => $model->id, 'plate' => 'RV123RV']);
+    Appointment::create(['user_id' => $driver->id, 'car_wash_id' => $wash->id, 'car_id' => $car->id, 'date' => now()->toDateString(),
+        'time' => '10:00', 'qr_code' => Str::random(12), 'approved' => AppointmentStatus::Completed->value]);
 
     $this->withToken($token)->postJson('/api/myreviews/add', ['car_wash_id' => $wash->id, 'stars' => 5])
         ->assertOk()->assertJsonPath('success', true);

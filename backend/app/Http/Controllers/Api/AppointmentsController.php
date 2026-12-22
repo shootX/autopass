@@ -137,14 +137,21 @@ class AppointmentsController extends Controller
 
                         // Обычный режим работы
                         ->orWhere(function ($q) use ($now) {
-                            $q->where('work_time_start', '<=', $now)
-                                ->where('work_time_end', '>=', $now);
+                            $q->whereColumn('work_time_start', '<', 'work_time_end')
+                                ->where('work_time_start', '<=', $now)
+                                ->where('work_time_end', '>', $now);
+                        })
+                        // Open past midnight (e.g. 08:00-02:00), the same rule the booking check uses.
+                        ->orWhere(function ($q) use ($now) {
+                            $q->whereColumn('work_time_start', '>', 'work_time_end')
+                                ->where(fn ($q) => $q->where('work_time_start', '<=', $now)->orWhere('work_time_end', '>', $now));
                         });
                 });
             }
 
             $branches = $query->with([
-                'manager:id,name,surname,email,phone',
+                // Only the branch phone goes out: the manager's own e-mail and number (their sign-in) stay private.
+                'manager:id,phone',
                 'services:id,name',
             ])->get();
 
@@ -159,13 +166,6 @@ class AppointmentsController extends Controller
                     'work_end' => $branch->work_time_end,
                     'phone' => Phone::format($manager?->phone),
                     'location' => $branch->location,
-                    'manager' => $manager ? [
-                        'id' => $manager->id,
-                        'name' => $manager->name,
-                        'surname' => $manager->surname,
-                        'email' => $manager->email,
-                        'phone' => Phone::format($manager->phone),
-                    ] : null,
                     'services' => $branch->services->map(fn ($service) => [
                         'id' => $service->id,
                         'name' => $service->name,
