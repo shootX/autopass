@@ -12,6 +12,7 @@
             <file>tests/Feature/ThirdAuditTest.php</file>
             <file>tests/Feature/ShopAccountRulesTest.php</file>
             <file>tests/Feature/CorporateFleetInvitesTest.php</file>
+            <file>tests/Feature/PasswordlessLoginTest.php</file>
             <file>tests/Feature/FourthReviewTest.php</file>
             <file>tests/Feature/FifthReviewFixesTest.php</file>
             <file>tests/Feature/CorporateCarBodyTest.php</file>
