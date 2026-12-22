@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Autopass API დოკუმენტაცია</title>
+<meta name="description" content="Autopass-ის API და MCP კომპანიებისთვის: მანქანების დამატება, განახლება და სტატუსის შეცვლა თქვენი სისტემიდან.">
+<meta name="theme-color" content="#133A6B">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="../icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../icons/favicon.ico" sizes="32x32">
+<link rel="service-desc" href="openapi.json" type="application/json">
+<link rel="stylesheet" href="../styles.css?v=20261026">
+<link rel="stylesheet" href="../responsive.css?v=20261026">
+<link rel="stylesheet" href="api-docs.css?v=20261222">
+</head>
+<body>
+
+<header class="nav wrap">
+  <a href="../index.html" class="logo" aria-label="Autopass"><img src="../img/logo.svg" alt="autopass" width="501" height="197"></a>
+  <nav class="links" aria-label="main">
+    <a href="../index.html#how" data-i18n="nav.how">როგორ მუშაობს</a>
+    <a href="../index.html#price" data-i18n="nav.price">ფასები</a>
+    <a href="../business.html" data-i18n="nav.biz">ბიზნესისთვის</a>
+    <a href="../index.html#branches" data-i18n="nav.br">ფილიალები</a>
+    <a href="api-docs.html" aria-current="page">API</a>
+  </nav>
+  <div class="lang" role="group" aria-label="Language">
+    <button type="button" data-lang="ka" aria-pressed="true">ქარ</button>
+    <button type="button" data-lang="en" aria-pressed="false">EN</button>
+    <button type="button" data-lang="ru" aria-pressed="false">RU</button>
+  </div>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="sheet" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M2 6h16M2 14h16" stroke="#0B1626" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+</header>
+<div class="sheet" id="sheet">
+    <a href="../index.html#how" data-i18n="nav.how">როგორ მუშაობს</a>
+    <a href="../index.html#price" data-i18n="nav.price">ფასები</a>
+    <a href="../business.html" data-i18n="nav.biz">ბიზნესისთვის</a>
+    <a href="../index.html#branches" data-i18n="nav.br">ფილიალები</a>
+  <a href="api-docs.html" aria-current="page">API</a>
+</div>
+
+<main id="top" class="docs wrap">
+<div class="docs-head">
+  <h1 data-i18n="h1">API დოკუმენტაცია</h1>
+  <p class="lead" data-i18n="lead">დააკავშირეთ თქვენი სისტემა Autopass-თან: დაამატეთ მანქანები, განაახლეთ მონაცემები და შეცვალეთ სტატუსი ხელით შეყვანის გარეშე.</p>
+  <a class="btn" href="https://admin.autopass.ge/partner/api-keys" data-i18n="key">გასაღების მიღება</a>
+</div>
+<nav class="toc" aria-labelledby="toc-h"><b id="toc-h" data-i18n="toc">სარჩევი</b><ol><li><a href="#start" data-i18n="s.start">დაწყება</a></li><li><a href="#auth" data-i18n="s.auth">ავტორიზაცია</a></li><li><a href="#add" data-i18n="s.add">ახალი მანქანა</a></li><li><a href="#update" data-i18n="s.update">მონაცემების შეცვლა</a></li><li><a href="#status" data-i18n="s.status">სტატუსები</a></li><li><a href="#packages" data-i18n="s.packages">პაკეტები და რეცხვები</a></li><li><a href="#all" data-i18n="s.all">ყველა მოთხოვნა</a></li><li><a href="#errors" data-i18n="s.errors">შეცდომები</a></li><li><a href="#sandbox" data-i18n="s.sandbox">სატესტო გარემო</a></li><li><a href="#mcp" data-i18n="s.mcp">AI ასისტენტი (MCP)</a></li></ol></nav>
+<div class="docs-body">
+<section id="start">
+<h2 data-i18n="s.start">დაწყება</h2>
+<ol class="steps"><li data-i18n="c1">შედით კომპანიის პანელში, გახსენით „API გასაღები“ და მოითხოვეთ კოდი. კოდი კომპანიის მეილზე მოვა.</li><li data-i18n="c2">დააკოპირეთ სატესტო გასაღები. ის `test_`-ით იწყება. მისით არაფერი ინახება და SMS არ იგზავნება.</li><li data-i18n="c3">როცა თქვენი სისტემა სატესტო პასუხებს სწორად ამუშავებს, შეცვალეთ სამუშაო გასაღებით.</li></ol>
+<div class="code"><div class="code-bar"><span>curl</span><button type="button" class="copy" data-i18n="copy">კოპირება</button></div><pre tabindex="0"><code>curl https://autopass.ge/api/corporate/vehicles \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -H "Accept: application/json"</code></pre></div>
+</section>
+<section id="auth">
+<h2 data-i18n="s.auth">ავტორიზაცია</h2>
+<p data-i18n="auth.1">ყველა მისამართი იწყება `https://autopass.ge/api/corporate`-ით. გასაღები გადმოეცით `Authorization: Bearer` ან `X-Api-Key` ველში.</p>
+<p data-i18n="auth.2">მოთხოვნები გამოგზავნეთ მხოლოდ თქვენი სერვერიდან, JSON ფორმატში. გასაღები არ ჩასვათ საიტის ან მობილური აპის კოდში.</p>
+<p data-i18n="auth.3">ზღვარი: წუთში 120 მოთხოვნა. მეტზე პასუხია `429` და ველი `Retry-After` გეტყვით, რამდენ წამში სცადოთ.</p>
+</section>
+<section id="add">
+<h2 data-i18n="s.add">ახალი მანქანა</h2>
+<p class="ep"><b>POST</b> <code>/vehicles</code></p>
+<p data-i18n="add.1">ერთი მოთხოვნით შეგიძლიათ დაამატოთ ერთი მანქანა ან 500-მდე, სიით `vehicles`. მძღოლს მოსაწვევი SMS მიუვა.</p>
+<div class="scroll" tabindex="0"><table><thead><tr><th scope="col" data-i18n="c28">ველი</th><th scope="col" data-i18n="c29">საჭიროა</th><th scope="col" data-i18n="c30">აღწერა</th></tr></thead><tbody>
+<tr><td><code>plate</code></td><td data-i18n="c4">სავალდებულო</td><td data-i18n="c5">სახელმწიფო ნომერი: `AB123CD`.</td></tr>
+<tr><td><code>brand</code></td><td data-i18n="c6">სავალდებულო</td><td data-i18n="c7">ბრენდი, როგორც კატალოგშია: `Toyota`.</td></tr>
+<tr><td><code>model</code></td><td data-i18n="c8">სავალდებულო</td><td data-i18n="c9">მოდელი, როგორც კატალოგშია: `Corolla`.</td></tr>
+<tr><td><code>year</code></td><td data-i18n="c10">სავალდებულო</td><td data-i18n="c11">გამოშვების წელი.</td></tr>
+<tr><td><code>body_type</code></td><td data-i18n="c12">სავალდებულო</td><td data-i18n="c13">ძარის ტიპი ქვემოთ მოცემული სიიდან.</td></tr>
+<tr><td><code>driver_name</code></td><td data-i18n="c14">სავალდებულო</td><td data-i18n="c15">მძღოლის სახელი.</td></tr>
+<tr><td><code>driver_surname</code></td><td data-i18n="c16">სავალდებულო</td><td data-i18n="c17">მძღოლის გვარი.</td></tr>
+<tr><td><code>phone</code></td><td data-i18n="c18">სავალდებულო</td><td data-i18n="c19">მძღოლის ქართული მობილური: `555 12 34 56`.</td></tr>
+<tr><td><code>insurance_contract</code></td><td data-i18n="c20">სურვილისამებრ</td><td data-i18n="c21">დაზღვევის კონტრაქტის ნომერი, 64 სიმბოლომდე. მძღოლი და ფილიალი მას ვერ ხედავს.</td></tr>
+<tr><td><code>external_id</code></td><td data-i18n="c22">სურვილისამებრ</td><td data-i18n="c23">მანქანის ნომერი თქვენს სისტემაში: ლათინური ასოები, ციფრები და `. _ -`.</td></tr>
+<tr><td><code>discount_package_id</code></td><td data-i18n="c24">სურვილისამებრ</td><td data-i18n="c25">პაკეტი, რომლითაც მანქანა ირეცხება. ერთად `washes`-თან არ იგზავნება.</td></tr>
+<tr><td><code>washes</code></td><td data-i18n="c26">სურვილისამებრ</td><td data-i18n="c27">რამდენი რეცხვა მიეცეს მანქანას კომპანიის ნაშთიდან.</td></tr>
+</tbody></table></div>
+<p class="types"><code>sedan</code> <code>hatchback</code> <code>liftback</code> <code>wagon</code> <code>coupe</code> <code>convertible</code> <code>suv</code> <code>pickup</code> <code>minivan</code> <code>van</code> <code>panel_van</code> <code>bus</code> <code>truck</code> <code>flatbed_truck</code> <code>chassis_cab</code> <code>tractor_unit</code></p>
+<div class="code"><div class="code-bar"><span>POST /vehicles</span><button type="button" class="copy" data-i18n="copy">კოპირება</button></div><pre tabindex="0"><code>{
+  "plate": "AB123CD",
+  "brand": "Toyota",
+  "model": "Corolla",
+  "year": 2021,
+  "body_type": "sedan",
+  "driver_name": "გიორგი",
+  "driver_surname": "ბერიძე",
+  "phone": "555 12 34 56",
+  "insurance_contract": "INS-2026-0042",
+  "external_id": "CAR-0042"
+}</code></pre></div>
+<div class="code"><div class="code-bar"><span>200</span><button type="button" class="copy" data-i18n="copy">კოპირება</button></div><pre tabindex="0"><code>{
+  "ok": true,
+  "added": 1,
+  "skipped": [],
+  "pending": [],
+  "warnings": []
+}</code></pre></div>
+<p data-i18n="add.2">პასუხი `200` ყოველთვის არ ნიშნავს, რომ ყველა მანქანა დაემატა. შეამოწმეთ სამივე სია:</p>
+<div class="scroll" tabindex="0"><table><thead><tr><th scope="col" data-i18n="c34">ველი</th><th scope="col" data-i18n="c35">აღწერა</th></tr></thead><tbody>
+<tr><td><code>skipped</code></td><td data-i18n="c31">ეს მანქანები არ დაემატა. `reason` ამბობს, რატომ.</td></tr>
+<tr><td><code>pending</code></td><td data-i18n="c32">მანქანა დაემატა, მაგრამ ძარის ტიპი დასადასტურებელია. არჩეული პაკეტი დადასტურების შემდეგ ამოქმედდება.</td></tr>
+<tr><td><code>warnings</code></td><td data-i18n="c33">მანქანა დაემატა, მაგრამ რეცხვები ვერ მიეცა.</td></tr>
+</tbody></table></div>
+</section>
+<section id="update">
+<h2 data-i18n="s.update">მონაცემების შეცვლა</h2>
+<p class="ep"><b>PATCH</b> <code>/vehicles/{ref}</code></p>
+<p data-i18n="up.1">`{ref}` არის სახელმწიფო ნომერი (`AB123CD`) ან თქვენი ნომერი `id:`-ით (`id:CAR-0042`). გამოგზავნეთ მხოლოდ ის ველები, რომლებიც შეიცვალა. თუ რომელიმე უარყოფილია, არაფერი იცვლება.</p>
+<p data-i18n="up.2">იცვლება იგივე ველები, რაც დამატებისას, ნომრის ჩათვლით. ამას ემატება:</p>
+<div class="scroll" tabindex="0"><table><thead><tr><th scope="col" data-i18n="c39">ველი</th><th scope="col" data-i18n="c40">აღწერა</th></tr></thead><tbody>
+<tr><td><code>blocked</code></td><td data-i18n="c36">`true` აჩერებს მანქანის მომსახურებას, `false` აღადგენს.</td></tr>
+<tr><td><code>mode</code></td><td data-i18n="c37">`washes`: კომპანიის რეცხვებით. `discount`: ფასდაკლების პაკეტით.</td></tr>
+<tr><td><code>body_check</code></td><td data-i18n="c38">`true` ხელახლა ამოწმებს დაუდასტურებელ ძარის ტიპს.</td></tr>
+</tbody></table></div>
+<p data-i18n="up.3">ახალი ტელეფონის ნომერი ნიშნავს ახალ მძღოლს: წინა მძღოლი მანქანას კარგავს, ახალს SMS მიუვა. ახალი მძღოლის სახელი და გვარი იმავე მოთხოვნაში გამოგზავნეთ. იგივე ნომრის ხელახლა გამოგზავნა არაფერს ცვლის.</p>
+<div class="code"><div class="code-bar"><span>curl</span><button type="button" class="copy" data-i18n="copy">კოპირება</button></div><pre tabindex="0"><code>curl -X PATCH https://autopass.ge/api/corporate/vehicles/id:CAR-0042 \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"phone": "577 11 22 33", "driver_name": "ნინო", "driver_surname": "კაპანაძე"}'</code></pre></div>
+<p data-i18n="up.4">პასუხში მანქანის სრული მონაცემებია, ველი `invite` კი ამბობს, რა მოუვიდა მოსაწვევს: `sent`, `too_soon` (SMS ერთ წუთში წავა), `blocked`.</p>
+</section>
+<section id="status">
+<h2 data-i18n="s.status">სტატუსები</h2>
+<div class="scroll" tabindex="0"><table><thead><tr><th scope="col" data-i18n="c44">სტატუსი</th><th scope="col" data-i18n="c45">აღწერა</th></tr></thead><tbody>
+<tr><td><code>invited</code></td><td data-i18n="c41">მძღოლი მოწვეულია, მაგრამ აპში ჯერ არ შესულა.</td></tr>
+<tr><td><code>active</code></td><td data-i18n="c42">მძღოლი შესულია და სერვისს იყენებს.</td></tr>
+<tr><td><code>blocked</code></td><td data-i18n="c43">მომსახურება შეჩერებულია, QR კოდი არ მუშაობს.</td></tr>
+</tbody></table></div>
+<p data-i18n="st.1">თქვენ მხოლოდ ბლოკავთ და განბლოკავთ ველით `blocked`. აქტიური მანქანა თავისით ხდება, როცა მძღოლი აპში შედის.</p>
+<div class="code"><div class="code-bar"><span>PATCH /vehicles/AB123CD</span><button type="button" class="copy" data-i18n="copy">კოპირება</button></div><pre tabindex="0"><code>{ "blocked": true }</code></pre></div>
+</section>
+<section id="packages">
+<h2 data-i18n="s.packages">პაკეტები და რეცხვები</h2>
+<p data-i18n="pk.1">კომპანიის პაკეტებს აბრუნებს `GET /discounts`. აირჩიეთ პაკეტი მანქანისთვის ველით `discount_package_id`. `monthly_limit` არის რეცხვების თვიური ზღვარი, `null` კი ულიმიტოს ნიშნავს.</p>
+<div class="code"><div class="code-bar"><span>GET /discounts</span><button type="button" class="copy" data-i18n="copy">კოპირება</button></div><pre tabindex="0"><code>{
+  "ok": true,
+  "discount_packages": [
+    {
+      "id": 12,
+      "title": "Premium",
+      "monthly_limit": null,
+      "prices": [
+        { "car_type": "sedan", "full_price": 30, "percent": 100, "to_pay": 0 }
+      ]
+    }
+  ]
+}</code></pre></div>
+<p data-i18n="pk.2">წინასწარ გადახდილი რეცხვების ნაშთს აბრუნებს `GET /balance`: სულ, მანქანებზე განაწილებული და თავისუფალი, ძარის ტიპების მიხედვით.</p>
+</section>
+<section id="all">
+<h2 data-i18n="s.all">ყველა მოთხოვნა</h2>
+<div class="scroll" tabindex="0"><table><thead><tr><th scope="col" data-i18n="c53">მოთხოვნა</th><th scope="col" data-i18n="c54">აღწერა</th></tr></thead><tbody>
+<tr><td><code>GET /vehicles</code></td><td data-i18n="c46">კომპანიის ყველა მანქანა.</td></tr>
+<tr><td><code>GET /vehicles/{ref}</code></td><td data-i18n="c47">ერთი მანქანა.</td></tr>
+<tr><td><code>POST /vehicles</code></td><td data-i18n="c48">მანქანის დამატება.</td></tr>
+<tr><td><code>PATCH /vehicles/{ref}</code></td><td data-i18n="c49">მანქანის შეცვლა, დაბლოკვა, პაკეტის არჩევა.</td></tr>
+<tr><td><code>DELETE /vehicles/{ref}</code></td><td data-i18n="c50">მანქანის წაშლა კომპანიიდან. დარჩენილი რეცხვები კომპანიას უბრუნდება.</td></tr>
+<tr><td><code>GET /discounts</code></td><td data-i18n="c51">კომპანიის პაკეტები.</td></tr>
+<tr><td><code>GET /balance</code></td><td data-i18n="c52">რეცხვების ნაშთი.</td></tr>
+</tbody></table></div>
+<p><a class="link" href="openapi.json" download data-i18n="openapi">OpenAPI ფაილის ჩამოტვირთვა</a></p>
+</section>
+<section id="errors">
+<h2 data-i18n="s.errors">შეცდომები</h2>
+<p data-i18n="er.1">შეცდომის პასუხშია `ok: false`, `message` ადამიანისთვის და, მონაცემების შეცდომისას, `error_code` პროგრამისთვის. დამატებისას იგივე კოდი `skipped` სიის `reason`-შია.</p>
+<div class="code"><div class="code-bar"><span>422</span><button type="button" class="copy" data-i18n="copy">კოპირება</button></div><pre tabindex="0"><code>{ "ok": false, "message": "...", "error_code": "washes_not_enough" }</code></pre></div>
+<div class="scroll" tabindex="0"><table><thead><tr><th scope="col" data-i18n="c61">HTTP</th><th scope="col" data-i18n="c62">აღწერა</th></tr></thead><tbody>
+<tr><td><code>401</code></td><td data-i18n="c55">გასაღები არასწორია ან გაუქმებულია.</td></tr>
+<tr><td><code>403</code></td><td data-i18n="c56">კომპანია დაბლოკილია ან პანელის დროებითი პაროლი ჯერ არ შეუცვლია.</td></tr>
+<tr><td><code>404</code></td><td data-i18n="c57">ასეთი მანქანა კომპანიას არ ჰყავს.</td></tr>
+<tr><td><code>409</code></td><td data-i18n="c58">იგივე მანქანა პარალელურად შეიცვალა. სცადეთ ხელახლა.</td></tr>
+<tr><td><code>422</code></td><td data-i18n="c59">მონაცემები არასწორია, იხილეთ `error_code`.</td></tr>
+<tr><td><code>429</code></td><td data-i18n="c60">ძალიან ბევრი მოთხოვნა.</td></tr>
+</tbody></table></div>
+<div class="scroll" tabindex="0"><table><thead><tr><th scope="col" data-i18n="c80">კოდი</th><th scope="col" data-i18n="c81">აღწერა</th></tr></thead><tbody>
+<tr><td><code>invalid</code></td><td data-i18n="c63">სახელმწიფო ნომრის ფორმატი არასწორია.</td></tr>
+<tr><td><code>duplicate</code></td><td data-i18n="c64">ეს ნომერი უკვე რომელიმე კომპანიის ავტოპარკშია.</td></tr>
+<tr><td><code>plate_taken</code></td><td data-i18n="c65">ნომერს აპის სხვა მომხმარებელი იყენებს.</td></tr>
+<tr><td><code>unknown_model</code></td><td data-i18n="c66">ბრენდი ან მოდელი კატალოგში არ არის.</td></tr>
+<tr><td><code>year_invalid</code></td><td data-i18n="c67">წელი არასწორია, ან მოდელი იმ წელს არ გამოდიოდა.</td></tr>
+<tr><td><code>body_type_required</code> <code>body_type_invalid</code></td><td data-i18n="c68">ძარის ტიპი არ არის მითითებული ან სიაში არ არის.</td></tr>
+<tr><td><code>body_type_mismatch</code></td><td data-i18n="c69">ამ მოდელს ასეთი ძარა არ ჰქონია. `body_types` ჩამოთვლის შესაძლებელს.</td></tr>
+<tr><td><code>body_type_confirmed</code></td><td data-i18n="c70">ძარის ტიპი უკვე დადასტურებულია და API-ით არ იცვლება. მოგვწერეთ.</td></tr>
+<tr><td><code>body_unconfirmed</code></td><td data-i18n="c71">ძარის ტიპი ჯერ არ არის დადასტურებული, ამიტომ პაკეტი და რეცხვები არ მიეცემა.</td></tr>
+<tr><td><code>phone_required</code> <code>phone_invalid</code></td><td data-i18n="c72">ტელეფონის ნომერი არ არის ან არასწორია.</td></tr>
+<tr><td><code>driver_name_required</code> <code>driver_name_invalid</code></td><td data-i18n="c73">მძღოლის სახელი და გვარი არ არის ან არასწორია.</td></tr>
+<tr><td><code>driver_consent</code></td><td data-i18n="c74">მძღოლს ეს მანქანა აპში უკვე ჰქონდა და მისი თანხმობა საჭიროა.</td></tr>
+<tr><td><code>insurance_contract_invalid</code></td><td data-i18n="c75">დაზღვევის ნომერი 64 სიმბოლოზე გრძელია.</td></tr>
+<tr><td><code>external_id_invalid</code> <code>external_id_taken</code></td><td data-i18n="c76">თქვენი ნომერი არასწორია ან სხვა მანქანას აქვს.</td></tr>
+<tr><td><code>package_unknown</code></td><td data-i18n="c77">ასეთი აქტიური პაკეტი კომპანიას არ აქვს.</td></tr>
+<tr><td><code>car_has_package</code></td><td data-i18n="c78">მანქანას პაკეტი აქვს, ამიტომ მოდელი ვერ შეიცვლება.</td></tr>
+<tr><td><code>washes_invalid</code> <code>washes_not_enough</code></td><td data-i18n="c79">რეცხვების რაოდენობა არასწორია ან ნაშთი არ ჰყოფნის.</td></tr>
+</tbody></table></div>
+</section>
+<section id="sandbox">
+<h2 data-i18n="s.sandbox">სატესტო გარემო</h2>
+<p data-i18n="sb.1">სატესტო გასაღებით იგივე მისამართები მუშაობს და ყველა წესი მოწმდება. თქვენი ნამდვილი მანქანები არ ჩანს: პასუხში ყოველთვის სამი სანიმუშო მანქანაა, `DEMO001`, `DEMO002` და `DEMO003`, მათი ნომრებია `DEMO-1`, `DEMO-2`, `DEMO-3`.</p>
+<p data-i18n="sb.2">ცვლილება მხოლოდ ერთ პასუხში ჩანს და შემდეგ მოთხოვნამდე იშლება. ერთ მოთხოვნაში 20-მდე მანქანა მიიღება. პასუხს აქვს ველი `X-Autopass-Sandbox: true`.</p>
+</section>
+<section id="mcp">
+<h2 data-i18n="s.mcp">AI ასისტენტი (MCP)</h2>
+<p data-i18n="mcp.1">MCP სერვერით თქვენი AI ასისტენტი ავტოპარკს საუბრით მართავს. მუშაობს ყველა პროგრამა, რომელსაც Streamable HTTP და საკუთარი სათაურის (header) მითითება შეუძლია. გასაღები იგივეა, რაც API-სთვის.</p>
+<div class="code"><div class="code-bar"><span>Claude Code</span><button type="button" class="copy" data-i18n="copy">კოპირება</button></div><pre tabindex="0"><code>claude mcp add --transport http autopass https://autopass.ge/api/corporate/mcp \
+  --header "Authorization: Bearer YOUR_KEY"</code></pre></div>
+<div class="code"><div class="code-bar"><span>Cursor · mcp.json</span><button type="button" class="copy" data-i18n="copy">კოპირება</button></div><pre tabindex="0"><code>{
+  "mcpServers": {
+    "autopass": {
+      "url": "https://autopass.ge/api/corporate/mcp",
+      "headers": { "Authorization": "Bearer YOUR_KEY" }
+    }
+  }
+}</code></pre></div>
+<div class="scroll" tabindex="0"><table><thead><tr><th scope="col" data-i18n="c89">ხელსაწყო</th><th scope="col" data-i18n="c90">აღწერა</th></tr></thead><tbody>
+<tr><td><code>list_vehicles</code></td><td data-i18n="c82">მანქანების სია, სურვილისამებრ სტატუსით.</td></tr>
+<tr><td><code>get_vehicle</code></td><td data-i18n="c83">ერთი მანქანის მონაცემები.</td></tr>
+<tr><td><code>add_vehicle</code></td><td data-i18n="c84">მანქანის დამატება.</td></tr>
+<tr><td><code>update_vehicle</code></td><td data-i18n="c85">მონაცემების, მძღოლის, პაკეტის ან რეცხვების შეცვლა.</td></tr>
+<tr><td><code>set_vehicle_blocked</code></td><td data-i18n="c86">დაბლოკვა და განბლოკვა.</td></tr>
+<tr><td><code>list_packages</code></td><td data-i18n="c87">კომპანიის პაკეტები.</td></tr>
+<tr><td><code>get_balance</code></td><td data-i18n="c88">რეცხვების ნაშთი.</td></tr>
+</tbody></table></div>
+<p data-i18n="mcp.2">მანქანის წაშლა ასისტენტს არ შეუძლია. ჯერ სატესტო გასაღებით სცადეთ.</p>
+</section>
+</div>
+</main>
+
+<footer><div class="wrap"><div class="foot-last"><span>© <span data-year>2026</span> Autopass</span><a href="mailto:hello@autopass.ge" data-contact="email">hello@autopass.ge</a></div></div></footer>
+
+<script src="../config.js?v=20261222"></script>
+<script src="api-docs-text.js?v=20261222"></script>
+<script src="../site.js?v=20261026"></script>
+<script src="api-docs.js?v=20261222"></script>
+</body>
+</html>

@@ -1,0 +1,837 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Autopass Corporate API",
+  "version": "1.0.0",
+  "description": "Manage the cars of a company fleet. A key that starts with test_ saves nothing. Limit: 120 requests a minute."
+ },
+ "servers": [
+  {
+   "url": "https://autopass.ge/api/corporate"
+  }
+ ],
+ "security": [
+  {
+   "bearer": []
+  },
+  {
+   "apiKey": []
+  }
+ ],
+ "paths": {
+  "/vehicles": {
+   "get": {
+    "operationId": "listVehicles",
+    "summary": "All cars",
+    "responses": {
+     "200": {
+      "description": "The cars",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "ok": {
+           "type": "boolean",
+           "const": true
+          },
+          "vehicles": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/Vehicle"
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     }
+    }
+   },
+   "post": {
+    "operationId": "addVehicles",
+    "summary": "Add one car, or up to 500 in vehicles",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "oneOf": [
+         {
+          "$ref": "#/components/schemas/NewVehicle"
+         },
+         {
+          "type": "object",
+          "required": [
+           "vehicles"
+          ],
+          "properties": {
+           "vehicles": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+             "$ref": "#/components/schemas/NewVehicle"
+            }
+           }
+          }
+         }
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Check skipped, pending and warnings: 200 does not mean every car was added",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "ok": {
+           "type": "boolean",
+           "const": true
+          },
+          "added": {
+           "type": "integer"
+          },
+          "skipped": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "plate": {
+              "type": "string"
+             },
+             "reason": {
+              "type": "string"
+             },
+             "body_types": {
+              "type": "array",
+              "items": {
+               "type": "string"
+              }
+             }
+            }
+           }
+          },
+          "pending": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "plate": {
+              "type": "string"
+             },
+             "body_status": {
+              "type": "string"
+             },
+             "body_types": {
+              "type": "array",
+              "items": {
+               "type": "string"
+              }
+             }
+            }
+           }
+          },
+          "warnings": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "plate": {
+              "type": "string"
+             },
+             "reason": {
+              "type": "string"
+             },
+             "body_types": {
+              "type": "array",
+              "items": {
+               "type": "string"
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     }
+    }
+   }
+  },
+  "/vehicles/{ref}": {
+   "parameters": [
+    {
+     "name": "ref",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string"
+     },
+     "description": "The plate (AB123CD), or your own id as id:CAR-0042."
+    }
+   ],
+   "get": {
+    "operationId": "getVehicle",
+    "summary": "One car",
+    "responses": {
+     "200": {
+      "description": "The car",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "ok": {
+           "type": "boolean",
+           "const": true
+          },
+          "vehicle": {
+           "$ref": "#/components/schemas/Vehicle"
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     }
+    }
+   },
+   "patch": {
+    "operationId": "updateVehicle",
+    "summary": "Change a car: only the fields sent, all or nothing",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/VehicleChange"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "The changed car",
+      "content": {
+       "application/json": {
+        "schema": {
+         "allOf": [
+          {
+           "type": "object",
+           "properties": {
+            "ok": {
+             "type": "boolean",
+             "const": true
+            },
+            "invite": {
+             "type": [
+              "string",
+              "null"
+             ],
+             "description": "sent, too_soon or blocked; null when the driver did not change"
+            }
+           }
+          },
+          {
+           "$ref": "#/components/schemas/Vehicle"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     },
+     "409": {
+      "$ref": "#/components/responses/409"
+     },
+     "422": {
+      "$ref": "#/components/responses/422"
+     }
+    }
+   },
+   "delete": {
+    "operationId": "deleteVehicle",
+    "summary": "Remove a car; its washes go back to the company",
+    "responses": {
+     "200": {
+      "description": "Removed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "ok": {
+           "type": "boolean",
+           "const": true
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     },
+     "404": {
+      "$ref": "#/components/responses/404"
+     }
+    }
+   }
+  },
+  "/discounts": {
+   "get": {
+    "operationId": "listPackages",
+    "summary": "The company's packages",
+    "responses": {
+     "200": {
+      "description": "The packages",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "ok": {
+           "type": "boolean",
+           "const": true
+          },
+          "discount_packages": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "id": {
+              "type": "integer"
+             },
+             "title": {
+              "type": "string"
+             },
+             "monthly_limit": {
+              "type": [
+               "integer",
+               "null"
+              ],
+              "description": "null: unlimited"
+             },
+             "prices": {
+              "type": "array",
+              "items": {
+               "type": "object",
+               "properties": {
+                "car_type": {
+                 "type": "string"
+                },
+                "full_price": {
+                 "type": "number"
+                },
+                "percent": {
+                 "type": "integer"
+                },
+                "to_pay": {
+                 "type": "number"
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     }
+    }
+   }
+  },
+  "/balance": {
+   "get": {
+    "operationId": "getBalance",
+    "summary": "Prepaid washes",
+    "responses": {
+     "200": {
+      "description": "The balance",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "ok": {
+           "type": "boolean",
+           "const": true
+          },
+          "total": {
+           "type": "integer"
+          },
+          "allocated": {
+           "type": "integer"
+          },
+          "free": {
+           "type": "integer"
+          },
+          "types": {
+           "type": "object",
+           "description": "By body type"
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "$ref": "#/components/responses/401"
+     },
+     "403": {
+      "$ref": "#/components/responses/403"
+     },
+     "429": {
+      "$ref": "#/components/responses/429"
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "securitySchemes": {
+   "bearer": {
+    "type": "http",
+    "scheme": "bearer"
+   },
+   "apiKey": {
+    "type": "apiKey",
+    "in": "header",
+    "name": "X-Api-Key"
+   }
+  },
+  "responses": {
+   "401": {
+    "description": "Wrong or cancelled key",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/Error"
+      }
+     }
+    }
+   },
+   "403": {
+    "description": "The company is blocked",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/Error"
+      }
+     }
+    }
+   },
+   "404": {
+    "description": "No such car",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/Error"
+      }
+     }
+    }
+   },
+   "409": {
+    "description": "Changed at the same time, try again",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/Error"
+      }
+     }
+    }
+   },
+   "422": {
+    "description": "Wrong data, see error_code",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/Error"
+      }
+     }
+    }
+   },
+   "429": {
+    "description": "Too many requests, see Retry-After",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/Error"
+      }
+     }
+    }
+   }
+  },
+  "schemas": {
+   "NewVehicle": {
+    "type": "object",
+    "required": [
+     "plate",
+     "brand",
+     "model",
+     "year",
+     "body_type",
+     "driver_name",
+     "driver_surname",
+     "phone"
+    ],
+    "properties": {
+     "plate": {
+      "type": "string",
+      "description": "Plate, two letters, three digits, two letters.",
+      "example": "AB123CD"
+     },
+     "brand": {
+      "type": "string",
+      "description": "As in the catalog.",
+      "example": "Toyota"
+     },
+     "model": {
+      "type": "string",
+      "description": "As in the catalog.",
+      "example": "Corolla"
+     },
+     "year": {
+      "type": "integer",
+      "description": "Production year.",
+      "example": 2021
+     },
+     "body_type": {
+      "type": "string",
+      "description": "Body type.",
+      "enum": [
+       "sedan",
+       "hatchback",
+       "liftback",
+       "wagon",
+       "coupe",
+       "convertible",
+       "suv",
+       "pickup",
+       "minivan",
+       "van",
+       "panel_van",
+       "bus",
+       "truck",
+       "flatbed_truck",
+       "chassis_cab",
+       "tractor_unit"
+      ]
+     },
+     "driver_name": {
+      "type": "string",
+      "description": "Driver's first name."
+     },
+     "driver_surname": {
+      "type": "string",
+      "description": "Driver's surname."
+     },
+     "phone": {
+      "type": "string",
+      "description": "Driver's Georgian mobile number. A new number is a new driver.",
+      "example": "555 12 34 56"
+     },
+     "insurance_contract": {
+      "type": "string",
+      "description": "Insurance contract number.",
+      "maxLength": 64
+     },
+     "external_id": {
+      "type": "string",
+      "description": "The car's id in your system.",
+      "pattern": "^[A-Za-z0-9._-]{1,64}$",
+      "example": "CAR-0042"
+     },
+     "discount_package_id": {
+      "type": "integer",
+      "description": "A package from GET /discounts. Not together with washes."
+     },
+     "washes": {
+      "type": "integer",
+      "description": "Washes given from the company balance.",
+      "minimum": 0
+     }
+    }
+   },
+   "VehicleChange": {
+    "type": "object",
+    "properties": {
+     "plate": {
+      "type": "string",
+      "description": "Plate, two letters, three digits, two letters.",
+      "example": "AB123CD"
+     },
+     "brand": {
+      "type": "string",
+      "description": "As in the catalog.",
+      "example": "Toyota"
+     },
+     "model": {
+      "type": "string",
+      "description": "As in the catalog.",
+      "example": "Corolla"
+     },
+     "year": {
+      "type": "integer",
+      "description": "Production year.",
+      "example": 2021
+     },
+     "body_type": {
+      "type": "string",
+      "description": "Body type.",
+      "enum": [
+       "sedan",
+       "hatchback",
+       "liftback",
+       "wagon",
+       "coupe",
+       "convertible",
+       "suv",
+       "pickup",
+       "minivan",
+       "van",
+       "panel_van",
+       "bus",
+       "truck",
+       "flatbed_truck",
+       "chassis_cab",
+       "tractor_unit"
+      ]
+     },
+     "driver_name": {
+      "type": "string",
+      "description": "Driver's first name."
+     },
+     "driver_surname": {
+      "type": "string",
+      "description": "Driver's surname."
+     },
+     "phone": {
+      "type": "string",
+      "description": "Driver's Georgian mobile number. A new number is a new driver.",
+      "example": "555 12 34 56"
+     },
+     "insurance_contract": {
+      "type": "string",
+      "description": "Insurance contract number.",
+      "maxLength": 64
+     },
+     "external_id": {
+      "type": "string",
+      "description": "The car's id in your system.",
+      "pattern": "^[A-Za-z0-9._-]{1,64}$",
+      "example": "CAR-0042"
+     },
+     "discount_package_id": {
+      "type": "integer",
+      "description": "A package from GET /discounts. Not together with washes."
+     },
+     "washes": {
+      "type": "integer",
+      "description": "Washes given from the company balance.",
+      "minimum": 0
+     },
+     "blocked": {
+      "type": "boolean"
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "washes",
+       "discount"
+      ]
+     },
+     "body_check": {
+      "type": "boolean"
+     }
+    }
+   },
+   "Vehicle": {
+    "type": "object",
+    "properties": {
+     "plate": {
+      "type": "string"
+     },
+     "external_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "brand": {
+      "type": "string"
+     },
+     "model": {
+      "type": "string"
+     },
+     "year": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "body_type": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "null until confirmed"
+     },
+     "body_status": {
+      "type": "string",
+      "enum": [
+       "confirmed",
+       "choose",
+       "unknown"
+      ],
+      "description": "choose: the driver picks one of body_types in the app"
+     },
+     "body_types": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "body_incomplete": {
+      "type": "boolean"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "invited",
+       "active",
+       "blocked"
+      ]
+     },
+     "driver_name": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "driver_surname": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "phone": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "insurance_contract": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "washes",
+       "discount"
+      ]
+     },
+     "discount_package_id": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "pending_package_id": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "description": "Starts once the body type is confirmed"
+     },
+     "washes": {
+      "type": "integer"
+     }
+    }
+   },
+   "Error": {
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean",
+      "const": false
+     },
+     "message": {
+      "type": "string"
+     },
+     "error_code": {
+      "type": "string"
+     }
+    }
+   }
+  }
+ }
+}

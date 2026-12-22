@@ -466,3 +466,6 @@ The owner removed giveaways (lottery tickets) from the product. A ticket was bou
 
 ## 2026-12-22 — Full audit
 The admin lives at admin.autopass.ge; autopass.ge sends /dashboard and /login to the site's SPA. Behind Cloudflare, Laravel sees the real client only when Caddy passes `CF-Connecting-IP` and `TRUSTED_PROXIES` names Caddy (runbook 2026-12-22); until then every per-IP limit is per Cloudflare node. Fleet access (`AppAccess`) is checked on every app call by `EnsureApiSession` (60 s cache key `app-access:{user}`). Bookings: at most 30 days ahead. Reviews: only after a wash at that branch.
+
+## 2026-12-22 — Corporate API (owner's decisions)
+The company's key is stored hashed and encrypted, so changing `APP_KEY` makes it unreadable (it still works). Only the company sees it, after a code to `corporate_clients.email`; the admin only cancels it. The API has no webhooks and no wash history, on purpose. Statuses stay invited / active / blocked, and a company only blocks and unblocks. MCP never deletes. `CorporateApi` middleware finds the company; a test key runs the request inside a transaction that `CorporateSandbox` always rolls back. The docs live in `lending/content/` because the server's Caddy sends unknown top-level files to the SPA. When the API changes, change `api-docs.html`, `api-docs-text.js` and `openapi.json` with it.
