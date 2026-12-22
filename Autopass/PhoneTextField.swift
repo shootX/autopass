@@ -9,6 +9,7 @@ struct PhoneTextField: UIViewRepresentable {
     @Binding var text: String
     @Binding var focused: Bool
     var placeholder = "599 12 34 56"
+    var accessibilityLabel = ""
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -23,24 +24,32 @@ struct PhoneTextField: UIViewRepresentable {
         field.textColor = UIColor(Theme.ink)
         field.tintColor = UIColor(Theme.navy)
         field.font = AppFont.uiFont(lang: lang, size: 17, weight: .regular)
-        field.adjustsFontForContentSizeCategory = true
+        context.coordinator.lang = lang
         field.backgroundColor = .clear
         field.borderStyle = .none
         field.attributedPlaceholder = NSAttributedString(string: placeholder, attributes: [.foregroundColor: UIColor(Theme.placeholder)])
+        field.accessibilityLabel = accessibilityLabel
         field.setContentHuggingPriority(.defaultLow, for: .horizontal)
         field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        field.setContentHuggingPriority(.defaultLow, for: .vertical)
+        field.contentVerticalAlignment = .center
         field.text = text
         return field
     }
 
+    /// Only pushes SwiftUI state into the field when it really differs: touching the text or the font of a field
+    /// that is being edited moves its caret, and resigning it from here raced with the tap that focused it.
     func updateUIView(_ field: UITextField, context: Context) {
         context.coordinator.parent = self
         if field.text != text { field.text = text }
-        field.font = AppFont.uiFont(lang: lang, size: 17, weight: .regular)
+        if context.coordinator.lang != lang {
+            context.coordinator.lang = lang
+            field.font = AppFont.uiFont(lang: lang, size: 17, weight: .regular)
+        }
+        field.accessibilityLabel = accessibilityLabel
+        // A tap on the flag or +995 asks for focus; leaving the field is left to UIKit.
         if focused, !field.isFirstResponder {
-            DispatchQueue.main.async { field.becomeFirstResponder() }
-        } else if !focused, field.isFirstResponder {
-            DispatchQueue.main.async { field.resignFirstResponder() }
+            DispatchQueue.main.async { if !field.isFirstResponder { field.becomeFirstResponder() } }
         }
     }
 
@@ -70,6 +79,7 @@ struct PhoneTextField: UIViewRepresentable {
 
     final class Coordinator: NSObject, UITextFieldDelegate {
         var parent: PhoneTextField
+        var lang = ""
 
         init(_ parent: PhoneTextField) { self.parent = parent }
 

@@ -13,6 +13,7 @@ struct AuthView: View {
     @State private var busy = false
     @FocusState private var focused: Field?
     @State private var phoneFocused = false
+    private static let sheetBottom = "auth-sheet-bottom"
 
     /// No password since 2026-12-18: the phone number, then a one-time SMS code.
     fileprivate enum Step { case phone, code }
@@ -35,13 +36,33 @@ struct AuthView: View {
     }
 
     var body: some View {
-        // On small screens or with the keyboard up, the form scrolls instead of hiding fields.
-        ViewThatFits(in: .vertical) {
-            layout
-            ScrollView { layout }
+        // One scroll view at all times, filling the screen when the form fits. (A ViewThatFits here swapped to a
+        // second copy of the form when the keyboard opened, which threw away the focused phone field: the
+        // keyboard closed again and the caret jumped.) With the keyboard up the form scrolls to its fields.
+        GeometryReader { geometry in
+            ScrollViewReader { proxy in
+                ScrollView {
+                    // idealHeight turns the scroll view's open height into the screen's, so the spacers push the
+                    // sheet to the bottom; a taller form simply grows and scrolls.
+                    layout
+                        .frame(minHeight: geometry.size.height, idealHeight: geometry.size.height)
+                }
+                .scrollBounceBehavior(.basedOnSize)
                 .scrollDismissesKeyboard(.interactively)
+                .onChange(of: phoneFocused) { _, on in
+                    if on { withAnimation { proxy.scrollTo(Self.sheetBottom, anchor: .bottom) } }
+                }
+                .onChange(of: focused) { _, field in
+                    if field != nil { withAnimation { proxy.scrollTo(Self.sheetBottom, anchor: .bottom) } }
+                }
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // The white sheet sits inside the scroll view, which stops at the home indicator: this strip behind it
+        // carries the white down to the screen's edge.
+        .background(alignment: .bottom) {
+            Theme.surface.frame(height: 120).ignoresSafeArea(.container, edges: .bottom)
+        }
         .background { AuthBackdrop() }
         .onChange(of: phone) { _, value in
             let next = PhoneTextField.grouped(value)
@@ -177,6 +198,7 @@ struct AuthView: View {
             fields
             PrimaryButton(title: actionTitle, loading: busy, action: submit)
             if step == .phone { hint }
+            Color.clear.frame(height: 1).id(Self.sheetBottom)
         }
         .padding(.horizontal, 24)
         .padding(.top, 12)
@@ -266,15 +288,25 @@ struct AuthView: View {
 
     private var phoneField: some View {
         HStack(spacing: Theme.Space.s10) {
-            GeorgiaFlag()
-            Text("+995")
-                .appFont(.body, weight: .semibold)
-                .foregroundStyle(Theme.ink)
-            Rectangle()
-                .fill(Theme.hairline)
-                .frame(width: 1, height: 22)
-                .accessibilityHidden(true)
-            PhoneTextField(text: $phone, focused: $phoneFocused)
+            // A tap on the flag or +995 focuses the number too. Kept off the text field itself, so its own
+            // taps keep placing the caret.
+            HStack(spacing: Theme.Space.s10) {
+                GeorgiaFlag()
+                Text("+995")
+                    .appFont(.body, weight: .semibold)
+                    .foregroundStyle(Theme.ink)
+                Rectangle()
+                    .fill(Theme.hairline)
+                    .frame(width: 1, height: 22)
+                    .accessibilityHidden(true)
+            }
+            .frame(height: Theme.Space.button)
+            .contentShape(Rectangle())
+            .onTapGesture { phoneFocused = true }
+            .accessibilityHidden(true)
+            // The field takes the box's full height: a tap above or below the digits used to miss it.
+            PhoneTextField(text: $phone, focused: $phoneFocused, accessibilityLabel: "\(app.text(.phone)), +995")
+                .frame(height: Theme.Space.button)
         }
         .padding(.horizontal, Theme.Space.s16)
         .frame(minHeight: Theme.Space.button)
@@ -284,8 +316,6 @@ struct AuthView: View {
             RoundedRectangle(cornerRadius: Theme.Radius.field)
                 .strokeBorder(phoneBad ? Theme.danger : (phoneFocused ? Theme.navy : Theme.fieldStroke), lineWidth: phoneBad || phoneFocused ? 2 : 1)
         )
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(app.text(.phone)), +995")
     }
 
     private var codeField: some View {
