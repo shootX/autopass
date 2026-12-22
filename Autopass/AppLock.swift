@@ -17,13 +17,17 @@ final class AppLock {
     private(set) var locked = false
     private(set) var hasPin = PinStore.read() != nil
     private(set) var biometricsOn = UserDefaults.standard.bool(forKey: Keys.biometrics)
-    private(set) var failures = 0
+    /// Kept on the phone, so closing and reopening the app does not give five new tries.
+    private(set) var failures = UserDefaults.standard.integer(forKey: Keys.failures) {
+        didSet { UserDefaults.standard.set(failures, forKey: Keys.failures) }
+    }
     private var backgroundedAt: Date?
 
     private enum Keys {
         static let biometrics = "autopass.lock.biometrics"
         static let domain = "autopass.lock.domain"
         static let offered = "autopass.lock.offered"
+        static let failures = "autopass.lock.failures"
     }
 
     /// The offer to set a PIN was shown once (taken or not).
@@ -39,7 +43,6 @@ final class AppLock {
     func lockIfSet() {
         guard hasPin else { return }
         locked = true
-        failures = 0
     }
 
     func enteredBackground() {
@@ -51,7 +54,6 @@ final class AppLock {
         backgroundedAt = nil
         if hasPin, Date().timeIntervalSince(since) >= Self.backgroundLimit {
             locked = true
-            failures = 0
         }
     }
 
@@ -329,6 +331,11 @@ struct LockView: View {
     }
 
     private func biometrics() async {
+        // The app was closed right after the fifth wrong PIN: sign out now.
+        if app.lock.exhausted {
+            await app.forceSignOut()
+            return
+        }
         await app.lock.unlockWithBiometrics(reason: w.pick("Autopass-ის გახსნა", "Open Autopass", "Открыть Autopass"))
     }
 

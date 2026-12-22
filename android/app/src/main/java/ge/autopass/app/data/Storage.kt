@@ -66,6 +66,11 @@ object Prefs {
         get() = prefs?.getBoolean("autopass.lock.offered", false) ?: false
         set(value) { prefs?.edit()?.putBoolean("autopass.lock.offered", value)?.apply() }
 
+    /** Wrong PINs in a row, kept so that closing and reopening the app gives no new tries. */
+    var lockFailures: Int
+        get() = prefs?.getInt("autopass.lock.failures", 0) ?: 0
+        set(value) { prefs?.edit()?.putInt("autopass.lock.failures", value)?.apply() }
+
     var referralCode: String?
         get() = prefs?.getString("autopass.referralCode", null)
         set(value) {

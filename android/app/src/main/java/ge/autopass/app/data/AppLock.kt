@@ -41,6 +41,10 @@ object AppLock {
         private set
     var failures by mutableIntStateOf(0)
         private set
+    private fun setFailures(value: Int) {
+        failures = value
+        Prefs.lockFailures = value
+    }
     private var backgroundedAt: Long? = null
 
     val offered: Boolean get() = Prefs.lockOffered
@@ -49,6 +53,7 @@ object AppLock {
     fun init() {
         hasPin = SecureStore.get(PIN_KEY) != null
         biometricsOn = Prefs.biometrics && hasPin
+        failures = Prefs.lockFailures
     }
 
     fun markOffered() { Prefs.lockOffered = true }
@@ -57,7 +62,6 @@ object AppLock {
     fun lockIfSet() {
         if (!hasPin) return
         locked = true
-        failures = 0
     }
 
     fun enteredBackground() { backgroundedAt = System.currentTimeMillis() }
@@ -67,7 +71,6 @@ object AppLock {
         backgroundedAt = null
         if (hasPin && System.currentTimeMillis() - since >= BACKGROUND_LIMIT_MS) {
             locked = true
-            failures = 0
         }
     }
 
@@ -81,10 +84,10 @@ object AppLock {
     fun check(pin: String): Boolean {
         if (PinHash.matches(SecureStore.get(PIN_KEY), pin)) {
             locked = false
-            failures = 0
+            setFailures(0)
             return true
         }
-        failures++
+        setFailures(failures + 1)
         return false
     }
 
@@ -122,7 +125,7 @@ object AppLock {
         }
         prompt(activity, title, cancel, cipher) {
             locked = false
-            failures = 0
+            setFailures(0)
         }
     }
 
@@ -131,7 +134,7 @@ object AppLock {
         SecureStore.remove(PIN_KEY)
         hasPin = false
         locked = false
-        failures = 0
+        setFailures(0)
         disableBiometrics()
     }
 

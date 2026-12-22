@@ -158,7 +158,6 @@ struct PackageDetailView: View {
 
     @ViewBuilder
     private var historyList: some View {
-        // TODO: wash history is not in the API. Rows below are preview data only.
         if plan.history.isEmpty {
             Text(w.pick("ისტორია ჯერ არ არის", "No history yet", "Истории пока нет"))
                 .textSecondary()
@@ -178,18 +177,18 @@ struct PackageDetailView: View {
                 Text(item.title)
                     .textBodyStrong()
                     .foregroundStyle(Theme.ink)
-                Text(item.date)
+                Text(item.at.map { "\(ServiceDay.spoken($0, lang: lang)) · \(ServiceDay.clock($0))" } ?? item.date)
                     .textSecondary()
                     .foregroundStyle(Theme.muted)
             }
             Spacer(minLength: Theme.Space.s8)
             if let paid = item.paid {
-                Text("\(paid) ₾")
+                Text(lariLabel(paid))
                     .textBodyStrong()
                     .foregroundStyle(Theme.ink)
             }
-            if let saved = item.saved {
-                Text("−\(saved) ₾")
+            if let saved = item.saved, saved > 0 {
+                Text("−" + lariLabel(saved))
                     .textBodyStrong()
                     .foregroundStyle(Theme.success)
             }

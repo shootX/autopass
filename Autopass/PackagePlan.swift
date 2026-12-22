@@ -6,12 +6,36 @@ enum PlanKind: Equatable {
     case unlimited(discountPercent: Int)
 }
 
+/// One wash of a package, from `history` in `packages/my` (newest first).
 struct WashHistoryItem: Identifiable, Equatable {
     let id: Int
     let title: String
     let date: String
-    let paid: Int?
-    let saved: Int?
+    /// The moment of the wash; previews have only `date`.
+    var at: Date? = nil
+    /// Discount packages: paid on site and saved by the discount.
+    let paid: Double?
+    let saved: Double?
+
+    init(id: Int, title: String, date: String, at: Date? = nil, paid: Double?, saved: Double?) {
+        self.id = id
+        self.title = title
+        self.date = date
+        self.at = at
+        self.paid = paid
+        self.saved = saved
+    }
+
+    init?(_ json: JSON) {
+        guard let id = json.int("id") else { return nil }
+        self.id = id
+        title = json.string("branch") ?? ""
+        let raw = json.string("at") ?? ""
+        at = ServiceDay.moment(raw)
+        date = String(raw.prefix(10))
+        paid = json.double("paid")
+        saved = json.double("saved")
+    }
 }
 
 struct PackagePlan: Equatable {
@@ -65,7 +89,7 @@ struct PackagePlan: Equatable {
         renewalAvailable = pass.renewalAvailable
         plate = pass.plate
         isExpired = pass.isOver
-        history = []
+        history = pass.history
     }
 
     static func previewCount() -> PackagePlan {

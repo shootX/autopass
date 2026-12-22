@@ -145,7 +145,10 @@ fun LockScreen(app: AppModel) {
     fun biometrics() {
         activity?.let { AppLock.unlockWithBiometrics(it, w.openApp(), w.usePin()) }
     }
-    LaunchedEffect(Unit) { biometrics() }
+    LaunchedEffect(Unit) {
+        // The app was closed right after the fifth wrong PIN: sign out now.
+        if (AppLock.exhausted) app.forceSignOut() else biometrics()
+    }
     // Back leaves the app instead of slipping past the lock.
     BackHandler { activity?.moveTaskToBack(true) }
 
