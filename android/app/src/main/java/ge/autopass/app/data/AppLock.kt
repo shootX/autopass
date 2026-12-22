@@ -41,7 +41,7 @@ object AppLock {
         private set
     var failures by mutableIntStateOf(0)
         private set
-    private fun setFailures(value: Int) {
+    private fun storeFailures(value: Int) {
         failures = value
         Prefs.lockFailures = value
     }
@@ -84,10 +84,10 @@ object AppLock {
     fun check(pin: String): Boolean {
         if (PinHash.matches(SecureStore.get(PIN_KEY), pin)) {
             locked = false
-            setFailures(0)
+            storeFailures(0)
             return true
         }
-        setFailures(failures + 1)
+        storeFailures(failures + 1)
         return false
     }
 
@@ -125,7 +125,7 @@ object AppLock {
         }
         prompt(activity, title, cancel, cipher) {
             locked = false
-            setFailures(0)
+            storeFailures(0)
         }
     }
 
@@ -134,7 +134,7 @@ object AppLock {
         SecureStore.remove(PIN_KEY)
         hasPin = false
         locked = false
-        setFailures(0)
+        storeFailures(0)
         disableBiometrics()
     }
 
