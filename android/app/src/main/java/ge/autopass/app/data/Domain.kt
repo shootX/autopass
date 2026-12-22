@@ -338,6 +338,8 @@ data class WashPass(
     val renewalAvailable: Boolean,
     val discount: PackageDiscount?,
     val unlimited: Boolean,
+    /** The latest washes with this package (server's `history`, newest first). */
+    val history: List<WashHistoryItem> = emptyList(),
 ) {
     val left: Int get() = maxOf(0, total - used)
     val hasWashes: Boolean get() = unlimited || left > 0
@@ -359,6 +361,29 @@ data class WashPass(
                 renewalAvailable = json.bool("renewal_available") ?: false,
                 discount = PackageDiscount.from(json["discount"]),
                 unlimited = json.bool("unlimited") ?: false,
+                history = json["history"]?.array.orEmpty().mapNotNull { WashHistoryItem.from(it) },
+            )
+        }
+    }
+}
+
+/** One wash of a package: the branch, when, and for discount packages what was paid and saved. */
+data class WashHistoryItem(
+    val id: Int,
+    val branch: String,
+    val at: Instant?,
+    val paid: Double?,
+    val saved: Double?,
+) {
+    companion object {
+        fun from(json: Json): WashHistoryItem? {
+            val id = json.int("id") ?: return null
+            return WashHistoryItem(
+                id = id,
+                branch = json.string("branch") ?: "",
+                at = json.string("at")?.let { ServiceDay.moment(it) },
+                paid = json.double("paid"),
+                saved = json.double("saved"),
             )
         }
     }
@@ -382,6 +407,7 @@ data class PackagePlan(
     val discount: PackageDiscount?,
     val passID: Int?,
     val renewalAvailable: Boolean,
+    val history: List<WashHistoryItem> = emptyList(),
 ) {
     val usedUp: Boolean get() = !unlimited && !isExpired && left <= 0
     val blocksQR: Boolean get() = isExpired || usedUp
@@ -404,6 +430,7 @@ data class PackagePlan(
             discount = pass.discount,
             passID = pass.id,
             renewalAvailable = pass.renewalAvailable,
+            history = pass.history,
         )
 
         fun ended(raw: String): Boolean {

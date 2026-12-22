@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import ge.autopass.app.data.PackagePlan
+import ge.autopass.app.data.ServiceDay
 import ge.autopass.app.data.displayPlate
 import ge.autopass.app.data.lariLabel
 import ge.autopass.app.data.spokenDate
@@ -114,8 +115,27 @@ fun PackageDetailScreen(plan: PackagePlan, onQR: () -> Unit) {
             }
         }
         SectionHeader(w.key(CopyKey.history))
-        // The wash history is not in the API yet, as on iOS.
-        AppText(w.pick("ისტორია ჯერ არ არის", "No history yet", "Истории пока нет"), Type.secondary(), color = AppColors.Muted)
+        if (plan.history.isEmpty()) {
+            AppText(w.pick("ისტორია ჯერ არ არის", "No history yet", "Истории пока нет"), Type.secondary(), color = AppColors.Muted)
+        } else {
+            ListGroup {
+                plan.history.forEachIndexed { index, item ->
+                    val day = item.at?.let { "${ServiceDay.spoken(it.atZone(ServiceDay.zone).toLocalDate(), lang)} · ${ServiceDay.clock(it)}" }
+                    // Discount packages: paid on site, and the discount when there was one.
+                    val money = item.paid?.let { paid ->
+                        lariLabel(paid) + (item.saved?.takeIf { it > 0 }?.let { " (−${lariLabel(it)})" } ?: "")
+                    }
+                    ListRow(
+                        icon = Icons.Outlined.WaterDrop,
+                        title = item.branch,
+                        subtitle = day,
+                        trailing = money,
+                        showsChevron = false,
+                        showsDivider = index < plan.history.size - 1,
+                    )
+                }
+            }
+        }
         if (!plan.blocksQR) PrimaryButton(w.showQR, icon = Icons.Outlined.QrCode, onClick = onQR)
     }
 }

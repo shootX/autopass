@@ -85,6 +85,38 @@ fun CheckoutDialog(url: String, onFinish: (Boolean?) -> Unit) {
                                 if (leavesApp(uri)) { end(uri); return true }
                                 val scheme = uri.scheme?.lowercase() ?: ""
                                 if (scheme == "http" || scheme == "https" || scheme == "about") return false
+                                // A bank app link ("intent://...#Intent;package=...;end"): open the app it names, as a
+                                // browser would, or its fallback page when the app is not installed.
+                                if (scheme == "intent") {
+                                    val intent = try {
+                                        Intent.parseUri(uri.toString(), Intent.URI_INTENT_SCHEME).apply {
+                                            addCategory(Intent.CATEGORY_BROWSABLE)
+                                            component = null
+                                            selector = null
+                                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        }
+                                    } catch (_: Exception) {
+                                        null
+                                    }
+                                    if (intent != null) {
+                                        try {
+                                            context.startActivity(intent)
+                                        } catch (_: ActivityNotFoundException) {
+                                            val fallback = intent.getStringExtra("browser_fallback_url")
+                                            if (fallback != null && (fallback.startsWith("https://") || fallback.startsWith("http://"))) {
+                                                view.loadUrl(fallback)
+                                            } else if (intent.`package` != null) {
+                                                try {
+                                                    context.startActivity(
+                                                        Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${intent.`package`}"))
+                                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                                    )
+                                                } catch (_: ActivityNotFoundException) {}
+                                            }
+                                        }
+                                    }
+                                    return true
+                                }
                                 // Bank apps, 3-D Secure and tel: links use their own schemes; hand them to Android.
                                 if (scheme.isNotEmpty() && scheme != "javascript" && scheme != "file" && scheme != "data") {
                                     try {

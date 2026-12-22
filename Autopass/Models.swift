@@ -369,6 +369,8 @@ struct WashPass: Identifiable, Equatable {
     let discount: PackageDiscount?
     /// An unlimited discount package runs out of days only; `left` means nothing for it.
     let unlimited: Bool
+    /// The latest washes with this package (server's `history`, newest first).
+    var history: [WashHistoryItem] = []
     var left: Int { max(0, total - used) }
     var hasWashes: Bool { unlimited || left > 0 }
     /// Past its end: the exact time when the server sent it, else the whole end day (an older server).
@@ -387,6 +389,7 @@ struct WashPass: Identifiable, Equatable {
         renewalAvailable = json.bool("renewal_available") ?? false
         discount = PackageDiscount(json["discount"])
         unlimited = json.bool("unlimited") ?? false
+        history = json["history"]?.array.compactMap(WashHistoryItem.init) ?? []
     }
 }
 
