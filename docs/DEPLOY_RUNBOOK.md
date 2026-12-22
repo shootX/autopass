@@ -216,3 +216,29 @@ Migration `2026_11_03_000008` preserves car/package owners and company balances,
 Both automated and manual deployment require successful push checks for the current main commit. GitHub branch rules are account settings, not repository source changes. The server script `/opt/projects/autopass/deploy/contabo-auto-deploy.sh` is outside this checkout: verify separately that it deploys the tested immutable SHA rather than a later moving main.
 
 2026-11-03: `user_packages.body_type` and the checkout payload snapshot the purchased category, so a later catalog edit cannot invalidate the driver's paid terms. Migration `000010` backfills the only category still available for historical purchases; past catalog edits cannot be reconstructed and require support review if mismatched.
+
+## 2026-12-22 — Caddy behind Cloudflare: real client IP, company panel files
+
+**Client IP.** autopass.ge is behind Cloudflare. Without the settings below Laravel sees a Cloudflare address as the client (`GET /api/ref/ip` answers `104.22.x.x` / `172.6x.x.x`), so every per-IP limit (SMS code, sign-in, voucher check, site form) is shared by all users of one Cloudflare node and an attacker gets a fresh limit on every node. Fix on the server, in the Caddyfile:
+
+```
+{
+    servers {
+        # Cloudflare ranges: https://www.cloudflare.com/ips/ (check them once a year)
+        trusted_proxies static 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32
+        client_ip_headers CF-Connecting-IP
+    }
+}
+```
+
+and in every `reverse_proxy` to the Laravel container:
+
+```
+reverse_proxy autopass-app:... {
+    header_up X-Forwarded-For {client_ip}
+}
+```
+
+Then in `backend/.env` set `TRUSTED_PROXIES` to the Docker network of Caddy (for example `172.16.0.0/12`; `docker network inspect <network>` shows it), run `php artisan config:cache` and check: `curl https://autopass.ge/api/ref/ip` must show your own IP. Never set `TRUSTED_PROXIES=*` while the server port is reachable without Cloudflare.
+
+**Company panel on autopass.ge.** `https://autopass.ge/partner/login` loads its page from Laravel but `/build/...`, `/css/...` and `/brand/...` fall to the site's SPA, so the panel shows without styles or scripts (admin.autopass.ge/partner works). Add `build|css|js|brand|fonts|images|favicon.ico` to the Caddy matcher that sends paths to Laravel on autopass.ge (next to `api`, `partner`, `payment`, `callback`, `ref`, `storage`, `up`). `/assets` stays with the site.

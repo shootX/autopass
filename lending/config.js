@@ -12,9 +12,9 @@ window.AUTOPASS_PRICES = { 4: 60, 8: 110, 12: 150 };
 window.AUTOPASS_HOURS = "08:00–22:00";
 
 /* Footer contacts. Empty: the line is hidden. */
-window.AUTOPASS_PHONE = "+995 32 2 00 00 00";
+window.AUTOPASS_PHONE = ""; /* the sample number was shown live; set the real one here or in Admin > Website */
 window.AUTOPASS_EMAIL = "hello@autopass.ge";
-window.AUTOPASS_PRIVACY_URL = "";
+window.AUTOPASS_PRIVACY_URL = "/privacy";
 window.AUTOPASS_TERMS_URL = "";
 
 /* Content API (GET /site/{page}, POST /site/lead). Default: AUTOPASS_APP_BASE + "/api". */

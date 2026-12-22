@@ -36,7 +36,8 @@
                     <ul class="navbar-nav ms-auto">
                         <!-- Authentication Links -->
                         @guest
-                            @if (Route::has('login'))
+                            {{-- The company login page has its own form: no link to the admin sign-in there. --}}
+                            @if (Route::has('login') && ! request()->is('partner*'))
                                 <li class="nav-item">
                                     <a class="nav-link" href="{{ route('login') }}">{{ __('admin.login') }}</a>
                                 </li>

@@ -23,6 +23,9 @@ class BookingService
      */
     public const ACTIVE_PER_WEEK = 1;
 
+    /** A booking can be made (or moved) at most this many days ahead. */
+    public const MAX_DAYS_AHEAD = 30;
+
     public function create(int $userId, array $data): Appointment
     {
         return DB::transaction(function () use ($userId, $data) {
@@ -121,6 +124,9 @@ class BookingService
         $at = Carbon::parse($date.' '.$time, config('app.timezone'));
         if ($at->lte(now())) {
             throw ValidationException::withMessages(['time' => __('booking.past')]);
+        }
+        if ($at->gt(now()->addDays(self::MAX_DAYS_AHEAD)->endOfDay())) {
+            throw ValidationException::withMessages(['date' => __('booking.too_far', ['days' => self::MAX_DAYS_AHEAD])]);
         }
         $clock = $at->format('H:i:s');
         $start = substr($wash->work_time_start, 0, 5).':00';

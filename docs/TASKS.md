@@ -580,3 +580,15 @@ voucher-checker: `temp_code` მხოლოდ სტრინგია, რი
 - [x] `services.flitt.secret` has no `test` default: a missing `FLITT_PAYMENT_KEY` stops checkout ("not configured") instead of accepting callbacks signed with Flitt's public test key.
 - [x] New referral codes are 5 of A-Z0-9 and never one already held (`AuthController::newRefCode`). Regression test in `PointsPromoTest`.
 - [ ] Codes already shared by two users stay shared (no unique index); check `select ref_code from users group by ref_code having count(*) > 1` on the server.
+
+## 2026-12-22 — Full audit fixes (server)
+- [x] `GET /api/branches` no longer sends the manager object (id, name, e-mail, phone); only the branch phone stays. The "open now" filter knows hours past midnight (08:00-02:00), like the booking check.
+- [x] Every app call checks the fleet access (`AppAccess`, cached 60 s): a driver the company removed or blocked gets 401 with `code` and is signed out at the refresh, not after the 24-hour token.
+- [x] Referral points are counted in whole tetri (5 GEL × 6% at 0.10 = 3, float gave 2).
+- [x] Bookings at most 30 days ahead (`BookingService::MAX_DAYS_AHEAD`), also for moves.
+- [x] A review only for a branch that washed the driver (package wash, company wash or completed booking).
+- [x] `GET /api/packages/my` sends `history` (latest 30 washes: branch, time, paid, saved) for the app's package page.
+- [x] API answers JSON 401 without a token, never a redirect to /login. The company login page has no admin sign-in link.
+- [x] Landing: sample phone removed, privacy link `/privacy`, "GeoCar.Ge" dropped from the footer.
+- [ ] Server (owner): Cloudflare client IP in Caddy + `TRUSTED_PROXIES`, Caddy paths for the company panel files, new APK at /autopass.apk, Cloudflare Access on admin.autopass.ge, delete the test promo banner (DEPLOY_RUNBOOK 2026-12-22).
+- Tests: `FullAudit20261222Test`.

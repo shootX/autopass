@@ -30,6 +30,9 @@ use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
 class PackagesController extends Controller
 {
+    /** Washes listed per package in GET /packages/my. */
+    private const HISTORY_ROWS = 30;
+
     public function packages(Request $request)
     {
         try {
@@ -142,7 +145,10 @@ class PackagesController extends Controller
             $leaving = UserCar::onlyTrashed()
                 ->whereIn('id', FleetCar::query()->whereNotNull('handover_user_car_id')->select('handover_user_car_id'))
                 ->select('id');
-            $packages = $user->packages()->with(['package', 'car'])
+            $packages = $user->packages()->with(['package', 'car',
+                // The package page's wash history: the latest washes with the branch.
+                'washes' => fn ($query) => $query->with('washing:id,name')->latest('id')->limit(self::HISTORY_ROWS),
+            ])
                 ->where(fn ($query) => $query->where('end_date', '<=', now())->orWhereNotIn('user_car_id', $leaving))
                 ->withSum('washes as saved_sum', DB::raw('full_price - to_pay'))->get();
 
@@ -173,6 +179,15 @@ class PackagesController extends Controller
                         'to_pay' => (float) $package->toPay(),
                         'saved' => round((float) $package->saved_sum, 2),
                     ] : null,
+                    'history' => $package->washes->map(fn ($wash) => [
+                        'id' => $wash->id,
+                        'branch' => $wash->washing?->name,
+                        'at' => $wash->created_at?->toIso8601String(),
+                        // Discount packages: what the driver paid on site and what the discount saved.
+                        'paid' => $wash->to_pay !== null ? (float) $wash->to_pay : null,
+                        'saved' => $wash->full_price !== null && $wash->to_pay !== null
+                            ? round((float) $wash->full_price - (float) $wash->to_pay, 2) : null,
+                    ])->values(),
                 ];
             });
 

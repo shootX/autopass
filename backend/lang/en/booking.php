@@ -7,6 +7,7 @@ return [
     'checkout_failed' => 'Payment could not be started. Please try again.',
     'service_unavailable' => 'This branch does not offer the selected service.',
     'past' => 'Choose a future appointment time.',
+    'too_far' => 'You can book at most :days days ahead.',
     'closed' => 'The branch is closed at the selected time.',
     'occupied' => 'This appointment time is already occupied.',
     'terminal' => 'A finished or cancelled appointment cannot be changed.',
