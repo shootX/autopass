@@ -48,6 +48,10 @@
                         <div class="sb-nav-link-icon"><i class="fas fa-file-excel"></i></div>
                         {{ __('admin.reports') }}
                     </a>
+                    <a class="nav-link @if(Route::is('partner.api_keys')) active @endif" href="{{ route('partner.api_keys') }}">
+                        <div class="sb-nav-link-icon"><i class="fas fa-plug"></i></div>
+                        {{ __('admin.api_keys') }}
+                    </a>
                     <a class="nav-link @if(Route::is('partner.account')) active @endif" href="{{ route('partner.account') }}">
                         <div class="sb-nav-link-icon"><i class="fas fa-user"></i></div>
                         {{ __('admin.partner_account') }}

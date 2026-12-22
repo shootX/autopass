@@ -212,18 +212,19 @@ it('audits every admin write and sms inbox views', function () {
 });
 
 // M7 — corporate token hashed
-it('stores only a hash of the corporate api token and shows it once', function () {
+it('keeps the corporate api token hashed and encrypted and never shows it to the admin', function () {
     $admin = makeUser('555600090', User::ROLE_ADMIN);
     $c = CorporateClient::forceCreate(['name' => 'C', 'api_token_hash' => hash('sha256', 'old'), 'username' => 'chash', 'password' => 'x', 'password_must_change' => false]);
     $res = $this->actingAs($admin)->post('/dashboard/corporate/'.$c->id.'/token');
-    $plain = session('corporate_api_token');
-    expect($plain)->toBeString()->and(strlen($plain))->toBeGreaterThanOrEqual(40);
     $c->refresh();
+    $plain = $c->readableToken();
+    expect($plain)->toBeString()->and(strlen($plain))->toBeGreaterThanOrEqual(40)
+        ->and($c->api_token_encrypted)->not->toContain($plain);
     expect($c->api_token_hash)->toBe(hash('sha256', $plain))->and(DB::table('corporate_clients')->where('id', $c->id)->value('api_token'))->toBeNull();
     auth()->logout();
     $this->getJson('/api/corporate/vehicles', ['X-Api-Key' => $plain])->assertOk();
     $this->getJson('/api/corporate/vehicles', ['X-Api-Key' => 'old'])->assertUnauthorized();
-    $this->actingAs($admin)->get('/dashboard/corporate/'.$c->id)->assertOk()->assertSee($plain);
+    $this->actingAs($admin)->get('/dashboard/corporate/'.$c->id)->assertOk()->assertDontSee($plain);
     $this->actingAs($admin)->get('/dashboard/corporate/'.$c->id)->assertOk()->assertDontSee($plain);
 });
 

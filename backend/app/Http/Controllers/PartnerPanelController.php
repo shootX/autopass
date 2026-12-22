@@ -151,7 +151,7 @@ class PartnerPanelController extends Controller
 
     public function logout(Request $request)
     {
-        $request->session()->forget('corporate_client_id');
+        $request->session()->forget(['corporate_client_id', 'corporate_keys_open']);
         $request->session()->regenerate();
 
         return redirect()->route('partner.login');
@@ -277,16 +277,6 @@ class PartnerPanelController extends Controller
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="fleet-template.csv"',
         ]);
-    }
-
-    public function token(Request $request)
-    {
-        $corporate = $this->client($request);
-        $corporate->forceFill(['api_token' => CorporateClient::makeToken()])->save();
-
-        return redirect()->route('partner.fleet')
-            ->with('message', __('admin.corporate_token_reset'))
-            ->with('corporate_api_token', $corporate->api_token);
     }
 
     /** The form's car: catalog brand and model ids, year and body type. */

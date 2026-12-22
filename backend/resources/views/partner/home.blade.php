@@ -9,7 +9,7 @@
             'storeUrl' => route('partner.cars.store'),
             'importUrl' => route('partner.import'),
             'templateUrl' => route('partner.template'),
-            'tokenUrl' => route('partner.token'),
+            'keysUrl' => route('partner.api_keys'),
             'catalogUrl' => url('/partner/catalog'),
             'carBase' => url('/partner/cars'),
         ])

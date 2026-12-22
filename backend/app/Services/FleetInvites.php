@@ -55,7 +55,7 @@ class FleetInvites
 
             return 'sent';
         });
-        if ($result !== 'sent') {
+        if ($result !== 'sent' || $car->client?->sandbox) {
             return $result;
         }
 
@@ -133,7 +133,7 @@ class FleetInvites
         // Linking waits for the driver to sign in or open the app after the SMS, even when the
         // phone already has an account: the company alone can't turn a car active.
         $sent = self::invite($car);
-        if ($sent === 'too_soon' && $car->driver_phone !== null) {
+        if ($sent === 'too_soon' && $car->driver_phone !== null && ! $car->client?->sandbox) {
             // The car's resend window is still open (one SMS a minute, however often the phone changes): the
             // new driver's SMS goes out when it closes, and only if the phone is still theirs by then.
             SendFleetInvite::dispatch((int) $car->id, (string) $car->driver_phone)->delay(self::resendAt($car));

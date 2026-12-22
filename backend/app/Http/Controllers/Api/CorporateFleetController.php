@@ -31,10 +31,6 @@ class CorporateFleetController extends Controller
     public function index(Request $request)
     {
         $client = $this->client($request);
-        if ($client instanceof JsonResponse) {
-            return $client;
-        }
-
         $cars = $client->cars()->with('userCar.model')->orderBy('plate')->get()
             ->map(fn (FleetCar $car) => FleetCarDetails::payload($car));
 
@@ -45,9 +41,6 @@ class CorporateFleetController extends Controller
     public function show(Request $request, string $ref)
     {
         $client = $this->client($request);
-        if ($client instanceof JsonResponse) {
-            return $client;
-        }
         $car = $this->car($client, $ref);
 
         return $car
@@ -59,9 +52,6 @@ class CorporateFleetController extends Controller
     public function balance(Request $request)
     {
         $client = $this->client($request);
-        if ($client instanceof JsonResponse) {
-            return $client;
-        }
 
         return response()->json(['ok' => true] + CorporateWashes::balance($client));
     }
@@ -70,10 +60,6 @@ class CorporateFleetController extends Controller
     public function discounts(Request $request)
     {
         $client = $this->client($request);
-        if ($client instanceof JsonResponse) {
-            return $client;
-        }
-
         $packages = $client->discountPackages()->with('prices')->get()->map(fn ($package) => [
             'id' => (int) $package->id,
             'title' => $package->title,
@@ -91,16 +77,13 @@ class CorporateFleetController extends Controller
     public function store(Request $request)
     {
         $client = $this->client($request);
-        if ($client instanceof JsonResponse) {
-            return $client;
-        }
-
         $payload = $request->input('vehicles');
         if (! is_array($payload)) {
             $payload = [$request->only(self::ADD_FIELDS)];
         }
 
-        if (count($payload) > 500) {
+        // The sandbox keeps its demo data locked while a request runs, so it takes fewer.
+        if (count($payload) > ($client->sandbox ? 20 : 500)) {
             return response()->json(['ok' => false, 'message' => 'Too many vehicles'], 422);
         }
 
@@ -161,10 +144,6 @@ class CorporateFleetController extends Controller
     public function update(Request $request, string $ref)
     {
         $client = $this->client($request);
-        if ($client instanceof JsonResponse) {
-            return $client;
-        }
-
         $car = $this->car($client, $ref);
         if (! $car) {
             return response()->json(['ok' => false, 'message' => 'Not found'], 404);
@@ -265,10 +244,6 @@ class CorporateFleetController extends Controller
     public function destroy(Request $request, string $ref)
     {
         $client = $this->client($request);
-        if ($client instanceof JsonResponse) {
-            return $client;
-        }
-
         $car = $this->car($client, $ref);
         if (! $car) {
             return response()->json(['ok' => false, 'message' => 'Not found'], 404);
@@ -294,30 +269,9 @@ class CorporateFleetController extends Controller
             : $client->cars()->where('plate', FleetCars::plate($ref))->first();
     }
 
-    private function client(Request $request): CorporateClient|JsonResponse
+    /** The company of the key (App\Http\Middleware\CorporateApi); in the sandbox a demo company. */
+    private function client(Request $request): CorporateClient
     {
-        $key = $request->bearerToken() ?: $request->header('X-Api-Key');
-        if (! $key) {
-            return response()->json(['ok' => false, 'message' => 'Unauthorized'], 401);
-        }
-
-        $client = CorporateClient::findByToken((string) $key);
-        if (! $client) {
-            return response()->json(['ok' => false, 'message' => 'Unauthorized'], 401);
-        }
-
-        if (! $client->api_token_used_at || $client->api_token_used_at->lt(now()->subMinutes(5))) {
-            $client->forceFill(['api_token_used_at' => now()])->saveQuietly();
-        }
-
-        if ($client->ban) {
-            return response()->json(['ok' => false, 'message' => 'Account is blocked'], 403);
-        }
-
-        if ($client->password_must_change) {
-            return response()->json(['ok' => false, 'message' => 'Password change required'], 403);
-        }
-
-        return $client;
+        return $request->attributes->get('corporate');
     }
 }

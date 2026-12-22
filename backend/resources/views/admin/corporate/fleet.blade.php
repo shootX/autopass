@@ -104,29 +104,21 @@
         <div class="card mt-4 w-100">
             <div class="card-header">{{ __('admin.fleet_api') }}</div>
             <div class="card-body">
-                @php
-                    // The key is shown once, right after it was issued; afterwards only its last 4 chars.
-                    $token = (string) session('corporate_api_token', '');
-                    $masked = str_repeat('•', 12).(string) $corporate->api_token_last4;
-                    if ($token === '') {
-                        $token = $masked;
-                    }
-                @endphp
-                <div class="mb-2"><code id="fleet-token" style="word-break:break-all;" data-full="{{ $token }}" data-masked="{{ $masked }}">{{ $masked }}</code></div>
-                <button class="btn btn-outline-secondary btn-sm" type="button" id="fleet-token-toggle">{{ __('admin.fleet_token_show') }}</button>
-                <form action="{{ $tokenUrl }}" method="post" class="d-inline" onsubmit="return confirm(@json(__('admin.corporate_token_confirm')))">
-                    @csrf
-                    <button class="btn btn-outline-secondary btn-sm" type="submit">{{ __('admin.corporate_token_reset_btn') }}</button>
-                </form>
-                <pre class="mt-3 mb-0" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;">POST {{ url('/api/corporate/vehicles') }}
-X-Api-Key: <span id="fleet-token-inline">{{ $masked }}</span>
-{"plate":"AB123CD","brand":"Toyota","model":"Camry","year":2019,"body_type":"sedan","driver_name":"Giorgi","driver_surname":"Beridze","phone":"555 12 34 56"}
-{"plate":"AB124CD","brand":"Toyota","model":"Avensis","year":2016,"body_type":"wagon","driver_name":"Nino","driver_surname":"Kapanadze","phone":"555 12 34 57"}
-
-PATCH {{ url('/api/corporate/vehicles/AB123CD') }}
-{"mode":"washes","washes":4}
-
-GET {{ url('/api/corporate/balance') }}</pre>
+                @isset($keysUrl)
+                    <p>{{ __('admin.api_card_text') }}</p>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a class="btn btn-primary" href="{{ $keysUrl }}">{{ __('admin.api_keys') }}</a>
+                        <a class="btn btn-outline-secondary" href="{{ \App\Http\Controllers\PartnerApiKeysController::docsUrl() }}" target="_blank" rel="noopener">{{ __('admin.api_docs') }}</a>
+                    </div>
+                @else
+                    {{-- The admin never sees a key, only which one is in use, and can cancel it. --}}
+                    <div class="mb-2"><code>{{ str_repeat('•', 12).(string) $corporate->api_token_last4 }}</code></div>
+                    <p class="small text-muted">{{ __('admin.api_admin_hint') }}</p>
+                    <form action="{{ $tokenUrl }}" method="post" onsubmit="return confirm(@json(__('admin.corporate_token_confirm')))">
+                        @csrf
+                        <button class="btn btn-outline-secondary btn-sm" type="submit">{{ __('admin.corporate_token_reset_btn') }}</button>
+                    </form>
+                @endisset
             </div>
         </div>
     </div>
@@ -300,15 +292,6 @@ GET {{ url('/api/corporate/balance') }}</pre>
         $('#fleet_file').on('change', function () {
             const file = this.files && this.files[0];
             $('#fleet_file_name').text(file ? file.name : @json(__('admin.fleet_no_file')));
-        });
-
-        $('#fleet-token-toggle').on('click', function () {
-            const node = $('#fleet-token');
-            const open = node.attr('data-open') === '1';
-            const next = open ? node.attr('data-masked') : node.attr('data-full');
-            node.text(next).attr('data-open', open ? '0' : '1');
-            $('#fleet-token-inline').text(next);
-            $(this).text(open ? @json(__('admin.fleet_token_show')) : @json(__('admin.fleet_token_hide')));
         });
 
         $('#fleet_plate').on('input', function () {

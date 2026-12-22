@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
 
-    <title>Autopass · ელფოსტის დადასტურება</title>
+    <title>{{ $title ?? 'Autopass · ელფოსტის დადასტურება' }}</title>
 
     <style>
         body {
@@ -108,7 +108,7 @@
                         ">
                             გამარჯობა!
                             <br><br>
-                            ელფოსტის მისამართის დასადასტურებლად
+                            {{ $intro ?? 'ელფოსტის მისამართის დასადასტურებლად' }}
                             <br>
                             გამოიყენეთ ქვემოთ მოცემული კოდი.
                         </div>
@@ -154,7 +154,7 @@
                         ">
                             კოდი მოქმედებს
                             <strong style="color:#14482F;">
-                                {{ (int) config('security.sms_ttl_minutes') }} წუთის განმავლობაში
+                                {{ $minutes ?? (int) config('security.sms_ttl_minutes') }} წუთის განმავლობაში
                             </strong>
                         </div>
 
@@ -164,7 +164,7 @@
                             line-height:22px;
                             color:#9aa3ad;
                         ">
-                            თუ დადასტურება არ მოგითხოვიათ, უბრალოდ უგულებელყავით ეს წერილი.
+                            {{ $ignore ?? 'თუ დადასტურება არ მოგითხოვიათ, უბრალოდ უგულებელყავით ეს წერილი.' }}
                         </div>
 
                     </td>
