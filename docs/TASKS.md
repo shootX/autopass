@@ -613,3 +613,7 @@ voucher-checker: `temp_code` მხოლოდ სტრინგია, რი
 ## 2026-12-24 — Company panel styles on autopass.ge (owner)
 - [x] The invite link opened on autopass.ge showed the registration page without styles and with broken logos: the server sends only `/partner` to Laravel, `/css`, `/brand`, `/build` go to the site. The panel now loads its files from `/partner/assets/...` (Laravel route, whitelisted folders of `public/`), so no Caddy change is needed for the panel.
 - Tests: `CorporateEmailInviteTest`.
+
+## 2026-12-24 — Legal form from a list (owner)
+- [x] Company registration and the admin company form pick the legal form from a list (შპს, სს, სპს, კს, კოოპერატივი, ი/მ, ააიპ, სსიპ, ფილიალი). Old free-text values stay valid when the admin edits that company.
+- Tests: `CorporateEmailInviteTest`.

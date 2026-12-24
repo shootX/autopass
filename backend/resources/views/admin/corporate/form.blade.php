@@ -8,7 +8,7 @@
                 <form action="{{ $client ? route('admin.corporate.save', $client) : route('admin.corporate.store') }}" method="post">
                     @csrf
                     <x-form-input required type="text" title="{{ __('admin.company') }}" name="name" :value="$client->name ?? null"/>
-                    <x-form-input required type="text" title="{{ __('admin.legal_form') }}" name="legal_form" :value="$client->legal_form ?? null" small="{{ __('admin.legal_form_hint') }}"/>
+                    <x-legal-form-select :value="$client->legal_form ?? null"/>
                     <x-form-input required type="text" title="{{ __('admin.identification_code') }}" name="identification_code" :value="$client->identification_code ?? null"/>
                     <x-form-input required type="text" title="{{ __('admin.legal_address') }}" name="legal_address" :value="$client->legal_address ?? null"/>
                     <x-form-input required type="text" title="{{ __('admin.actual_address') }}" name="actual_address" :value="$client->actual_address ?? null"/>
