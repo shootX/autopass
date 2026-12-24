@@ -609,3 +609,7 @@ voucher-checker: `temp_code` მხოლოდ სტრინგია, რი
 - [x] Only corporate clients; the manual "add" flow (temporary password) stays.
 - [ ] Server (owner): migrate; outgoing mail (`MAIL_*`) must work; APP_URL must be https://autopass.ge and Caddy must send `/partner` and `/build`, `/css`, `/brand` there to Laravel.
 - Tests: `CorporateEmailInviteTest`.
+
+## 2026-12-24 — Company panel styles on autopass.ge (owner)
+- [x] The invite link opened on autopass.ge showed the registration page without styles and with broken logos: the server sends only `/partner` to Laravel, `/css`, `/brand`, `/build` go to the site. The panel now loads its files from `/partner/assets/...` (Laravel route, whitelisted folders of `public/`), so no Caddy change is needed for the panel.
+- Tests: `CorporateEmailInviteTest`.

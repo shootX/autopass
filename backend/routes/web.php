@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\ReferralsController;
 use App\Http\Controllers\FleetCatalogController;
+use App\Http\Controllers\PanelAssetController;
 use App\Http\Controllers\PartnerApiKeysController;
 use App\Http\Controllers\PartnerFleetController;
 use App\Http\Controllers\PartnerInvoicesController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\PartnerWashesController;
 use App\Http\Controllers\WebHook\FlittWebHookController;
 use App\Http\Controllers\WebHook\TbcCheckoutController;
 use App\Http\Middleware\CorporatePanel;
+use App\Http\Middleware\PanelAssets;
 use Illuminate\Support\Facades\Route;
 
 Auth::routes(['register' => false]);
@@ -19,7 +21,9 @@ Route::get('/', function () {
     return redirect()->route('admin.dashboard');
 });
 
-Route::prefix('partner')->group(function () {
+Route::get('/partner/assets/{path}', [PanelAssetController::class, 'show'])->where('path', '.*')->name('partner.assets');
+
+Route::prefix('partner')->middleware(PanelAssets::class)->group(function () {
     Route::get('/login', [PartnerPanelController::class, 'loginPage'])->name('partner.login');
     Route::post('/login', [PartnerPanelController::class, 'login'])->middleware('throttle:10,1')->name('partner.login.submit');
     Route::get('/register/{token}', [PartnerRegisterController::class, 'show'])->middleware('throttle:30,1')->name('partner.register');

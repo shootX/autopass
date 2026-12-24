@@ -111,3 +111,16 @@ it('leaves no invite behind when the mail cannot be sent', function () {
     $this->actingAs($admin)->post('/dashboard/corporate/invites', ['email' => 'x@fleet.ge'])->assertSessionHasErrors('email');
     expect(CorporateInvite::count())->toBe(0);
 });
+
+it('serves the panel files under /partner/assets, since autopass.ge sends only /partner to Laravel', function () {
+    $css = $this->get('/partner/assets/css/umami-admin.css')->assertOk();
+    expect($css->headers->get('Content-Type'))->toContain('text/css');
+    expect($this->get('/partner/assets/brand/logo.svg')->assertOk()->headers->get('Content-Type'))->toContain('image/svg+xml');
+
+    foreach (['index.php', '../.env', 'css/../../.env', 'brand/../index.php', 'storage/x.png', 'css/missing.css', 'build'] as $bad) {
+        $this->get('/partner/assets/'.$bad)->assertNotFound();
+    }
+
+    $this->get('/partner/login')->assertOk()->assertSee('/partner/assets/css/umami-admin.css')->assertSee('/partner/assets/brand/logo.svg')
+        ->assertDontSee('href="/css/', false);
+});
