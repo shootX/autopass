@@ -613,3 +613,7 @@ voucher-checker: `temp_code` მხოლოდ სტრინგია, რი
 ## 2026-12-24 — Company panel styles on autopass.ge (owner)
 - [x] The invite link opened on autopass.ge showed the registration page without styles and with broken logos: the server sends only `/partner` to Laravel, `/css`, `/brand`, `/build` go to the site. The panel now loads its files from `/partner/assets/...` (Laravel route, whitelisted folders of `public/`), so no Caddy change is needed for the panel.
 - Tests: `CorporateEmailInviteTest`.
+
+## 2026-12-24 — All e-mails in the invite brand (owner)
+- [x] Every mail (e-mail code, API key code, temporary password, corporate invite, admin "forgot password") now extends `mail.layout`: invite's navy/mint frame, embedded `logo-email.png`, navy hero, deep-navy footer. The forgot-password link used Laravel's default look; it is now `PasswordResetMail` (sent from `User::sendPasswordResetNotification`).
+- Tests: `BrandedMailsTest`.
