@@ -5,15 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>autopass</title>
-    <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="{{ \App\Support\PanelAsset::url('brand/favicon.svg') }}" type="image/svg+xml">
     <meta name="theme-color" content="#0B2545">
     <script src="https://code.jquery.com/jquery-3.7.1.js" integrity="sha256-eKhayi8LEQwp4NKxN+CfCh+3qOVUtJn3QNZ0TciWLP4=" crossorigin="anonymous"></script>
-    <link href="/css/styles.css" rel="stylesheet" />
+    <link href="{{ \App\Support\PanelAsset::url('css/styles.css') }}" rel="stylesheet" />
     <script src="https://use.fontawesome.com/releases/v6.3.0/js/all.js" crossorigin="anonymous"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/jquery-confirm/3.3.4/jquery-confirm.min.css" integrity="sha512-0V10q+b1Iumz67sVDL8LPFZEEavo6H/nBSyghr7mm9JEQkOAm91HNoZQRvQdjennBb/oEuW+8oZHVpIKq+d25g==" crossorigin="anonymous" referrerpolicy="no-referrer" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-confirm/3.3.4/jquery-confirm.min.js" integrity="sha512-zP5W8791v1A6FToy+viyoyUUyjCzx+4K8XZCKzW28AnCoepPNIXecxh9mvGuy3Rt78OzEsU+VCvcObwAMvBAww==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" />
-    <link href="/css/umami-admin.css" rel="stylesheet" />
+    <link href="{{ \App\Support\PanelAsset::url('css/umami-admin.css') }}" rel="stylesheet" />
 </head>
 <body class="sb-nav-fixed">
 @include('admin.layout.header')
@@ -22,7 +22,7 @@
         <nav class="sb-sidenav accordion" id="sidenavAccordion">
             <div class="umami-side-brand">
                 <a href="{{ route('partner.home') }}">
-                    <img src="/brand/logo-white.svg" alt="autopass" style="height:30px;width:auto">
+                    <img src="{{ \App\Support\PanelAsset::url('brand/logo-white.svg') }}" alt="autopass" style="height:30px;width:auto">
                 </a>
             </div>
             <div class="sb-sidenav-menu">
@@ -83,7 +83,7 @@
     window.I18N = @json(__('admin'));
 </script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
-<script src="/js/scripts.js"></script>
+<script src="{{ \App\Support\PanelAsset::url('js/scripts.js') }}"></script>
 <script>
     $.ajaxSetup({
         headers: {
