@@ -5,7 +5,7 @@
 <div class="umami-login ap-brand" style="width:min(720px,100%);">
     <div class="umami-login-card">
         <div class="umami-login-head">
-            <img src="/brand/logo-horizontal.svg" alt="autopass" style="height:32px;width:auto">
+            <img src="/brand/logo.svg" alt="autopass" style="height:32px;width:auto">
             <div>
                 <div class="umami-login-title">{{ __('admin.corporate_register_title') }}</div>
                 <div class="umami-login-sub">{{ __('admin.corporate_register_sub') }}</div>

@@ -1,29 +1,28 @@
-{{-- Autopass brand palette (docs/DESIGN.md: forest / lime) for the invite pages a company sees first. --}}
+{{-- Autopass brand as on autopass.ge and the app (navy / mint, lending/styles.css) for the invite pages a company sees first. --}}
 <style>
-    body.umami-auth:has(.ap-brand) { background: #F7F9F4; }
+    body.umami-auth:has(.ap-brand) { background: #F1F4F7; }
     .ap-brand {
-        --primary: #14482F;
-        --primary-hover: #2D7F50;
-        --text-primary: #0E1712;
-        --text-muted: #5E6A62;
-        --border-default: #DCE1DB;
-        --border-muted: #EDF0EC;
+        --primary: #133A6B;
+        --primary-hover: #0B2545;
+        --text-primary: #0B1626;
+        --text-muted: #45505F;
+        --border-default: #D3DBE4;
+        --border-muted: #E6EBF0;
         --surface-base: #FFFFFF;
-        --sage: #DCEFD0;
-        color: #0E1712;
+        --sage: #DCEBE4;
+        color: #0B1626;
     }
-    .ap-brand .umami-login-card { border-color: #DCE1DB; border-top: 4px solid #B5DD3A; box-shadow: 0 12px 32px rgba(20, 72, 47, .08); }
-    .ap-brand .umami-login-title { color: #14482F; }
-    .ap-brand label { color: #0E1712; font-weight: 500; }
-    .ap-brand small { color: #5E6A62; }
-    .ap-brand .text-danger { color: #D64541 !important; }
-    .ap-brand .form-control::placeholder { color: #A2ABA4; }
-    .ap-brand .form-control:disabled { background: #EEF6E8; color: #14482F; border-color: #DCEFD0; }
+    .ap-brand .umami-login-card { border-color: #E6EBF0; border-top: 4px solid #9CCBB8; border-radius: 28px; padding: 32px; box-shadow: 0 12px 32px rgba(11, 37, 69, .08); }
+    .ap-brand .umami-login-title { color: #133A6B; }
+    .ap-brand label { color: #0B1626; font-weight: 500; }
+    .ap-brand small { color: #45505F; }
+    .ap-brand .form-control::placeholder { color: #9AA6B4; }
+    .ap-brand .form-control:disabled { background: #DCEBE4; color: #133A6B; border-color: #DCEBE4; }
     body.umami-auth .ap-brand .btn-primary,
-    body.umami-auth .ap-brand .btn-primary:focus { background: #B5DD3A; border-color: #B5DD3A; color: #14482F; font-weight: 700; }
+    body.umami-auth .ap-brand .btn-primary:focus { min-height: 52px; border-radius: 999px; background: #133A6B; border-color: #133A6B; color: #FFFFFF; font-weight: 700; }
     body.umami-auth .ap-brand .btn-primary:hover,
-    body.umami-auth .ap-brand .btn-primary:active { background: #8DB523; border-color: #8DB523; color: #0E1712; }
-    body.umami-auth .ap-brand .btn-outline-primary { color: #14482F; border-color: #14482F; }
-    body.umami-auth .ap-brand .btn-outline-primary:hover { background: #14482F; border-color: #14482F; color: #FFFFFF; }
-    .ap-brand .alert-danger { background: #FBECEB; border-color: #F3C9C7; color: #9E2F2C; }
+    body.umami-auth .ap-brand .btn-primary:active { background: #0B2545; border-color: #0B2545; }
+    body.umami-auth .ap-brand .btn-outline-primary { min-height: 52px; border-radius: 999px; color: #133A6B; border-color: #133A6B; font-weight: 700; }
+    body.umami-auth .ap-brand .btn-outline-primary:hover { background: #133A6B; color: #FFFFFF; }
+    .ap-brand .alert-danger { background: #FBECE9; border-color: #F3D2CB; color: #8A2A1B; }
 </style>
