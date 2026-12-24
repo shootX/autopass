@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Jobs\SendPush;
+use App\Mail\PasswordResetMail;
 use App\Support\Phone;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Mail;
 use Throwable;
 use Tymon\JWTAuth\Contracts\JWTSubject;
 
@@ -84,6 +86,15 @@ class User extends Authenticatable implements JWTSubject
             'date_of_birth' => 'date',
             'referrals_count' => 'integer',
         ];
+    }
+
+    /** Forgot-password link, sent in the Autopass brand frame instead of Laravel's default mail. */
+    public function sendPasswordResetNotification($token): void
+    {
+        $url = route('password.reset', ['token' => $token, 'email' => $this->getEmailForPasswordReset()]);
+        $minutes = (int) config('auth.passwords.'.config('auth.defaults.passwords').'.expire', 60);
+
+        Mail::to($this->getEmailForPasswordReset())->send(new PasswordResetMail($url, $minutes));
     }
 
     public function getJWTIdentifier()
