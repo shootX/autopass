@@ -45,6 +45,9 @@ return [
     'review_phone' => env('SECURITY_REVIEW_PHONE'),
     'review_code' => env('SECURITY_REVIEW_CODE'),
 
+    // Days a company e-mail invitation (admin > corporate clients > invite) stays valid.
+    'corporate_invite_days' => (int) env('SECURITY_CORPORATE_INVITE_DAYS', 7),
+
     // The one-time sign-in link in a company's invite SMS (autopass.ge/i/...).
     'invite_link_ttl_hours' => (int) env('SECURITY_INVITE_LINK_TTL_HOURS', 72),
 

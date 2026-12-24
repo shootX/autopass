@@ -602,3 +602,10 @@ voucher-checker: `temp_code` მხოლოდ სტრინგია, რი
 - [ ] Server (owner): outgoing mail must work (`MAIL_*`), or no code arrives and no key can be seen.
 - [ ] Companies with an old key: it works, but can be shown only after they create a new one.
 - Tests: `CorporateVehicleDetailsTest`, `CorporateApiKeysTest`, `CorporateMcpTest`.
+
+## 2026-12-24 — Corporate client invited by e-mail (owner)
+- [x] Admin > Corporate clients > "მოწვევა მეილით": e-mail (+ optional company name) gets a branded invitation (logo embedded in the mail, Georgian, button + plain link). List of invites with status, send again (new link), cancel.
+- [x] `/partner/register/{token}` on APP_URL: the company fills in its requisites and password; the account is active at once and the company is signed in. Login = identification code. The e-mail is the invited one and cannot be changed. One use, 7 days (`SECURITY_CORPORATE_INVITE_DAYS`), a new invite to the same address kills the old link. Only the token hash is stored.
+- [x] Only corporate clients; the manual "add" flow (temporary password) stays.
+- [ ] Server (owner): migrate; outgoing mail (`MAIL_*`) must work; APP_URL must be https://autopass.ge and Caddy must send `/partner` and `/build`, `/css`, `/brand` there to Laravel.
+- Tests: `CorporateEmailInviteTest`.

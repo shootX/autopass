@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\ClientProfileController;
 use App\Http\Controllers\Admin\ClientsController;
 use App\Http\Controllers\Admin\CorporateCarsController;
 use App\Http\Controllers\Admin\CorporateController;
+use App\Http\Controllers\Admin\CorporateInvitesController;
 use App\Http\Controllers\Admin\CorporateInvoicesController;
 use App\Http\Controllers\Admin\CorporatePackagesController;
 use App\Http\Controllers\Admin\CorporateWashesController;
@@ -214,6 +215,10 @@ Route::prefix('dashboard')
             Route::get('/add', [CorporateController::class, 'addPage'])->name('admin.corporate.add');
             Route::post('/store', [CorporateController::class, 'store'])->name('admin.corporate.store');
             Route::get('/template', [CorporateController::class, 'template'])->name('admin.corporate.template');
+            Route::get('/invites', [CorporateInvitesController::class, 'index'])->name('admin.corporate.invites');
+            Route::post('/invites', [CorporateInvitesController::class, 'store'])->middleware('throttle:20,1')->name('admin.corporate.invites.store');
+            Route::post('/invites/{invite}/resend', [CorporateInvitesController::class, 'resend'])->middleware('throttle:20,1')->name('admin.corporate.invites.resend');
+            Route::post('/invites/{invite}/cancel', [CorporateInvitesController::class, 'cancel'])->name('admin.corporate.invites.cancel');
             Route::get('/catalog/brands/{brand}/models', [FleetCatalogController::class, 'models'])->whereNumber('brand');
             Route::get('/catalog/years', [FleetCatalogController::class, 'years']);
             Route::get('/catalog/body-types', [FleetCatalogController::class, 'bodyTypes']);
