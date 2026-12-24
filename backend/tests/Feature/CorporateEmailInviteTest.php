@@ -79,8 +79,10 @@ it('refuses wrong, expired, cancelled and replaced links and validates the form'
     $this->get("/partner/register/{$first}")->assertStatus(410);
     $this->get("/partner/register/{$second}")->assertOk();
 
-    $this->post("/partner/register/{$second}", ciCompany(['password_confirmation' => 'other', 'identification_code' => '12']))
-        ->assertSessionHasErrors(['password', 'identification_code']);
+    $this->post("/partner/register/{$second}", ciCompany(['password_confirmation' => 'other', 'identification_code' => '12', 'legal_form' => 'Ltd']))
+        ->assertSessionHasErrors(['password', 'identification_code', 'legal_form']);
+    // The legal form is picked from a list.
+    $this->get("/partner/register/{$second}")->assertSee('<select required name="legal_form"', false)->assertSee('შეზღუდული პასუხისმგებლობის საზოგადოება');
 
     $invite = CorporateInvite::query()->latest('id')->first();
     $this->actingAs($admin)->post("/dashboard/corporate/invites/{$invite->id}/cancel");
@@ -123,4 +125,17 @@ it('serves the panel files under /partner/assets, since autopass.ge sends only /
 
     $this->get('/partner/login')->assertOk()->assertSee('/partner/assets/css/umami-admin.css')->assertSee('/partner/assets/brand/logo.svg')
         ->assertDontSee('href="/css/', false);
+});
+
+it('keeps an older free-text legal form when the admin edits the company', function () {
+    $admin = makeUser('555960005', User::ROLE_ADMIN);
+    $corp = CorporateClient::forceCreate(['name' => 'Old Co', 'legal_form' => 'LLC', 'identification_code' => '405000111',
+        'email' => 'oldco@fleet.ge', 'username' => '405000111', 'session_version' => 1]);
+    $this->actingAs($admin)->get("/dashboard/corporate/{$corp->id}/edit")->assertOk()->assertSee('<option value="LLC" selected', false);
+
+    $form = ciCompany(['identification_code' => '405000111', 'email' => 'oldco@fleet.ge', 'legal_form' => 'LLC']);
+    $this->actingAs($admin)->post("/dashboard/corporate/{$corp->id}/save", $form)->assertSessionHasNoErrors();
+    $this->actingAs($admin)->post("/dashboard/corporate/{$corp->id}/save", ['legal_form' => 'Corp'] + $form)->assertSessionHasErrors('legal_form');
+    $this->actingAs($admin)->post('/dashboard/corporate/store', ['legal_form' => 'LLC', 'identification_code' => '405000222', 'email' => 'n@fleet.ge'] + $form)
+        ->assertSessionHasErrors('legal_form');
 });
