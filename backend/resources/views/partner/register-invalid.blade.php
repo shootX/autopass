@@ -1,10 +1,11 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="umami-login">
+@include('partner.register-brand')
+<div class="umami-login ap-brand">
     <div class="umami-login-card">
         <div class="umami-login-head">
-            <img src="/brand/logo.svg" alt="autopass" style="height:32px;width:auto">
+            <img src="/brand/logo-horizontal.svg" alt="autopass" style="height:32px;width:auto">
             <div class="umami-login-title">{{ __('admin.corporate_register_invalid_title') }}</div>
         </div>
         <p>{{ __('admin.corporate_register_invalid') }}</p>
