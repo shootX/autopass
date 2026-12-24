@@ -14,6 +14,7 @@
                 <div>{{ __('admin.corporate_clients') }}</div>
                 <div class="d-flex gap-2">
                     <a href="{{ route('admin.corporate.invoices') }}" class="btn btn-outline-primary"><i class="fas fa-file-invoice"></i> {{ __('admin.inv_title') }}@if($openInvoices) <span class="badge bg-warning text-dark ms-1">{{ $openInvoices }}</span>@endif</a>
+                    <a href="{{ route('admin.corporate.invites') }}" class="btn btn-outline-primary"><i class="fas fa-envelope"></i> {{ __('admin.corporate_invite_button') }}</a>
                     <a href="{{ route('admin.corporate.add') }}" class="btn btn-primary"><i class="fa fa-plus"></i> {{ __('admin.add') }}</a>
                 </div>
             </div>

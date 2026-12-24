@@ -12,6 +12,7 @@ use App\Services\CorporateWashes;
 use App\Services\FleetCars;
 use App\Services\Security\TemporaryPassword;
 use App\Support\AdminAudit;
+use App\Support\CorporateClientRules;
 use App\Support\CorporateWashPanel;
 use App\Support\SessionRevoker;
 use Illuminate\Http\RedirectResponse;
@@ -19,7 +20,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Validation\Rule;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use Throwable;
 
@@ -271,25 +271,6 @@ class CorporateController extends Controller
 
     private function validateClient(Request $request, ?CorporateClient $current = null): array
     {
-        $request->merge([
-            'identification_code' => preg_replace('/\D/', '', (string) $request->input('identification_code')),
-        ]);
-
-        return $request->validate([
-            'name' => ['required', 'string', 'min:2', 'max:200'],
-            'legal_form' => ['required', 'string', 'max:40'],
-            'identification_code' => ['required', 'regex:/^\d{9,11}$/', Rule::unique('corporate_clients', 'identification_code')->ignore($current?->id)],
-            'legal_address' => ['required', 'string', 'max:255'],
-            'actual_address' => ['required', 'string', 'max:255'],
-            'bank_name' => ['required', 'string', 'max:120'],
-            'bank_code' => ['required', 'string', 'max:20'],
-            'bank_account' => ['required', 'string', 'max:40'],
-            'contact' => ['required', 'string', 'max:160'],
-            'phone' => ['required', 'string', 'max:32'],
-            'email' => ['required', 'email', 'max:160', Rule::unique('corporate_clients', 'email')->ignore($current?->id)],
-            'website' => ['nullable', 'url', 'max:200'],
-            'vat_payer' => ['required', 'boolean'],
-            'note' => ['nullable', 'string', 'max:2000'],
-        ]);
+        return CorporateClientRules::validate($request, $current?->id);
     }
 }

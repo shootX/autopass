@@ -6,6 +6,7 @@ use App\Http\Controllers\PartnerApiKeysController;
 use App\Http\Controllers\PartnerFleetController;
 use App\Http\Controllers\PartnerInvoicesController;
 use App\Http\Controllers\PartnerPanelController;
+use App\Http\Controllers\PartnerRegisterController;
 use App\Http\Controllers\PartnerWashesController;
 use App\Http\Controllers\WebHook\FlittWebHookController;
 use App\Http\Controllers\WebHook\TbcCheckoutController;
@@ -21,6 +22,8 @@ Route::get('/', function () {
 Route::prefix('partner')->group(function () {
     Route::get('/login', [PartnerPanelController::class, 'loginPage'])->name('partner.login');
     Route::post('/login', [PartnerPanelController::class, 'login'])->middleware('throttle:10,1')->name('partner.login.submit');
+    Route::get('/register/{token}', [PartnerRegisterController::class, 'show'])->middleware('throttle:30,1')->name('partner.register');
+    Route::post('/register/{token}', [PartnerRegisterController::class, 'store'])->middleware('throttle:10,1')->name('partner.register.submit');
 
     Route::middleware(CorporatePanel::class)->group(function () {
         Route::get('/password', [PartnerPanelController::class, 'password'])->name('partner.password');
