@@ -25,7 +25,9 @@ function plCorp(bool $ban = false): CorporateClient
 
 function plCar(CorporateClient $corp, ?string $phone, string $status = FleetCar::STATUS_INVITED): FleetCar
 {
-    $car = new FleetCar(['corporate_client_id' => $corp->id, 'plate' => 'AB'.random_int(100, 999).'CD', 'brand' => 'Toyota', 'model' => 'Camry']);
+    // A counter, not random_int: two random plates in one test sometimes matched and broke the unique plate index.
+    static $plate = 100;
+    $car = new FleetCar(['corporate_client_id' => $corp->id, 'plate' => 'AB'.($plate++).'CD', 'brand' => 'Toyota', 'model' => 'Camry']);
     $car->forceFill(['driver_phone' => $phone, 'status' => $status])->save();
 
     return $car;
