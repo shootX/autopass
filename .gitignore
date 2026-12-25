@@ -67,3 +67,14 @@ Thumbs.db
 
 # ---- Android app for direct download, copied to the server by hand (lending/build.sh) ----
 lending/autopass.apk
+
+# ---- iOS app (ios/) ----
+.DS_Store
+ios/**/xcuserdata/
+ios/DerivedData/
+ios/build/
+*.xcuserstate
+*.moved-aside
+*.hmap
+# Local secrets: keep them out of ios/Autopass/, which Xcode copies whole into the app
+GeoAPISecret.plist

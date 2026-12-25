@@ -4,7 +4,7 @@
 
 ```
 კლიენტი / მენეჯერი
-  → მხოლოდ iOS აპი (GeocarAPP); ვებ-პანელი 2026-11-01-ს წაიშალა
+  → მხოლოდ iOS (`ios/`) და Android (`android/`) აპები, 2026-12-25-დან ამავე რეპოზიტორიაში; ვებ-პანელი 2026-11-01-ს წაიშალა
   → /api
   → Laravel (JWT guard api)
   → PostgreSQL (DB_CONNECTION=pgsql)

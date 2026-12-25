@@ -44,6 +44,30 @@ jobs:
             echo "No successful push checks for main at $current. Deployment refused."
             exit 1
           fi
+          # The iOS and Android apps live in ios/ and android/; they never run on the server. When every file
+          # changed since the last real deploy is app-only, the server has nothing new and is left alone.
+          # Anything unclear (manual run, no earlier deploy found, a large or odd diff) deploys as before.
+          if [ "$GITHUB_EVENT_NAME" = "workflow_run" ]; then
+            last=""
+            for run in $(gh api --method GET "repos/$REPO/actions/workflows/deploy-contabo.yml/runs" \
+              -f branch=main -f status=success -f per_page=30 --jq '.workflow_runs[] | "\(.id):\(.head_sha)"' || true); do
+              ran=$(gh api "repos/$REPO/actions/runs/${run%%:*}/jobs" \
+                --jq '[.jobs[].steps[]? | select(.name == "Deploy over SSH" and .conclusion == "success")] | length' || echo 0)
+              if [ "$ran" -gt 0 ]; then last=${run#*:}; break; fi
+            done
+            if [ -n "$last" ]; then
+              compare=$(gh api "repos/$REPO/compare/$last...$current" || echo '{}')
+              status=$(printf '%s' "$compare" | jq -r .status)
+              count=$(printf '%s' "$compare" | jq '.files // [] | length')
+              server=$(printf '%s' "$compare" | jq -r '.files // [] | .[].filename' \
+                | grep -Ev '^(ios/|android/|\.github/workflows/(ios|android)\.yml$)' || true)
+              if [ "$status" = "ahead" ] && [ "$count" -gt 0 ] && [ "$count" -lt 300 ] && [ -z "$server" ]; then
+                echo "Only app files changed since the last deploy ($last). The server is left as it is."
+                echo "deploy=false" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+            fi
+          fi
           echo "deploy=true" >> "$GITHUB_OUTPUT"
 
       # Plain ssh, so the server's key is checked against AUTOPASS_SSH_KNOWN_HOSTS: appleboy/ssh-action has no
