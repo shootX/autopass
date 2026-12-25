@@ -613,3 +613,7 @@ voucher-checker: `temp_code` მხოლოდ სტრინგია, რი
 ## 2026-12-24 — Company panel styles on autopass.ge (owner)
 - [x] The invite link opened on autopass.ge showed the registration page without styles and with broken logos: the server sends only `/partner` to Laravel, `/css`, `/brand`, `/build` go to the site. The panel now loads its files from `/partner/assets/...` (Laravel route, whitelisted folders of `public/`), so no Caddy change is needed for the panel.
 - Tests: `CorporateEmailInviteTest`.
+
+## 2026-12-25 — Unused files removed (owner)
+- [x] 64 files nothing referenced: gewash/public panel leftovers, voucher-checker Vite template assets, giveaway ticket images, admin demo scripts, unused brand SVGs, old ACME token, stock Laravel README, `car_brands_models.xlsx`, laravel/ui register/verify/home screens (routes off), welcome view, iOS `CarTemplate` image.
+- [x] Old docs: root `fix.md` and `memory.md` (GeWash era), `docs/STAGE3_QA.md`, `docs/TEST_LAUNCH_READINESS.md`, `docs/gewash-frontend-*.md`, `deploy/nginx` example (the server runs Caddy), `ios/docs/design/screens` + `boards` mockups. Links in ARCHITECTURE, PRD, RULES and ios DESIGN updated; older entries above keep their names as history.

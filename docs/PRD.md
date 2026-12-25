@@ -1,6 +1,6 @@
 # PRD — autopass
 
-წყარო: რეპოს კოდი, `memory.md`, `fix.md`, `lending/README.md`, `gewash/index.html` და git ისტორია (`d14001c` … `dfe84dc`). ცალკე დამტკიცებული metrics ან roadmap რეპოში არ არის.
+წყარო: რეპოს კოდი, `lending/README.md`, `gewash/index.html` და git ისტორია (`d14001c` … `dfe84dc`). ცალკე დამტკიცებული metrics ან roadmap რეპოში არ არის.
 
 ## პროდუქტი
 
@@ -72,4 +72,4 @@ autopass არის მანქანის რეცხვის სერ�
 - `gewash/voucher-checker` — პარტნიორის მინი-აპი. `POST` check აბრუნებს `temp_code`-ს, `POST` use იღებს SMS კოდს.
 - `lending/` — სტატიკური გვერდი, კომპილაციის გარეშე. დესკტოპი `760px`-ზე ზემოთ, მობილური `760px`-ზე და ქვემოთ.
 
-ღია ხარვეზები (ფული, ანგარიში, ბიზნეს ლოგიკა, `tsc -b`, landing-ის `#` ბმულები) ჩამოწერილია `docs/TASKS.md`-ში და `fix.md`-ში.
+ღია ხარვეზები (ფული, ანგარიში, ბიზნეს ლოგიკა, `tsc -b`, landing-ის `#` ბმულები) ჩამოწერილია `docs/TASKS.md`-ში.
