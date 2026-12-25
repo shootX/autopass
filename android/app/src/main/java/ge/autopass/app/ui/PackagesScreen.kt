@@ -146,7 +146,7 @@ fun PackagesScreen(app: AppModel) {
         if (app.cars.isEmpty()) {
             Box(Modifier.padding(top = Space.s16)) { EmptyState(Icons.Outlined.DirectionsCar, app.text(CopyKey.noCars)) }
         } else if (buyableCars.isEmpty()) {
-            Note(w.companyOnlyCars)
+            Note(w.companyOnlyCars, tone = NoteTone.Info)
         } else {
             SectionHeader(app.text(CopyKey.car), Modifier.padding(top = Space.s16))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s8), verticalArrangement = Arrangement.spacedBy(Space.s8)) {

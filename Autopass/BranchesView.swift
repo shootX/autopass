@@ -198,7 +198,8 @@ struct BranchesView: View {
                     .padding(.top, Theme.Space.s16)
                 GhostButton(title: w.clearAll, action: clear)
             } else {
-                Note(text: app.text(.empty))
+                EmptyState(icon: "mappin.and.ellipse", title: app.text(.empty))
+                    .padding(.top, Theme.Space.s16)
             }
         }
     }
@@ -573,10 +574,6 @@ struct BranchDetail: View {
                     .foregroundStyle(Theme.ink)
                     .textSelection(.enabled)
             }
-            if !reviewNotice.isEmpty {
-                Note(text: reviewNotice)
-                    .padding(.top, Theme.Space.s8)
-            }
             if canReview, app.user?.isManager != true {
                 GhostButton(title: w.rateBranch) { reviewing = true }
                     .padding(.top, Theme.Space.s16)
@@ -585,6 +582,7 @@ struct BranchDetail: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .task { canReview = !(await app.reviewedBranches()).contains(branch.id) }
+        .toast($reviewNotice)
         .sheet(isPresented: $reviewing) {
             ReviewSheet(branch: branch) {
                 canReview = false

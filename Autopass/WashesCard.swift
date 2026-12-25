@@ -269,26 +269,7 @@ struct PlanNotice: View {
     let message: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.s6) {
-            Text(title)
-                .textBodyStrong()
-                .foregroundStyle(foreground)
-            Text(message)
-                .appFont(.callout)
-                .foregroundStyle(foreground)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(Theme.Space.s16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(background, in: RoundedRectangle(cornerRadius: Theme.Radius.list))
-    }
-
-    private var foreground: Color {
-        tone == .danger ? Theme.danger : Theme.warning
-    }
-
-    private var background: Color {
-        tone == .danger ? Theme.dangerTint : Theme.warningTint
+        Note(text: message, tone: tone == .danger ? .danger : .warning, title: title)
     }
 }
 

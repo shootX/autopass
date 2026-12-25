@@ -260,7 +260,9 @@ struct Words {
     var noPackage: String { pick("აქტიური პაკეტი არ გაქვთ", "No active package", "Нет активного пакета") }
     var personalData: String { pick("სახელი, გვარი, სქესი", "Name, surname, sex", "Имя, фамилия, пол") }
     var numberReleased: String { pick("90 დღე შეგიძლია აღადგინო", "You can restore it for 90 days", "Можно восстановить 90 дней") }
-    var accountRestored: String { pick("ანგარიში აღდგა. ქულები, პაკეტები და ვაუჩერები ადგილზეა.", "Your account is restored, with its points, packages and vouchers.", "Аккаунт восстановлен вместе с баллами, пакетами и ваучерами.") }
+    var accountRestoredTitle: String { pick("ანგარიში აღდგა", "Account restored", "Аккаунт восстановлен") }
+    var accountRestoredBody: String { pick("ქულები, პაკეტები და ვაუჩერები ადგილზეა.", "Your points, packages and vouchers are all here.", "Баллы, пакеты и ваучеры на месте.") }
+    var gotIt: String { pick("კარგი", "OK", "Хорошо") }
     var repeatPassword: String { pick("გაიმეორე პაროლი", "Repeat password", "Повторите пароль") }
     var passwordsDiffer: String { pick("პაროლები არ ემთხვევა", "Passwords don't match", "Пароли не совпадают") }
     var resend: String { pick("კოდის ხელახლა გაგზავნა", "Send the code again", "Отправить код снова") }

@@ -50,10 +50,7 @@ struct QRScreen<Code: View>: View {
                         .frame(width: 240, height: 240)
                         .frame(maxWidth: .infinity)
                     if !message.isEmpty {
-                        Note(text: message, bad: true)
-                        if let onRetry {
-                            TextButton(title: w.retry, action: onRetry)
-                        }
+                        Note(text: message, bad: true, actionTitle: onRetry == nil ? nil : w.retry, action: onRetry)
                     }
                     // A company car's reason is on its card below.
                     if company == nil, let plan, plan.blocksQR {

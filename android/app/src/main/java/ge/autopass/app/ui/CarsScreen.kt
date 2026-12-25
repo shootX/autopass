@@ -26,6 +26,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.DirectionsCar
@@ -373,7 +374,7 @@ fun CarAddScreen(app: AppModel) {
             return@PushedScreen
         }
         if (matching) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = AppColors.Navy) }
-        if (scanNote.isNotEmpty()) Note(scanNote)
+        if (scanNote.isNotEmpty()) Note(scanNote, tone = NoteTone.Info)
         LinkButton(if (mode == AddMode.Scan) w.scanAgain else w.scanPassport, enabled = !matching) { camera = true }
         Box(Modifier.padding(vertical = Space.s8)) { PlateField(plate, { plate = it }, app.text(CopyKey.plate)) }
         PickField(title(PickStep.Brand), brand?.name, canOpen(PickStep.Brand), app) { open(PickStep.Brand) }
@@ -548,7 +549,7 @@ fun CatalogSheet(
             AppField(query, { query = it }, placeholder = search, keyboard = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search))
             if (loading) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = AppColors.Navy) }
             if (error.isNotEmpty()) Note(error, bad = true)
-            if (!loading && error.isEmpty() && filtered.isEmpty()) Note(empty)
+            if (!loading && error.isEmpty() && filtered.isEmpty()) Box(Modifier.padding(top = Space.s16)) { EmptyState(Icons.Outlined.Search, empty) }
             LazyColumn(Modifier.fillMaxWidth().heightIn(max = 520.dp).navigationBarsPadding()) {
                 items(filtered, key = { "${it.source}-${it.id}" }) { row ->
                     Row(

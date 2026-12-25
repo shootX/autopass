@@ -55,7 +55,9 @@ class Words(val lang: String) {
     val noPackage: String get() = run { pick("აქტიური პაკეტი არ გაქვთ", "No active package", "Нет активного пакета") }
     val personalData: String get() = run { pick("სახელი, გვარი, სქესი", "Name, surname, sex", "Имя, фамилия, пол") }
     val numberReleased: String get() = run { pick("90 დღე შეგიძლია აღადგინო", "You can restore it for 90 days", "Можно восстановить 90 дней") }
-    val accountRestored: String get() = run { pick("ანგარიში აღდგა. ქულები, პაკეტები და ვაუჩერები ადგილზეა.", "Your account is restored, with its points, packages and vouchers.", "Аккаунт восстановлен вместе с баллами, пакетами и ваучерами.") }
+    val accountRestoredTitle: String get() = run { pick("ანგარიში აღდგა", "Account restored", "Аккаунт восстановлен") }
+    val accountRestoredBody: String get() = run { pick("ქულები, პაკეტები და ვაუჩერები ადგილზეა.", "Your points, packages and vouchers are all here.", "Баллы, пакеты и ваучеры на месте.") }
+    val gotIt: String get() = run { pick("კარგი", "OK", "Хорошо") }
     val repeatPassword: String get() = run { pick("გაიმეორე პაროლი", "Repeat password", "Повторите пароль") }
     val passwordsDiffer: String get() = run { pick("პაროლები არ ემთხვევა", "Passwords don't match", "Пароли не совпадают") }
     val resend: String get() = run { pick("კოდის ხელახლა გაგზავნა", "Send the code again", "Отправить код снова") }

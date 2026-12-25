@@ -30,9 +30,15 @@ import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.QrCode
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.ShoppingBag
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import ge.autopass.app.ui.theme.Type
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateListOf
@@ -159,14 +165,7 @@ fun MainScreen(app: AppModel) {
 
     invite?.let { item -> key(item.id) { FleetInviteSheet(app, item) { postponed = postponed + item.id } } }
 
-    if (app.accountRestored) {
-        AlertDialog(
-            onDismissRequest = { app.accountRestored = false },
-            confirmButton = { TextButton(onClick = { app.accountRestored = false }) { Text("OK", color = AppColors.Navy) } },
-            text = { Text(app.words.accountRestored, style = appFont(TextRole.Body), color = AppColors.Ink) },
-            containerColor = AppColors.Surface,
-        )
-    }
+    if (app.accountRestored) RestoredSheet(app) { app.accountRestored = false }
 }
 
 /** A screen pushed on a tab's stack. */
@@ -191,5 +190,31 @@ private fun RouteScreen(app: AppModel, route: Route) {
         Route.ShopCatalog -> ShopCatalogScreen(app)
         is Route.BranchDetail -> app.branches.firstOrNull { it.id == route.id }?.let { BranchDetailScreen(app, it) } ?: run { nav.pop() }
         Route.ManagerStats -> ManagerStatsScreen(app)
+    }
+}
+
+/** Replaces the system dialog after a deleted account comes back: the app's own sheet with a success mark. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RestoredSheet(app: AppModel, onClose: () -> Unit) {
+    val w = app.words
+    ModalBottomSheet(
+        onDismissRequest = onClose,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = AppColors.Surface,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(start = Space.screen, end = Space.screen, top = Space.s12, bottom = Space.s28),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Space.s12),
+        ) {
+            Box(Modifier.size(64.dp).background(AppColors.SuccessTint, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.Check, contentDescription = null, tint = AppColors.Success, modifier = Modifier.size(32.dp))
+            }
+            AppText(w.accountRestoredTitle, Type.hero(), align = TextAlign.Center)
+            AppText(w.accountRestoredBody, appFont(TextRole.Callout), color = AppColors.Muted, align = TextAlign.Center)
+            PrimaryButton(w.gotIt, Modifier.padding(top = Space.s12), onClick = onClose)
+        }
     }
 }

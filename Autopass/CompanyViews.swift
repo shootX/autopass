@@ -51,7 +51,7 @@ struct CompanyPackageView: View {
     var body: some View {
         Screen {
             CompanyCard(company: company)
-            Note(text: w.companyAssignsPackage)
+            Note(text: w.companyAssignsPackage, tone: .info)
         }
         .navigationTitle(w.pick("პაკეტები", "Packages", "Пакеты"))
         .navigationBarTitleDisplayMode(.inline)

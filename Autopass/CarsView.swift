@@ -207,7 +207,7 @@ struct CarAddView: View {
 
     @ViewBuilder private var form: some View {
             if matching { ProgressView().frame(maxWidth: .infinity) }
-            if !scanNote.isEmpty { Note(text: scanNote) }
+            if !scanNote.isEmpty { Note(text: scanNote, tone: .info) }
             TextButton(title: mode == .scan ? Words(lang: app.lang).scanAgain : Words(lang: app.lang).scanPassport) { openCamera() }
                 .disabled(matching)
             PlateField(text: $plate, label: app.text(.plate))
@@ -660,7 +660,10 @@ struct CatalogSheet: View {
                     .fieldStyle()
                 if loading { ProgressView().frame(maxWidth: .infinity) }
                 if !error.isEmpty { Note(text: error, bad: true) }
-                if !loading && error.isEmpty && filtered.isEmpty { Note(text: empty) }
+                if !loading && error.isEmpty && filtered.isEmpty {
+                    EmptyState(icon: "magnifyingglass", title: empty)
+                        .padding(.top, Theme.Space.s16)
+                }
                 ForEach(filtered) { row in
                     Button {
                         pick(row)

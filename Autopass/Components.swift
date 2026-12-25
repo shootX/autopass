@@ -697,15 +697,197 @@ final class LatinTextField: UITextField {
     }
 }
 
+enum NoteTone {
+    case danger, warning, success, info
+
+    fileprivate var icon: String {
+        switch self {
+        case .danger: "exclamationmark"
+        case .warning: "clock"
+        case .success: "checkmark"
+        case .info: "info"
+        }
+    }
+
+    fileprivate var accent: Color {
+        switch self {
+        case .danger: Theme.danger
+        case .warning: Theme.warning
+        case .success: Theme.success
+        case .info: Theme.navy
+        }
+    }
+
+    fileprivate var fill: Color {
+        switch self {
+        case .danger: Theme.dangerTint
+        case .warning: Theme.warningTint
+        case .success: Theme.successTint
+        case .info: Theme.sageTint
+        }
+    }
+
+    fileprivate var stroke: Color {
+        switch self {
+        case .danger: Color(red: 240 / 255, green: 210 / 255, blue: 204 / 255)
+        case .warning: Color(red: 238 / 255, green: 221 / 255, blue: 182 / 255)
+        case .success: Color(red: 207 / 255, green: 230 / 255, blue: 220 / 255)
+        case .info: Color(red: 198 / 255, green: 222 / 255, blue: 211 / 255)
+        }
+    }
+
+    /// Title ink: a darker shade of the accent so it reads well on the tint.
+    fileprivate var titleInk: Color {
+        switch self {
+        case .danger: Color(red: 122 / 255, green: 34 / 255, blue: 29 / 255)
+        case .warning: Color(red: 94 / 255, green: 58 / 255, blue: 0)
+        case .success: Color(red: 31 / 255, green: 85 / 255, blue: 71 / 255)
+        case .info: Theme.navy
+        }
+    }
+
+    fileprivate var bodyInk: Color {
+        switch self {
+        case .danger: Color(red: 106 / 255, green: 42 / 255, blue: 37 / 255)
+        case .warning: Color(red: 107 / 255, green: 70 / 255, blue: 0)
+        case .success: Color(red: 40 / 255, green: 92 / 255, blue: 78 / 255)
+        case .info: Theme.ink2
+        }
+    }
+}
+
+/// An in-app message: a tinted card with an icon disc, an optional title and an optional action.
+/// `bad` keeps the old call sites working: true is an error, false a confirmation.
 struct Note: View {
     let text: String
     var bad = false
+    var tone: NoteTone? = nil
+    var title: String? = nil
+    var actionTitle: String? = nil
+    var action: (() -> Void)? = nil
+
+    private var style: NoteTone { tone ?? (bad ? .danger : .success) }
 
     var body: some View {
-        Text(text)
-            .appFont(.subheadline, weight: .semibold)
-            .foregroundStyle(bad ? Theme.danger : Theme.navy)
+        HStack(alignment: title == nil && actionTitle == nil ? .center : .top, spacing: Theme.Space.s12) {
+            Image(systemName: style.icon)
+                .font(.system(size: 15, weight: .heavy))
+                .foregroundStyle(.white)
+                .frame(width: 32, height: 32)
+                .background(style.accent, in: Circle())
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                if let title {
+                    Text(title)
+                        .appFont(.subheadline, weight: .semibold)
+                        .foregroundStyle(style.titleInk)
+                    Text(text)
+                        .appFont(.footnote)
+                        .foregroundStyle(style.bodyInk)
+                } else {
+                    Text(text)
+                        .appFont(.subheadline, weight: .semibold)
+                        .foregroundStyle(style.titleInk)
+                }
+                if let actionTitle, let action {
+                    Button(action: action) {
+                        Text(actionTitle)
+                            .appFont(.subheadline, weight: .bold)
+                            .foregroundStyle(style.accent)
+                            .frame(minHeight: 36, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, Theme.Space.s16)
+        .padding(.vertical, Theme.Space.s14)
+        .background(style.fill, in: RoundedRectangle(cornerRadius: Theme.Radius.list))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.list).strokeBorder(style.stroke, lineWidth: 1))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A short confirmation that slides in from the top, then leaves by itself after three seconds.
+/// Tap or swipe up closes it early. Clearing the text hides it.
+private struct ToastModifier: ViewModifier {
+    @Binding var text: String
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .top) {
+                if !text.isEmpty {
+                    HStack(spacing: Theme.Space.s12) {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 15, weight: .heavy))
+                            .foregroundStyle(Theme.navyDeep)
+                            .frame(width: 32, height: 32)
+                            .background(Theme.mint, in: Circle())
+                            .accessibilityHidden(true)
+                        Text(text)
+                            .appFont(.subheadline, weight: .semibold)
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .padding(.horizontal, Theme.Space.s16)
+                    .padding(.vertical, Theme.Space.s14)
+                    .background(Theme.navyDeep, in: RoundedRectangle(cornerRadius: Theme.Radius.list))
+                    .floating()
+                    .padding(.horizontal, Theme.Space.s12)
+                    .padding(.top, Theme.Space.s8)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .onTapGesture { text = "" }
+                    .gesture(DragGesture(minimumDistance: 10).onEnded { if $0.translation.height < 0 { text = "" } })
+                    .task(id: text) {
+                        UIAccessibility.post(notification: .announcement, argument: text)
+                        try? await Task.sleep(for: .seconds(3))
+                        if !Task.isCancelled { text = "" }
+                    }
+                }
+            }
+            .animation(.spring(duration: 0.35), value: text.isEmpty)
+    }
+}
+
+extension View {
+    func toast(_ text: Binding<String>) -> some View { modifier(ToastModifier(text: text)) }
+}
+
+/// Replaces the system alert after a deleted account comes back: the app's own sheet with a success mark.
+struct RestoredSheet: View {
+    @Environment(\.appLanguage) private var lang
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let w = Words(lang: lang)
+        VStack(spacing: Theme.Space.s12) {
+            Image(systemName: "checkmark")
+                .font(.system(size: 28, weight: .bold))
+                .foregroundStyle(Theme.success)
+                .frame(width: 64, height: 64)
+                .background(Theme.successTint, in: Circle())
+                .accessibilityHidden(true)
+            Text(w.accountRestoredTitle)
+                .textHero()
+                .foregroundStyle(Theme.ink)
+                .multilineTextAlignment(.center)
+            Text(w.accountRestoredBody)
+                .appFont(.callout)
+                .foregroundStyle(Theme.muted)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            PrimaryButton(title: w.gotIt) { dismiss() }
+                .padding(.top, Theme.Space.s12)
+        }
+        .padding(.horizontal, Theme.Space.screen)
+        .padding(.top, Theme.Space.s28)
+        .padding(.bottom, Theme.Space.s16)
+        .presentationDetents([.height(340)])
+        .presentationDragIndicator(.visible)
+        .presentationCornerRadius(28)
     }
 }
 

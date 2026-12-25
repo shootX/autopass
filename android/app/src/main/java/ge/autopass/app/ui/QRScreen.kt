@@ -244,8 +244,8 @@ fun QRTabScreen(app: AppModel) {
             modifier = Modifier.size(240.dp).semantics { contentDescription = w.qrTitle },
         )
         if (message.isNotEmpty()) {
-            Note(message, bad = true)
-            if (usable != null) LinkButton(w.retry) { scope.launch { code.load(usable) } }
+            val retry: (() -> Unit)? = usable?.let { source -> { scope.launch { code.load(source) } } }
+            Note(message, bad = true, actionTitle = if (retry != null) w.retry else null, onAction = retry)
         }
         if (company == null && plan != null && plan.blocksQR) {
             Note(
