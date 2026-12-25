@@ -264,7 +264,7 @@ private fun VisitActionsSheet(app: AppModel, visit: Visit, onClose: () -> Unit) 
         val state = rememberTimePickerState(newTime.hour, newTime.minute, is24Hour = true)
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { pickingTime = false },
-            confirmButton = { TextButton(onClick = { newTime = LocalTime.of(state.hour, state.minute); pickingTime = false }) { AppText("OK", Type.bodyStrong(), color = AppColors.Navy) } },
+            confirmButton = { TextButton(onClick = { newTime = LocalTime.of(state.hour, state.minute); pickingTime = false }) { AppText(app.words.gotIt, Type.bodyStrong(), color = AppColors.Navy) } },
             dismissButton = { TextButton(onClick = { pickingTime = false }) { AppText(app.text(CopyKey.cancel), Type.bodyStrong(), color = AppColors.Navy) } },
             text = { TimePicker(state, colors = TimePickerDefaults.colors(selectorColor = AppColors.Navy, timeSelectorSelectedContainerColor = AppColors.SageTint)) },
             containerColor = AppColors.Surface,
@@ -293,7 +293,7 @@ fun DayPickerDialog(day: LocalDate, min: LocalDate?, max: LocalDate?, onPick: (L
         confirmButton = {
             TextButton(onClick = {
                 state.selectedDateMillis?.let { onPick(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) } ?: onDismiss()
-            }) { AppText("OK", Type.bodyStrong(), color = AppColors.Navy) }
+            }) { AppText(w.gotIt, Type.bodyStrong(), color = AppColors.Navy) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { AppText(w.key(CopyKey.cancel), Type.bodyStrong(), color = AppColors.Navy) } },
         colors = DatePickerDefaults.colors(containerColor = AppColors.Surface),

@@ -261,6 +261,7 @@ struct Words {
     var personalData: String { pick("სახელი, გვარი, სქესი", "Name, surname, sex", "Имя, фамилия, пол") }
     var numberReleased: String { pick("90 დღე შეგიძლია აღადგინო", "You can restore it for 90 days", "Можно восстановить 90 дней") }
     var accountRestoredTitle: String { pick("ანგარიში აღდგა", "Account restored", "Аккаунт восстановлен") }
+    var enterFullCode: String { pick("შეიყვანეთ SMS-ით მიღებული 6-ნიშნა კოდი.", "Enter the 6-digit code from the SMS.", "Введите 6-значный код из SMS.") }
     var accountRestoredBody: String { pick("ქულები, პაკეტები და ვაუჩერები ადგილზეა.", "Your points, packages and vouchers are all here.", "Баллы, пакеты и ваучеры на месте.") }
     var gotIt: String { pick("კარგი", "OK", "Хорошо") }
     var repeatPassword: String { pick("გაიმეორე პაროლი", "Repeat password", "Повторите пароль") }
