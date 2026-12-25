@@ -56,8 +56,6 @@ API პრეფიქსი Laravel-ის ნაგულისხმევი
 | Landing | სტატიკური ფაილები. ფონტი woff2. სურათი AVIF/WebP/PNG |
 | ხარისხი | gewash: ESLint 9 + typescript-eslint. Backend: PHPUnit `^12`, Laravel Pint. ავტომატური frontend test runner `package.json`-ში არ არის |
 
-`memory.md` ადგილობრივ გარემოს PHP 8.4-ად და აწეულ, ცარიელ PostgreSQL სქემად (36 ცხრილი, seeder გაშვებული არ არის) აღწერს. ეს რეპოს snapshot-ის ჩანაწერია, არა `composer.json`-ის ქვედა ზღვარი.
-
 ## მონაცემები
 
 ძირითადი მოდელები `backend/app/Models`-ში:
@@ -72,7 +70,7 @@ API პრეფიქსი Laravel-ის ნაგულისხმევი
 - კორპორატიული: `CorporateClient`, `FleetCar`.
 - სხვა: `Review`, `Faq`, `Contact`, `Promo`, `SmsTemp`, `VerificationCode`, `UserPushToken`, `ReferralCodeTemp`, `Partner`.
 
-PostgreSQL-ზე `enum()->change()` არ გამოიყენება. `->after()` და `unsigned*` იგნორირდება. `users.sex` არის `varchar` + check (`male`, `female`). ჯავშნის `date` არის `date`, `time` არის `time`. დროის ზონა ბრაუზერით არ გადაითვლება (`docs/gewash-frontend-integration.md`).
+PostgreSQL-ზე `enum()->change()` არ გამოიყენება. `->after()` და `unsigned*` იგნორირდება. `users.sex` არის `varchar` + check (`male`, `female`). ჯავშნის `date` არის `date`, `time` არის `time`. დროის ზონა ბრაუზერით არ გადაითვლება.
 
 ## საქაღალდეები
 
@@ -89,14 +87,11 @@ gewash/                  მცირე shell: /privacy (აპის ბმუ
   src/lib/smsDelivery.ts voucher-checker-იც იყენებს
   voucher-checker/       პარტნიორის მინი-აპი
 lending/                 მარკეტინგის გვერდი (index.html, styles.css, site.js, config.js)
-docs/                    ეს ფაილები და ძველი coverage/integration ჩანაწერები
-memory.md                მოკლე სახელმძღვანელო (სტეკი, როლები, PostgreSQL)
-fix.md                   ღია და დახურული ხარვეზები
+docs/                    ეს ფაილები
 ```
 
 კლიენტისა და მენეჯერის ვებ-ეკრანები 2026-11-01-ს წაიშალა. ახალი კლიენტის ეკრანი იწერება iOS აპში, არა `gewash`-ში.
 
-ფრონტის მოთხოვნა გადის `customFetch`-ში (`gewash/src/utils/customFetch.ts`): ngrok ჰოსტზე ამატებს `ngrok-skip-browser-warning`-ს, სხვა შემთხვევაში ჩვეულებრივი `fetch`-ია.
 
 ## გარემო
 

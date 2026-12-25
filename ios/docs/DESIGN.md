@@ -1,7 +1,7 @@
 # Autopass — iOS design spec (v5)
 
 Target: SwiftUI app `Autopass` (repo `shootX/GeocarAPP`, folder `Autopass/`). Product name everywhere: **Autopass** (wordmark lowercase `autopass`).
-Design source: mockups in `docs/design/screens/` (390×844 pt, @2x PNG), boards in `docs/design/boards/`, logo in `docs/design/logo/`.
+Design source: logo in `docs/design/logo/`. The screen mockups were removed on 2026-12-25 (git history keeps them); the shipped SwiftUI screens are the reference now.
 Scope: **UI only** — no API/backend/model changes. Booking screens are designed but the feature stays **disabled** (see §8).
 All UI copy is Georgian; reuse/extend `Copy.swift`.
 

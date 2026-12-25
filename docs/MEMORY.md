@@ -481,3 +481,8 @@ Panel files 2026-12-24: company panel pages (`/partner/*`, `layouts.app`) link t
 - GeocarAPP-ის workflow-ები: `build.yml` → `.github/workflows/ios.yml` (მხოლოდ `ios/**`), `android.yml` (მხოლოდ `android/**`). `product-checks.yml` PR-ზე აპის ცვლილებას ტოვებს, `main`-ზე ყველაფერს ამოწმებს.
 - Deploy Contabo ეძებს ბოლო რეალურ deploy-ს (run, სადაც „Deploy over SSH“ წარმატებით გაეშვა) და თუ მას შემდეგ მხოლოდ `ios/`, `android/` ან მათი workflow შეიცვალა, სერვერს არ ეხება. ხელით გაშვება ყოველთვის deploy-ს აკეთებს.
 - სერვერის `git pull` აპის ფაილებსაც ჩამოიტანს (~25 MB); სერვერზე არაფერს აკეთებენ. სურვილისამებრ: `git sparse-checkout set --no-cone '/*' '!/ios/' '!/android/'`.
+
+## 2026-12-25 — ზედმეტი ფაილები წაიშალა
+
+- წაიშალა ყველა ფაილი, რომელსაც კოდი, გვერდი, ტესტი ან აპი არ იყენებდა, და ძველი დოკუმენტები (`fix.md`, root `memory.md`, `docs/STAGE3_QA.md`, `docs/TEST_LAUNCH_READINESS.md`, `docs/gewash-frontend-*.md`, `deploy/nginx`, iOS მაკეტები). git-ის ისტორიაში რჩება.
+- განზრახ რჩება: `gewash/public/v4/car-sedan.webp` (ორივე აპი ტვირთავს), `gewash/public/sw.js` (ძველ ინსტალაციებს წმენდს), `.well-known`, `ios/docs/design/logo`.
