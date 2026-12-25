@@ -1,9 +1,0 @@
-.DS_Store
-xcuserdata/
-DerivedData/
-*.xcuserstate
-*.moved-aside
-*.hmap
-build/
-# Local secrets: keep them out of Autopass/, which Xcode copies whole into the app
-GeoAPISecret.plist
