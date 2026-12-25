@@ -33,6 +33,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Navigation
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -267,7 +268,7 @@ private fun BranchResults(
             Box(Modifier.padding(top = Space.s16)) { EmptyState(Icons.Outlined.SearchOff, w.noMatch, w.noMatchHint) }
             GhostButton(w.clearAll, onClick = onClear)
         } else {
-            Note(app.text(CopyKey.empty))
+            Box(Modifier.padding(top = Space.s16)) { EmptyState(Icons.Outlined.Place, app.text(CopyKey.empty)) }
         }
     }
 }
@@ -535,7 +536,7 @@ fun BranchDetailScreen(app: AppModel, branch: Branch) {
             SectionHeader(app.text(CopyKey.phone), Modifier.padding(top = Space.s16))
             SelectionContainer { AppText(branch.phone, Type.bodyStrong()) }
         }
-        if (reviewNotice.isNotEmpty()) Note(reviewNotice)
+        Toast(reviewNotice) { reviewNotice = "" }
         if (canReview && app.user?.isManager != true) {
             GhostButton(w.rateBranch, Modifier.padding(top = Space.s16)) { reviewing = true }
         }

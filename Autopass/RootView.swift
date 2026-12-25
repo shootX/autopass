@@ -121,11 +121,8 @@ struct MainView: View {
             AppTabBar(items: items, selection: app.tab) { app.tab = $0 }
         }
         .background(Theme.background)
-        .alert(
-            Words(lang: app.lang).accountRestored,
-            isPresented: Binding(get: { app.accountRestored }, set: { app.accountRestored = $0 })
-        ) {
-            Button("OK", role: .cancel) {}
+        .sheet(isPresented: Binding(get: { app.accountRestored }, set: { app.accountRestored = $0 })) {
+            RestoredSheet()
         }
         // Closes by itself once answered: the invite leaves the list.
         .sheet(item: Binding(get: { invite }, set: { _ in })) { item in

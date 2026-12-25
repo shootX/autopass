@@ -52,7 +52,7 @@ struct PackagesView: View {
                 EmptyState(icon: "car", title: app.text(.noCars))
                     .padding(.top, Theme.Space.s16)
             } else if buyableCars.isEmpty {
-                Note(text: w.companyOnlyCars)
+                Note(text: w.companyOnlyCars, tone: .info)
             } else {
                 section(app.text(.car))
                 WrapLayout {

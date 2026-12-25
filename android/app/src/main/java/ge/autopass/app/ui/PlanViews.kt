@@ -297,15 +297,7 @@ enum class NoticeTone { Danger, Warning }
 
 @Composable
 fun PlanNotice(tone: NoticeTone, title: String, message: String) {
-    val fg = if (tone == NoticeTone.Danger) AppColors.Danger else AppColors.Warning
-    val bg = if (tone == NoticeTone.Danger) AppColors.DangerTint else AppColors.WarningTint
-    Column(
-        Modifier.fillMaxWidth().background(bg, RoundedCornerShape(Radius.list)).padding(Space.s16),
-        verticalArrangement = Arrangement.spacedBy(Space.s6),
-    ) {
-        AppText(title, Type.bodyStrong(), color = fg)
-        AppText(message, appFont(TextRole.Callout), color = fg)
-    }
+    Note(message, tone = if (tone == NoticeTone.Danger) NoteTone.Danger else NoteTone.Warning, title = title)
 }
 
 /** A thin divider line between rows. */

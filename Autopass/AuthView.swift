@@ -212,12 +212,7 @@ struct AuthView: View {
     }
 
     private func banner(_ text: String, bad: Bool) -> some View {
-        Text(text)
-            .appFont(.footnote, weight: .semibold)
-            .foregroundStyle(bad ? Theme.danger : Theme.success)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(Theme.Space.s12)
-            .background(bad ? Theme.dangerTint : Theme.successTint, in: RoundedRectangle(cornerRadius: Theme.Radius.field))
+        Note(text: text, bad: bad)
     }
 
     @ViewBuilder

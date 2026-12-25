@@ -70,7 +70,7 @@ fun CompanyPackageScreen(company: CompanyCar) {
     val w = words()
     PushedScreen(title = w.pick("პაკეტები", "Packages", "Пакеты")) {
         CompanyCard(company)
-        Note(w.companyAssignsPackage)
+        Note(w.companyAssignsPackage, tone = NoteTone.Info)
     }
 }
 

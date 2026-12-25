@@ -1,5 +1,25 @@
 package ge.autopass.app.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.PriorityHigh
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -154,15 +174,7 @@ fun LinkButton(title: String, modifier: Modifier = Modifier, destructive: Boolea
 /** Red or green notice above a form. */
 @Composable
 fun Banner(text: String, bad: Boolean, modifier: Modifier = Modifier) {
-    AppText(
-        text,
-        appFont(TextRole.Footnote, FontWeight.SemiBold),
-        color = if (bad) AppColors.Danger else AppColors.Success,
-        modifier = modifier
-            .fillMaxWidth()
-            .background(if (bad) AppColors.DangerTint else AppColors.SuccessTint, RoundedCornerShape(Radius.field))
-            .padding(Space.s12),
-    )
+    Note(text, bad = bad, modifier = modifier)
 }
 
 /** The rounded field shell: fill, 1dp stroke, navy 2dp when focused, red 2dp when wrong. */
@@ -408,9 +420,111 @@ fun AppTabBar(items: List<TabItem>, selection: Int, select: (Int) -> Unit) {
     }
 }
 
+enum class NoteTone(
+    val icon: ImageVector,
+    val accent: Color,
+    val fill: Color,
+    val stroke: Color,
+    /** Darker shades of the accent so the words read well on the tint. */
+    val titleInk: Color,
+    val bodyInk: Color,
+) {
+    Danger(Icons.Rounded.PriorityHigh, AppColors.Danger, AppColors.DangerTint, Color(0xFFF0D2CC), Color(0xFF7A221D), Color(0xFF6A2A25)),
+    Warning(Icons.Rounded.Schedule, AppColors.Warning, AppColors.WarningTint, Color(0xFFEEDDB6), Color(0xFF5E3A00), Color(0xFF6B4600)),
+    Success(Icons.Rounded.Check, AppColors.Success, AppColors.SuccessTint, Color(0xFFCFE6DC), Color(0xFF1F5547), Color(0xFF285C4E)),
+    Info(Icons.Rounded.Info, AppColors.Navy, AppColors.SageTint, Color(0xFFC6DED3), AppColors.Navy, AppColors.Ink2),
+}
+
+/**
+ * An in-app message: a tinted card with an icon disc, an optional title and an optional action.
+ * `bad` keeps the old call sites working: true is an error, false a confirmation.
+ */
 @Composable
-fun Note(text: String, bad: Boolean = false) {
-    AppText(text, appFont(TextRole.Subheadline, FontWeight.SemiBold), color = if (bad) AppColors.Danger else AppColors.Navy, modifier = Modifier.fillMaxWidth())
+fun Note(
+    text: String,
+    bad: Boolean = false,
+    modifier: Modifier = Modifier,
+    tone: NoteTone? = null,
+    title: String? = null,
+    actionTitle: String? = null,
+    onAction: (() -> Unit)? = null,
+) {
+    val style = tone ?: if (bad) NoteTone.Danger else NoteTone.Success
+    val shape = RoundedCornerShape(Radius.list)
+    Row(
+        modifier
+            .fillMaxWidth()
+            .background(style.fill, shape)
+            .border(1.dp, style.stroke, shape)
+            .padding(horizontal = Space.s16, vertical = Space.s14),
+        horizontalArrangement = Arrangement.spacedBy(Space.s12),
+        verticalAlignment = if (title == null && actionTitle == null) Alignment.CenterVertically else Alignment.Top,
+    ) {
+        Box(Modifier.size(32.dp).background(style.accent, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(style.icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            if (title != null) {
+                AppText(title, appFont(TextRole.Subheadline, FontWeight.SemiBold), color = style.titleInk)
+                AppText(text, appFont(TextRole.Footnote), color = style.bodyInk)
+            } else {
+                AppText(text, appFont(TextRole.Subheadline, FontWeight.SemiBold), color = style.titleInk)
+            }
+            if (actionTitle != null && onAction != null) {
+                AppText(
+                    actionTitle,
+                    appFont(TextRole.Subheadline, FontWeight.Bold),
+                    color = style.accent,
+                    modifier = Modifier
+                        .heightIn(min = 36.dp)
+                        .clickable(role = Role.Button, onClick = onAction)
+                        .padding(top = Space.s8),
+                )
+            }
+        }
+    }
+}
+
+private object TopOfWindow : PopupPositionProvider {
+    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize) =
+        IntOffset((windowSize.width - popupContentSize.width) / 2, 0)
+}
+
+/**
+ * A short confirmation that slides in at the top of the window and leaves by itself after three seconds.
+ * A tap closes it early. Call it anywhere in a screen; an empty text shows nothing.
+ */
+@Composable
+fun Toast(text: String, onDismiss: () -> Unit) {
+    if (text.isEmpty()) return
+    val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    LaunchedEffect(text) {
+        delay(3000)
+        onDismiss()
+    }
+    Popup(popupPositionProvider = TopOfWindow, onDismissRequest = onDismiss, properties = PopupProperties(focusable = false)) {
+        val shown = remember { MutableTransitionState(false) }.apply { targetState = true }
+        AnimatedVisibility(shown, enter = slideInVertically { -it } + fadeIn()) {
+            val shape = RoundedCornerShape(Radius.list)
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = Space.s12, end = Space.s12, top = top + Space.s8, bottom = Space.s16)
+                    .floating(shape)
+                    .background(AppColors.NavyDeep, shape)
+                    .clickable(onClick = onDismiss)
+                    .semantics { liveRegion = LiveRegionMode.Polite }
+                    .padding(horizontal = Space.s16, vertical = Space.s14),
+                horizontalArrangement = Arrangement.spacedBy(Space.s12),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(32.dp).background(AppColors.Mint, CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.Check, contentDescription = null, tint = AppColors.NavyDeep, modifier = Modifier.size(20.dp))
+                }
+                AppText(text, appFont(TextRole.Subheadline, FontWeight.SemiBold), color = Color.White, modifier = Modifier.weight(1f))
+            }
+        }
+    }
 }
 
 /** Screen padding helper used by tab screens. */
