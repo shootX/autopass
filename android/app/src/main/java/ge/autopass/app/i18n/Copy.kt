@@ -1,0 +1,170 @@
+package ge.autopass.app.i18n
+
+// Ported from the iOS Copy.swift. Shared single words; strings with numbers live in Words.
+@Suppress("EnumEntryName")
+enum class CopyKey {
+    login, register, password, phone, smsCode, next, save, cancel, forgot, home, branches, branch, book, packages, profile, logout, deleteAccount, cars, addCar, plate, brand, model, year, points, shop, buy, showQR, scan, approve, firstName, surname, settings, language, privacy, retry, empty, network, sessionExpired, conflict, resetRequired, smsHint, testSms, passwordChanged, deleteConfirm, noCars, remaining, renewal, openMaps, call, agenda, pending, confirmed, cancelled, done, expired, moved, month, search, service, date, time, car, booked, remove, cameraNeeded, cameraDenied, myVouchers, voucher, male, female, sex, signOutTitle, offline, errorGeneric, washes, price, invalidPhone, invalidPlate, shortPassword, badLogin, choose, bookAction, rescan, loading, code, welcome, welcomeSub, noAccount, pickPackage, list, days, washesLeft, packageEnds, activePackage, add, chooseMap, myPoints, history, referrals, share, buyPoints, amount, toPay, noHistory, yourLink, copyLink, copied, how, refEarn, discounts, qty, total, notEnough, limitReached, all, balance, coins, buyMore, noVouchers, yourCode, termsTitle, take, currentBalance, newBalance, bought, qrExpired, removePassConfirm, removeCarConfirm, saved, approved, paymentClosed, paymentFailed, otherMaps, pointPurpose,
+}
+
+object Copy {
+    fun text(lang: String, key: CopyKey): String = when (key) {
+
+        CopyKey.login -> pick(lang, "შესვლა", "Sign in", "Вход")
+        CopyKey.register -> pick(lang, "რეგისტრაცია", "Register", "Регистрация")
+        CopyKey.password -> pick(lang, "პაროლი", "Password", "Пароль")
+        CopyKey.phone -> pick(lang, "ტელეფონი", "Phone", "Телефон")
+        CopyKey.smsCode -> pick(lang, "SMS კოდი", "SMS code", "Код из SMS")
+        CopyKey.next -> pick(lang, "გაგრძელება", "Continue", "Далее")
+        CopyKey.save -> pick(lang, "შენახვა", "Save", "Сохранить")
+        CopyKey.cancel -> pick(lang, "გაუქმება", "Cancel", "Отмена")
+        CopyKey.forgot -> pick(lang, "დაგავიწყდათ პაროლი?", "Forgot password?", "Забыли пароль?")
+        CopyKey.home -> pick(lang, "მთავარი", "Home", "Главная")
+        CopyKey.branches -> pick(lang, "რუკა", "Map", "Карта")
+        CopyKey.branch -> pick(lang, "ფილიალი", "Branch", "Филиал")
+        CopyKey.book -> pick(lang, "ჯავშანი", "Book", "Запись")
+        CopyKey.packages -> pick(lang, "პაკეტი", "Package", "Пакет")
+        CopyKey.profile -> pick(lang, "პროფილი", "Profile", "Профиль")
+        CopyKey.logout -> pick(lang, "გასვლა", "Sign out", "Выйти")
+        CopyKey.deleteAccount -> pick(lang, "ანგარიშის წაშლა", "Delete account", "Удалить аккаунт")
+        CopyKey.cars -> pick(lang, "მანქანები", "Cars", "Машины")
+        CopyKey.addCar -> pick(lang, "მანქანის დამატება", "Add a car", "Добавить машину")
+        CopyKey.plate -> pick(lang, "ნომერი", "Plate", "Номер")
+        CopyKey.brand -> pick(lang, "მარკა", "Brand", "Марка")
+        CopyKey.model -> pick(lang, "მოდელი", "Model", "Модель")
+        CopyKey.year -> pick(lang, "წელი", "Year", "Год")
+        CopyKey.points -> pick(lang, "ქულა", "Points", "Баллы")
+        CopyKey.shop -> pick(lang, "მაღაზია", "Shop", "Магазин")
+        CopyKey.buy -> pick(lang, "ყიდვა", "Buy", "Купить")
+        CopyKey.showQR -> pick(lang, "QR კოდი", "QR code", "QR-код")
+        CopyKey.scan -> pick(lang, "სკანერი", "Scanner", "Сканер")
+        CopyKey.approve -> pick(lang, "დადასტურება", "Approve", "Подтвердить")
+        CopyKey.firstName -> pick(lang, "სახელი", "Name", "Имя")
+        CopyKey.surname -> pick(lang, "გვარი", "Surname", "Фамилия")
+        CopyKey.settings -> pick(lang, "პარამეტრები", "Settings", "Настройки")
+        CopyKey.language -> pick(lang, "ენა", "Language", "Язык")
+        CopyKey.privacy -> pick(lang, "კონფიდენციალურობა", "Privacy", "Конфиденциальность")
+        CopyKey.retry -> pick(lang, "თავიდან", "Try again", "Ещё раз")
+        CopyKey.empty -> pick(lang, "ჯერ არაფერია", "Nothing here yet", "Пока пусто")
+        CopyKey.network -> pick(lang, "ქსელი მიუწვდომელია", "No connection", "Нет сети")
+        CopyKey.sessionExpired -> pick(lang, "სესია ამოიწურა. თავიდან შედით.", "Session ended. Sign in again.", "Сессия закончилась. Войдите снова.")
+        CopyKey.conflict -> pick(lang, "მოთხოვნა უკვე სრულდება. სცადეთ თავიდან.", "That request is already running. Try again.", "Запрос уже выполняется. Повторите.")
+        CopyKey.resetRequired -> pick(lang, "პაროლის აღდგენაა საჭირო.", "You need to reset your password.", "Нужно восстановить пароль.")
+        CopyKey.smsHint -> pick(lang, "შეიყვანეთ კოდი, როცა SMS მოგივათ.", "Enter the code when the SMS arrives.", "Введите код, когда придёт SMS.")
+        CopyKey.testSms -> pick(lang, "სატესტო რეჟიმი. შეიყვანეთ მიღებული კოდი.", "Test mode. Enter the code you received.", "Тестовый режим. Введите полученный код.")
+        CopyKey.passwordChanged -> pick(lang, "პაროლი შეიცვალა. შედით.", "Password changed. Sign in.", "Пароль изменён. Войдите.")
+        CopyKey.deleteConfirm -> pick(lang,
+            "ანგარიში 90 დღე შენახული იქნება ქულებით, პაკეტებითა და ვაუჩერებით. ამ დროში იმავე ნომრით შესვლისას აღდგება. 90 დღის შემდეგ ყველაფერი საბოლოოდ წაიშლება და ნომერი გათავისუფლდება.",
+            "The account is kept for 90 days with its points, packages and vouchers. Sign in with the same number in that time to restore it. After 90 days everything is erased for good and the number is released.",
+            "Аккаунт хранится 90 дней с баллами, пакетами и ваучерами. Войдите с тем же номером в течение этого срока, чтобы восстановить его. Через 90 дней всё будет удалено навсегда, номер освободится.")
+        CopyKey.noCars -> pick(lang, "ჯერ დაამატეთ მანქანა.", "Add a car first.", "Сначала добавьте машину.")
+        CopyKey.remaining -> pick(lang, "დარჩა", "Left", "Осталось")
+        CopyKey.renewal -> pick(lang, "ავტოგანახლება", "Auto-renew", "Автопродление")
+        CopyKey.openMaps -> pick(lang, "რუკა", "Directions", "Маршрут")
+        CopyKey.call -> pick(lang, "დარეკვა", "Call", "Позвонить")
+        CopyKey.agenda -> pick(lang, "ჯავშნები", "Bookings", "Записи")
+        CopyKey.pending -> pick(lang, "მოლოდინი", "Pending", "Ожидание")
+        CopyKey.confirmed -> pick(lang, "დადასტურებული", "Confirmed", "Подтверждено")
+        CopyKey.cancelled -> pick(lang, "გაუქმებული", "Cancelled", "Отменено")
+        CopyKey.done -> pick(lang, "დასრულებული", "Completed", "Завершено")
+        CopyKey.expired -> pick(lang, "ვადაგასული", "Expired", "Истекло")
+        CopyKey.moved -> pick(lang, "გადატანილი", "Rescheduled", "Перенесено")
+        CopyKey.month -> pick(lang, "თვე", "mo", "мес")
+        CopyKey.search -> pick(lang, "ძებნა", "Search", "Поиск")
+        CopyKey.service -> pick(lang, "სერვისი", "Service", "Услуга")
+        CopyKey.date -> pick(lang, "დღე", "Date", "Дата")
+        CopyKey.time -> pick(lang, "დრო", "Time", "Время")
+        CopyKey.car -> pick(lang, "მანქანა", "Car", "Машина")
+        CopyKey.booked -> pick(lang, "ჯავშანი ჩაიწერა", "Booked", "Запись создана")
+        CopyKey.remove -> pick(lang, "წაშლა", "Remove", "Удалить")
+        CopyKey.cameraNeeded -> pick(lang, "კამერა საჭიროა QR-ის წასაკითხად.", "Camera is needed to read the QR.", "Камера нужна, чтобы прочитать QR.")
+        CopyKey.cameraDenied -> pick(lang, "კამერაზე წვდომა უარყოფილია.", "Camera access is off.", "Доступ к камере закрыт.")
+        CopyKey.myVouchers -> pick(lang, "ჩემი ვაუჩერები", "My vouchers", "Мои ваучеры")
+        CopyKey.voucher -> pick(lang, "ვაუჩერი", "Voucher", "Ваучер")
+        CopyKey.male -> pick(lang, "კაცი", "Male", "Мужчина")
+        CopyKey.female -> pick(lang, "ქალი", "Female", "Женщина")
+        CopyKey.sex -> pick(lang, "სქესი", "Sex", "Пол")
+        CopyKey.signOutTitle -> pick(lang, "გამოვიდეთ?", "Sign out?", "Выйти?")
+        CopyKey.offline -> pick(lang, "სესია ვერ შემოწმდა", "Could not check the session", "Не удалось проверить сессию")
+        CopyKey.errorGeneric -> pick(lang, "შეცდომა", "Something went wrong", "Ошибка")
+        CopyKey.washes -> pick(lang, "რეცხვა", "washes", "моек")
+        CopyKey.price -> pick(lang, "ფასი", "Price", "Цена")
+        CopyKey.invalidPhone -> pick(lang, "შეიყვანეთ 9-ნიშნა ნომერი, 5-ით.", "Enter a 9-digit number starting with 5.", "Введите 9 цифр, номер с 5.")
+        CopyKey.invalidPlate -> pick(lang, "ნომერი უნდა იყოს XX-777-XX: 2 ასო, 3 ციფრი, 2 ასო.", "Plate must be XX-777-XX: 2 letters, 3 digits, 2 letters.", "Номер в формате XX-777-XX: 2 буквы, 3 цифры, 2 буквы.")
+        CopyKey.shortPassword -> pick(lang, "პაროლი მინიმუმ 6 სიმბოლოა.", "Password must be at least 6 characters.", "Пароль не короче 6 символов.")
+        CopyKey.badLogin -> pick(lang, "არასწორი ტელეფონი ან პაროლი", "Wrong phone or password", "Неверный телефон или пароль")
+        CopyKey.choose -> pick(lang, "აირჩიეთ", "Choose", "Выберите")
+        CopyKey.bookAction -> pick(lang, "ჩაწერა", "Book", "Записать")
+        CopyKey.rescan -> pick(lang, "თავიდან სკანირება", "Scan again", "Сканировать снова")
+        CopyKey.loading -> pick(lang, "იტვირთება", "Loading", "Загрузка")
+        CopyKey.code -> pick(lang, "კოდი", "Code", "Код")
+        CopyKey.welcome -> pick(lang, "მოგესალმებით", "Welcome", "Добро пожаловать")
+        CopyKey.welcomeSub -> pick(lang, "შეიყვანეთ ტელეფონი და პაროლი შესვლისთვის", "Enter your phone and password to sign in", "Введите телефон и пароль для входа")
+        CopyKey.noAccount -> pick(lang, "არ გაქვთ ანგარიში?", "No account?", "Нет аккаунта?")
+        CopyKey.pickPackage -> pick(lang, "შეარჩიე პაკეტი", "Choose a package", "Выберите пакет")
+        CopyKey.list -> pick(lang, "სია", "List", "Список")
+        CopyKey.days -> pick(lang, "დღე", "days", "дн.")
+        CopyKey.washesLeft -> pick(lang, "დარჩენილი რეცხვა", "Washes left", "Осталось моек")
+        CopyKey.packageEnds -> pick(lang, "პაკეტის ვადა", "Package ends", "Срок пакета")
+        CopyKey.activePackage -> pick(lang, "აქტიური პაკეტი", "Active package", "Активный пакет")
+        CopyKey.add -> pick(lang, "დამატება", "Add", "Добавить")
+        CopyKey.chooseMap -> pick(lang, "აირჩიეთ რუკა", "Choose a map", "Выберите карту")
+        CopyKey.myPoints -> pick(lang, "ჩემი ქულები", "My points", "Мои баллы")
+        CopyKey.history -> pick(lang, "ისტორია", "History", "История")
+        CopyKey.referrals -> pick(lang, "რეფერალები", "Referrals", "Рефералы")
+        CopyKey.share -> pick(lang, "გაზიარება", "Share", "Поделиться")
+        CopyKey.buyPoints -> pick(lang, "ქულების ყიდვა", "Buy points", "Купить баллы")
+        CopyKey.amount -> pick(lang, "რაოდენობა", "Amount", "Количество")
+        CopyKey.toPay -> pick(lang, "გადასახდელი", "To pay", "К оплате")
+        CopyKey.noHistory -> pick(lang, "ტრანზაქცია არ არის", "No transactions", "Транзакций нет")
+        CopyKey.yourLink -> pick(lang, "შენი ბმული", "Your link", "Ваша ссылка")
+        CopyKey.copyLink -> pick(lang, "კოპირება", "Copy", "Копировать")
+        CopyKey.copied -> pick(lang, "დაკოპირდა", "Copied", "Скопировано")
+        CopyKey.how -> pick(lang, "როგორ მუშაობს", "How it works", "Как это работает")
+        CopyKey.refEarn -> pick(lang, "მიიღე ქულა მათი პაკეტიდან", "Earn points from their package", "Баллы с их пакета")
+        CopyKey.discounts -> pick(lang, "ფასდაკლებები", "Discounts", "Скидки")
+        CopyKey.qty -> pick(lang, "რაოდენობა", "Quantity", "Количество")
+        CopyKey.total -> pick(lang, "სულ", "Total", "Итого")
+        CopyKey.notEnough -> pick(lang, "ქულა არ გყოფნით", "Not enough points", "Не хватает баллов")
+        CopyKey.limitReached -> pick(lang, "ამ შეთავაზებაზე ლიმიტი ამოწურულია", "Limit reached for this offer", "Лимит по этому предложению исчерпан")
+        CopyKey.all -> pick(lang, "ყველა", "All", "Все")
+        CopyKey.balance -> pick(lang, "ბალანსი", "Balance", "Баланс")
+        CopyKey.coins -> pick(lang, "ქულები", "points", "баллы")
+        CopyKey.buyMore -> pick(lang, "კიდევ ყიდვა", "Buy more", "Купить ещё")
+        CopyKey.noVouchers -> pick(lang, "ვაუჩერები ჯერ არ არის.", "No vouchers yet.", "Ваучеров пока нет.")
+        CopyKey.yourCode -> pick(lang, "თქვენი ფასდაკლების კოდი:", "Your discount code:", "Ваш код скидки:")
+        CopyKey.termsTitle -> pick(lang, "მოხმარების პირობები:", "Terms of use:", "Условия использования:")
+        CopyKey.take -> pick(lang, "აიღე", "Take", "Забрать")
+        CopyKey.currentBalance -> pick(lang, "მიმდინარე ბალანსი", "Current balance", "Текущий баланс")
+        CopyKey.newBalance -> pick(lang, "ახალი ბალანსი", "New balance", "Новый баланс")
+        CopyKey.bought -> pick(lang, "ყიდვა წარმატებით", "Purchased", "Покупка прошла")
+        CopyKey.qrExpired -> pick(lang, "კოდი აღარ მოქმედებს", "This code has expired", "Код больше не действует")
+        CopyKey.removePassConfirm -> pick(lang, "პაკეტი წაიშლება. დარჩენილი რეცხვები დაიკარგება.", "The package will be removed. Remaining washes will be lost.", "Пакет будет удалён. Оставшиеся мойки пропадут.")
+        CopyKey.removeCarConfirm -> pick(lang, "მანქანა წაიშლება.", "The car will be removed.", "Машина будет удалена.")
+        CopyKey.saved -> pick(lang, "შენახულია", "Saved", "Сохранено")
+        CopyKey.approved -> pick(lang, "რეცხვა დადასტურდა", "Wash approved", "Мойка подтверждена")
+        CopyKey.paymentClosed -> pick(lang, "გადახდის გვერდი დაიხურა. სტატუსი განახლდა.", "Payment page closed. Status refreshed.", "Страница оплаты закрыта. Статус обновлён.")
+        CopyKey.paymentFailed -> pick(lang, "გადახდა არ შესრულდა. თანხა არ ჩამოგეჭრა — სცადე ხელახლა.", "Payment didn't go through. You weren't charged — please try again.", "Оплата не прошла. Деньги не списаны — попробуйте снова.")
+        CopyKey.pointPurpose -> pick(lang, "ქულები ბალანსია Autopass-ის რეცხვისა და პარტნიორების რეალური სერვისებისთვის.", "Points are a balance for Autopass washes and partners' real-world services.", "Баллы — это баланс для моек Autopass и реальных услуг партнёров.")
+        CopyKey.otherMaps -> pick(lang, "სხვა რუკა", "Other maps", "Другие карты")
+    }
+
+    fun greeting(lang: String, hour: Int): String = when (lang) {
+        "en" -> if (hour < 12) "Good morning" else if (hour < 18) "Good afternoon" else "Good evening"
+        "ru" -> if (hour < 12) "Доброе утро" else if (hour < 18) "Добрый день" else "Добрый вечер"
+        else -> if (hour < 12) "დილა მშვიდობისა" else if (hour < 18) "გამარჯობა" else "საღამო მშვიდობისა"
+    }
+
+    fun pick(lang: String, ka: String, en: String, ru: String): String = when (lang) {
+        "en" -> en
+        "ru" -> ru
+        else -> ka
+    }
+}
+
+// "+995 599 12 34 56" for a Georgian mobile number, the raw text otherwise.
+fun spokenPhone(raw: String): String {
+    var digits = raw.filter { it.isDigit() }
+    if (digits.length == 12 && digits.startsWith("995")) digits = digits.drop(3)
+    if (digits.length != 9) return raw
+    return "+995 " + listOf(digits.substring(0, 3), digits.substring(3, 5), digits.substring(5, 7), digits.substring(7, 9)).joinToString(" ")
+}

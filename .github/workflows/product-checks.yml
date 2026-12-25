@@ -1,7 +1,14 @@
 name: Product regression checks
 
+# Every push to main is checked, app-only ones too: Deploy Contabo needs passing checks on the current main
+# commit, and it skips the server itself when nothing outside ios/ and android/ changed since the last deploy.
 on:
   pull_request:
+    paths-ignore:
+      - "ios/**"
+      - "android/**"
+      - ".github/workflows/ios.yml"
+      - ".github/workflows/android.yml"
   push:
     branches: [main]
 

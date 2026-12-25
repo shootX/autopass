@@ -25,6 +25,9 @@ Source: https://github.com/VoltAgent/awesome-design-md (MIT, see `LICENSE`).
    Never copy a brand's logo, trademark or exact copy text into the product.
 5. Build or restyle the requested UI following that DESIGN.md, then verify it renders
    (the `playwright-cli` skill can open a local dev server and take screenshots).
+   For the iOS app in `ios/` (SwiftUI): map its colors, type scale, radii and spacing to the
+   app's theme constants instead of hard-coding them, and keep native iOS controls and
+   Dynamic Type working.
 
-Works together with the `impeccable` skill (which reads `DESIGN.md`) and the
+Works together with the `impeccable` skill (which reads `DESIGN.md` and has native iOS guidance) and the
 `design-taste-frontend` skill.
