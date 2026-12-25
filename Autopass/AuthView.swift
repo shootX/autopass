@@ -64,6 +64,16 @@ struct AuthView: View {
             Theme.surface.frame(height: 120).ignoresSafeArea(.container, edges: .bottom)
         }
         .background { AuthBackdrop() }
+        // With the keyboard up the form scrolls the logo upwards: the status bar keeps its own navy strip,
+        // so the logo and the language button never run under the clock and battery.
+        // The backdrop starts at Theme.navy, so the strip matches it.
+        .overlay(alignment: .top) {
+            Color.clear
+                .frame(height: 0)
+                .background(Theme.navy, ignoresSafeAreaEdges: .top)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
         .onChange(of: phone) { _, value in
             let next = PhoneTextField.grouped(value)
             if next != value { phone = next }
@@ -193,8 +203,12 @@ struct AuthView: View {
                 .frame(width: 36, height: 4)
                 .frame(maxWidth: .infinity)
                 .accessibilityHidden(true)
-            if !error.isEmpty { banner(error, bad: true) }
-            if !notice.isEmpty { banner(notice, bad: false) }
+            // One card at a time: an error replaces the hint, and a hint the header already says is not repeated.
+            if !error.isEmpty {
+                banner(error, bad: true)
+            } else if !notice.isEmpty, notice != subline {
+                banner(notice, bad: false)
+            }
             fields
             PrimaryButton(title: actionTitle, loading: busy, action: submit)
             if step == .phone { hint }
@@ -361,7 +375,7 @@ struct AuthView: View {
     }
 
     private var phoneBad: Bool { error == app.text(.invalidPhone) }
-    private var codeBad: Bool { error == app.text(.smsCode) }
+    private var codeBad: Bool { error == w.enterFullCode }
     private var consentBad: Bool { error == w.consentNeeded }
 
     private func go(_ next: Step) {
@@ -386,7 +400,7 @@ struct AuthView: View {
                 guard agreed else { error = w.consentNeeded; return }
                 try await sendCode()
             case .code:
-                guard code.count == 6, code.allSatisfy(\.isNumber) else { error = app.text(.smsCode); return }
+                guard code.count == 6, code.allSatisfy(\.isNumber) else { error = w.enterFullCode; return }
                 try await app.signIn(tempCode: tempCode, code: code)
             }
         } catch {
@@ -472,5 +486,5 @@ private struct AuthBackdrop: View {
 }
 
 #Preview("Code error") {
-    AuthView(preview: .code, code: "12", error: Copy.text("ka", .smsCode)).environment(AppModel()).environment(\.appLanguage, "ka")
+    AuthView(preview: .code, code: "12", error: Words(lang: "ka").enterFullCode).environment(AppModel()).environment(\.appLanguage, "ka")
 }

@@ -176,7 +176,7 @@ struct FleetInviteSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
                 if !error.isEmpty { Note(text: error, bad: true) }
                 if over {
-                    PrimaryButton(title: "OK") { app.dropFleetInvite(invite.id) }
+                    PrimaryButton(title: Words(lang: app.lang).gotIt) { app.dropFleetInvite(invite.id) }
                 } else {
                     PrimaryButton(title: w.fleetInviteAccept, loading: sending == true) { answer(true) }
                     GhostButton(title: w.fleetInviteDecline) { answer(false) }

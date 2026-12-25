@@ -123,7 +123,7 @@ fun FleetInviteSheet(app: AppModel, invite: FleetInvite, onPostpone: () -> Unit)
             AppText(w.fleetInviteBody, Type.secondary(), color = AppColors.Ink2)
             if (error.isNotEmpty()) Note(error, bad = true)
             if (over) {
-                PrimaryButton("OK") { app.dropFleetInvite(invite.id) }
+                PrimaryButton(app.words.gotIt) { app.dropFleetInvite(invite.id) }
             } else {
                 PrimaryButton(w.fleetInviteAccept, loading = sending == true) { answer(true) }
                 GhostButton(w.fleetInviteDecline) { if (sending == null) answer(false) }

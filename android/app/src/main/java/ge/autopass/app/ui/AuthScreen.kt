@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -142,7 +143,7 @@ fun AuthScreen(app: AppModel, start: Step = Step.Phone) {
                         sendCode()
                     }
                     Step.Code -> {
-                        if (code.length != 6 || !code.all { it.isDigit() }) { error = app.text(CopyKey.smsCode); return@launch }
+                        if (code.length != 6 || !code.all { it.isDigit() }) { error = app.words.enterFullCode; return@launch }
                         app.signIn(tempCode, code)
                     }
                 }
@@ -171,7 +172,7 @@ fun AuthScreen(app: AppModel, start: Step = Step.Phone) {
     }
 
     val phoneBad = error == app.text(CopyKey.invalidPhone)
-    val codeBad = error == app.text(CopyKey.smsCode)
+    val codeBad = error == app.words.enterFullCode
     val consentBad = error == w.consentNeeded
 
     // System back from the code goes back to the number instead of closing the app.
@@ -240,8 +241,9 @@ fun AuthScreen(app: AppModel, start: Step = Step.Phone) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Box(Modifier.width(36.dp).height(4.dp).background(AppColors.Hairline, CircleShape))
             }
+            // One card at a time: an error replaces the hint, and the hint the header already says is not repeated.
             if (error.isNotEmpty()) Banner(error, bad = true)
-            if (notice.isNotEmpty()) Banner(notice, bad = false)
+            else if (notice.isNotEmpty() && notice != app.text(CopyKey.smsHint)) Banner(notice, bad = false)
 
             if (step == Step.Phone) {
                 Labeled(app.text(CopyKey.phone)) {
@@ -341,6 +343,9 @@ fun AuthScreen(app: AppModel, start: Step = Step.Phone) {
         }
     }
     }
+    // With the keyboard up the form scrolls the logo upwards: the status bar keeps its own navy strip,
+    // so the logo and the language button never run under the clock and battery.
+    Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(AppColors.Navy))
     }
 }
 

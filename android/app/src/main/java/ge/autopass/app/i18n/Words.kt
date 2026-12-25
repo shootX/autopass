@@ -56,6 +56,7 @@ class Words(val lang: String) {
     val personalData: String get() = run { pick("სახელი, გვარი, სქესი", "Name, surname, sex", "Имя, фамилия, пол") }
     val numberReleased: String get() = run { pick("90 დღე შეგიძლია აღადგინო", "You can restore it for 90 days", "Можно восстановить 90 дней") }
     val accountRestoredTitle: String get() = run { pick("ანგარიში აღდგა", "Account restored", "Аккаунт восстановлен") }
+    val enterFullCode: String get() = run { pick("შეიყვანეთ SMS-ით მიღებული 6-ნიშნა კოდი.", "Enter the 6-digit code from the SMS.", "Введите 6-значный код из SMS.") }
     val accountRestoredBody: String get() = run { pick("ქულები, პაკეტები და ვაუჩერები ადგილზეა.", "Your points, packages and vouchers are all here.", "Баллы, пакеты и ваучеры на месте.") }
     val gotIt: String get() = run { pick("კარგი", "OK", "Хорошо") }
     val repeatPassword: String get() = run { pick("გაიმეორე პაროლი", "Repeat password", "Повторите пароль") }
