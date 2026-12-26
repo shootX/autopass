@@ -128,3 +128,7 @@ Phase 2 done on `phase-2-design`. `xcodebuild` Debug iOS Simulator succeeded. Li
 
 ## 2026-11-06 — Giveaways removed
 - [x] Giveaways (tickets) are out of the app: shop sections, ticket model, `tickets/buy`, copy, tests in TESTING.md and the App Review notes. The backend still has them; the app ignores `tickets` and `my_tickets` in `shop/home`.
+
+## 2026-12-26 — Optional password sign-in
+- [x] Sign-in screen: "Sign in with a password" (phone + password, `POST login`), back to the SMS code. Profile > "Set a password" / "Change password" (`PasswordView`: `password/code` then `password`).
+- [ ] Device test.

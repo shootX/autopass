@@ -1,7 +1,7 @@
 import SwiftUI
 
 private enum ProfileRoute: Hashable {
-    case cars, packages, points, vouchers, edit, notifications, phone, email, unlock, help
+    case cars, packages, points, vouchers, edit, notifications, phone, email, password, unlock, help
 }
 
 struct ProfileView: View {
@@ -57,6 +57,9 @@ struct ProfileView: View {
                     ListRow(icon: "envelope", title: w.email, subtitle: emailLine, showsDivider: true) {
                         route = .email
                     }
+                    ListRow(icon: "key", title: PasswordView.title(app.user?.hasPassword == true, w), subtitle: app.user?.hasPassword == true ? nil : w.pick("სურვილისამებრ, SMS კოდის გარდა", "Optional, besides the SMS code", "По желанию, кроме SMS-кода"), showsDivider: true) {
+                        route = .password
+                    }
                     ListRow(icon: AppLock.biometryIcon, title: w.pick("სწრაფი შესვლა", "Quick unlock", "Быстрый вход"), subtitle: app.lock.hasPin ? (app.lock.biometricsOn ? "PIN · \(AppLock.biometryName)" : "PIN") : nil, showsDivider: true) {
                         route = .unlock
                     }
@@ -95,6 +98,7 @@ struct ProfileView: View {
                 case .notifications: NotificationSettingsView()
                 case .phone: ChangePhoneView()
                 case .email: EmailView()
+                case .password: PasswordView()
                 case .unlock: QuickUnlockSettingsView()
                 case .help: HelpView()
                 }

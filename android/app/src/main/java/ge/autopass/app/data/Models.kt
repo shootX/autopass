@@ -74,6 +74,8 @@ data class Account(
     val pushBooking: Boolean,
     val pushRenewal: Boolean,
     val pushPromo: Boolean,
+    // The account has a password of its own (2026-12-26); drivers who only used the SMS code have none yet.
+    val hasPassword: Boolean = false,
 ) {
     val isManager: Boolean get() = role == 1
     val spendable: Int get() = if (hasTestPoints) maxOf(0, points - testPoints) else points
@@ -100,6 +102,7 @@ data class Account(
                 pushBooking = flag(j["enable_push_wash_appointment"]),
                 pushRenewal = flag(j["enable_push_renewal_subscription"]),
                 pushPromo = flag(j["enable_push_special_promotions"]),
+                hasPassword = j.bool("has_password") ?: false,
             )
         }
 

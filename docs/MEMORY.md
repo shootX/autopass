@@ -486,3 +486,6 @@ Panel files 2026-12-24: company panel pages (`/partner/*`, `layouts.app`) link t
 
 - წაიშალა ყველა ფაილი, რომელსაც კოდი, გვერდი, ტესტი ან აპი არ იყენებდა, და ძველი დოკუმენტები (`fix.md`, root `memory.md`, `docs/STAGE3_QA.md`, `docs/TEST_LAUNCH_READINESS.md`, `docs/gewash-frontend-*.md`, `deploy/nginx`, iOS მაკეტები). git-ის ისტორიაში რჩება.
 - განზრახ რჩება: `gewash/public/v4/car-sedan.webp` (ორივე აპი ტვირთავს), `gewash/public/sw.js` (ძველ ინსტალაციებს წმენდს), `.well-known`, `ios/docs/design/logo`.
+
+## 2026-12-26 — Optional password sign-in
+The SMS code stays the main way in; a password is optional (owner's decision). `/api/login` stays on (the 2026-12-18 plan to turn it off is dropped). `users.password_set_at` only drives the app label ("Set" vs "Change"), never whether a password login is accepted. The `User` saving hook sets it whenever `password` changes, unless the same save sets `password_set_at` itself (the random password of an SMS-code sign-up passes `null`). Raw `DB::table` writes (RetireDefaultPasswords) skip the hook. The migration marks accounts created before 2026-12-18 19:00 UTC and all managers/admins as having a password, except those with `password_reset_required`. Contract: `docs/auth-contract.md`.

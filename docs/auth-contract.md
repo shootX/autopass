@@ -26,6 +26,17 @@ All requests from the SPA that may set or send the cookie must use `credentials:
 `/api/refresh`, `/api/refresh/logout`, `/api/logout`. CORS: only origins in `CORS_ALLOWED_ORIGINS` (comma list, `*` is
 ignored) get `Access-Control-Allow-Origin`; `Access-Control-Allow-Credentials: true`.
 
+### Optional password sign-in (2026-12-26)
+
+The SMS code stays the main way in; a password is optional.
+
+- `POST /api/login` `{phone, password}` signs in as before (same fleet-only check, `password_reset_required` still answers 403). No length rule at sign-in, so older 6-7 character passwords keep working.
+- New passwords are at least 8 characters everywhere (app, forgot-password flow, admin panel).
+- `user.has_password` (from `users.password_set_at`): false for drivers who only ever used the SMS code (they got a random password nobody knows). Any password someone chooses sets it.
+- Signed in, `POST /api/password/code` texts a code to the account's own number; `POST /api/password` `{temp_code, code, password}` sets the password, signs every other device out and returns a fresh session (same shape as `/auth/verify`) for this one.
+- An SMS-code sign-in no longer clears `password_reset_required`: only setting a new password does.
+- `POST /api/change_password` (forgot password) sends nothing to numbers outside every fleet.
+
 ### App sign-in without a password (2026-12-18)
 
 Only numbers a company named as a fleet car's driver, and car-wash staff, may sign in (`App\Services\Security\AppAccess`,

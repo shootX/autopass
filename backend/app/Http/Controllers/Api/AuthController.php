@@ -19,6 +19,7 @@ use App\Services\Sms\IssuedSms;
 use App\Services\Sms\SmsStatus;
 use App\Services\Sms\SmsUserMessage;
 use App\Support\Phone;
+use App\Support\SessionRevoker;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -153,10 +154,6 @@ class AuthController extends Controller
         if ($user->phone_verified_at === null) {
             $user->forceFill(['phone_verified_at' => now()])->save();
         }
-        if ($user->password_reset_required) {
-            // Nothing to reset any more: the app has no password.
-            $user->forceFill(['password_reset_required' => false])->save();
-        }
 
         $family = bin2hex(random_bytes(16));
         [, , $cookie] = $this->refreshTokens->start($user->fresh(), $family);
@@ -183,6 +180,7 @@ class AuthController extends Controller
             'email' => null,
             'phone' => $phone,
             'password' => Str::password(40),
+            'password_set_at' => null, // nobody knows this password: the app offers to set one
             'date_of_birth' => null,
             'role' => User::ROLE_USER,
             'referral_id' => null,
@@ -285,11 +283,11 @@ class AuthController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'setup_token' => 'required|string|min:20',
-            'password' => 'required|string|min:6',
+            'password' => 'required|string|min:'.self::PASSWORD_MIN.'|max:128',
         ]);
 
         if ($validator->fails()) {
-            return response()->json(['success' => false, 'error' => 'Пароль должен быть не менее 6 символов'], 422);
+            return response()->json(['success' => false, 'error' => self::passwordRuleText()], 422);
         }
 
         $user = $grants->consume((string) $request->setup_token, 'set_password');
@@ -321,9 +319,8 @@ class AuthController extends Controller
         Phone::matchStored($request);
         $validator = Validator::make($request->all(), [
             'phone' => 'required|string',
-            'password' => 'required|string|min:6',
-        ], [
-            'password.min' => 'Пароль должен быть не менее 6 символов',
+            // No length rule here: older passwords of 6-7 characters still sign in. New ones need PASSWORD_MIN.
+            'password' => 'required|string|max:255',
         ]);
 
         if ($validator->fails()) {
@@ -612,8 +609,8 @@ class AuthController extends Controller
         }
 
         $user = User::query()->where('phone', $request->phone)->first();
-        if (! $user) {
-            // Unknown number: same answer, no SMS.
+        if (! $user || AppAccess::forUser($user) !== AppAccess::OK) {
+            // Unknown number, or one no company has in its fleet: same answer, no SMS.
             return $this->decoySmsJson();
         }
 
@@ -654,11 +651,11 @@ class AuthController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'setup_token' => 'required|string|min:20',
-            'password' => 'required|string|min:6',
+            'password' => 'required|string|min:'.self::PASSWORD_MIN.'|max:128',
         ]);
 
         if ($validator->fails()) {
-            return response()->json(['success' => false, 'error' => $validator->errors()], 422);
+            return response()->json(['success' => false, 'error' => self::passwordRuleText()], 422);
         }
 
         $user = $grants->consume((string) $request->setup_token, 'reset_password');
@@ -673,6 +670,64 @@ class AuthController extends Controller
         $user->save();
 
         return response()->json(['success' => true, 'message' => 'Пароль успешно изменён. Можете войти.']);
+    }
+
+    /**
+     * POST /api/password/code (signed in). Optional password sign-in (2026-12-26): setting or changing the password
+     * from the profile is confirmed by an SMS code to the account's own number.
+     */
+    public function passwordCode(SmsChallengeService $sms)
+    {
+        try {
+            $issued = $sms->issueQueued(auth()->user(), 'reset');
+        } catch (AuthChallengeException $e) {
+            return $this->challengeError($e);
+        }
+
+        return $this->smsJson($issued);
+    }
+
+    /**
+     * POST /api/password (signed in): {temp_code, code, password}. Sets the password, signs every other device
+     * out, and hands this device a fresh session so it stays signed in.
+     */
+    public function passwordSet(Request $request, SmsChallengeService $sms)
+    {
+        $validator = Validator::make($request->all(), [
+            'temp_code' => 'required|string',
+            'code' => 'required|digits:6',
+            'password' => 'required|string|min:'.self::PASSWORD_MIN.'|max:128',
+        ]);
+        if ($validator->fails()) {
+            $error = $validator->errors()->has('password') ? self::passwordRuleText() : 'კოდი არასწორია.';
+
+            return response()->json(['success' => false, 'error' => $error], 422);
+        }
+
+        try {
+            // Scoped to the signed-in user: someone else's code is neither accepted nor burned.
+            $row = $sms->verify((string) $request->temp_code, (string) $request->code, 'reset', (int) auth()->id());
+        } catch (AuthChallengeException $e) {
+            return $this->challengeError($e);
+        }
+        if ((int) $row->user_id !== (int) auth()->id()) {
+            return response()->json(['success' => false, 'error' => 'კოდი არასწორია.'], 422);
+        }
+
+        /** @var User $user */
+        $user = auth()->user();
+        $user->password = (string) $request->password;
+        $user->forceFill(['password_reset_required' => false])->save();
+        SessionRevoker::user($user);
+
+        return $this->signIn($user->fresh());
+    }
+
+    public const PASSWORD_MIN = 8;
+
+    private static function passwordRuleText(): string
+    {
+        return 'პაროლი მინიმუმ '.self::PASSWORD_MIN.' სიმბოლო უნდა იყოს.';
     }
 
     public function deleteAccount(Request $request)

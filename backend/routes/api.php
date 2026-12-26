@@ -77,7 +77,7 @@ Route::get('/app-links', fn () => response()->json([
 Route::post('/auth/code', [AuthController::class, 'authCode'])->middleware('throttle:otp-send');
 Route::post('/auth/verify', [AuthController::class, 'authVerify'])->middleware('throttle:otp');
 Route::post('/auth/link', [AuthController::class, 'authLink'])->middleware('throttle:otp');
-// Old app builds (password). Turned off once the new builds are out.
+// Password sign-in, optional next to the SMS code (2026-12-26); register/* stay for old builds only.
 Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:otp-send');
 Route::post('/register/verify', [AuthController::class, 'verify'])->middleware('throttle:otp');
 Route::post('/register/set_password', [AuthController::class, 'set_password'])->middleware('throttle:otp');
@@ -102,6 +102,8 @@ Route::middleware(['auth:api', CorsMiddleware::class, EnsureApiSession::class])-
 
     Route::post('/account/delete', [AuthController::class, 'deleteAccount']);
 
+    Route::post('/password/code', [AuthController::class, 'passwordCode'])->middleware('throttle:otp-send');
+    Route::post('/password', [AuthController::class, 'passwordSet'])->middleware('throttle:otp');
     Route::post('/change_phone', [AuthController::class, 'changePhone'])->middleware('throttle:otp-send');
     Route::post('/change_phone/verify', [AuthController::class, 'changePhoneVerify'])->middleware('throttle:otp');
 
