@@ -58,10 +58,12 @@ class User extends Authenticatable implements JWTSubject
         'referral_id',
         'token_version',
         'deletion_requested_at',
+        'password_set_at',
     ];
 
     protected $appends = [
         'referrals_count',
+        'has_password',
     ];
 
     /**
@@ -75,6 +77,7 @@ class User extends Authenticatable implements JWTSubject
             'email_verified_at' => 'datetime',
             'phone_verified_at' => 'datetime',
             'deletion_requested_at' => 'datetime',
+            'password_set_at' => 'datetime',
             'password' => 'hashed',
             'points' => 'integer',
             'enable_push_special_promotions' => 'boolean',
@@ -255,7 +258,18 @@ class User extends Authenticatable implements JWTSubject
             if ((int) $user->test_points > max(0, (int) $user->points)) {
                 $user->test_points = max(0, (int) $user->points);
             }
+            // A password someone chose (the driver in the app, an admin in the panel) marks the account as having
+            // one. A save that sets password_set_at itself (the random password of an SMS-code sign-up) decides.
+            if ($user->isDirty('password') && ! array_key_exists('password_set_at', $user->getDirty())) {
+                $user->password_set_at = now();
+            }
         });
+    }
+
+    /** Whether this account has a password of its own, for the app's profile (2026-12-26). */
+    public function getHasPasswordAttribute(): bool
+    {
+        return $this->password_set_at !== null;
     }
 
     /** Points that came from real payments/bonuses (sandbox top-ups excluded). */

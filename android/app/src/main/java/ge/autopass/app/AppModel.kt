@@ -141,6 +141,18 @@ class AppModel : ViewModel() {
         accountRestored = json.bool("restored") == true
     }
 
+    /** Optional password sign-in (2026-12-26), next to the SMS code. */
+    suspend fun signInWithPassword(phone: String, password: String) {
+        val json = ApiClient.send("login", "POST", mapOf("phone" to phone, "password" to password), authorized = false)
+        adopt(json)
+        accountRestored = json.bool("restored") == true
+    }
+
+    /** The profile set a password: the server signed the other devices out and handed this one a fresh session. */
+    fun passwordSet(json: Json) {
+        Account.from(json["user"])?.let { user = it }
+    }
+
     /**
      * The one-time link from a company invite SMS (autopass.ge/i/<token>). A phone that is already signed in keeps
      * its session and ignores the link.

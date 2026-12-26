@@ -62,7 +62,9 @@ import ge.autopass.app.savePushSettings
 import ge.autopass.app.ui.theme.AppColors
 import ge.autopass.app.ui.theme.Radius
 import ge.autopass.app.ui.theme.Space
+import ge.autopass.app.ui.theme.TextRole
 import ge.autopass.app.ui.theme.Type
+import ge.autopass.app.ui.theme.appFont
 import ge.autopass.app.ui.theme.card
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -321,6 +323,86 @@ fun EmailScreen(app: AppModel) {
         }
     }
 }
+
+/** Profile > Set a password / Change password (2026-12-26), twin of the iOS PasswordView. The password is optional:
+ *  the SMS code always works. A code to the account's own number confirms it; the other devices are signed out,
+ *  this one gets a fresh session and stays signed in. */
+@Composable
+fun PasswordScreen(app: AppModel) {
+    val w = app.words
+    val nav = LocalNav.current
+    val scope = rememberCoroutineScope()
+    var tempCode by remember { mutableStateOf("") }
+    var code by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var repeat by remember { mutableStateOf("") }
+    var notice by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+
+    fun run(work: suspend () -> Unit) {
+        busy = true
+        scope.launch {
+            try { work(); error = "" } catch (e: Exception) { error = app.describe(e) }
+            busy = false
+        }
+    }
+    fun send() = run {
+        val json = ApiClient.send("password/code", "POST")
+        val temp = json.string("temp_code")
+        if (temp.isNullOrEmpty()) throw ApiError.Server(json.failureText ?: app.text(CopyKey.errorGeneric))
+        tempCode = temp
+        code = ""
+        notice = if (json.string("delivery") == "simulated") app.text(CopyKey.testSms) else app.text(CopyKey.smsHint)
+    }
+    val passwordKeys = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Next)
+
+    PushedScreen(title = passwordTitle(app.user?.hasPassword == true, w)) {
+        if (tempCode.isEmpty()) {
+            val phone = spokenPhone(app.user?.phone ?: "")
+            AppText(
+                w.pick(
+                    "პაროლით შესვლა სურვილისამებრია: SMS კოდით შესვლა ისევ იმუშავებს. დასადასტურებლად კოდს გამოგიგზავნით ნომერზე $phone.",
+                    "A password is optional: signing in with an SMS code keeps working. To confirm, we'll text a code to $phone.",
+                    "Пароль необязателен: вход по SMS-коду продолжит работать. Для подтверждения отправим код на $phone.",
+                ),
+                Type.secondary(), color = AppColors.Muted,
+            )
+            if (error.isNotEmpty()) Note(error, bad = true)
+            PrimaryButton(w.sendCode, loading = busy) { send() }
+        } else {
+            Labeled(app.text(CopyKey.smsCode)) { CodeEntry(code, { code = it }) }
+            Labeled(w.newPassword) { AppField(password, { password = it }, keyboard = passwordKeys, visual = PasswordVisualTransformation()) }
+            Labeled(w.repeatPassword) {
+                AppField(repeat, { repeat = it }, keyboard = passwordKeys.copy(imeAction = ImeAction.Done), visual = PasswordVisualTransformation())
+            }
+            AppText(
+                w.pick("მინიმუმ $PASSWORD_MIN სიმბოლო", "At least $PASSWORD_MIN characters", "Не меньше $PASSWORD_MIN символов"),
+                appFont(TextRole.Footnote), color = AppColors.Muted,
+            )
+            if (notice.isNotEmpty() && error.isEmpty()) Note(notice)
+            if (error.isNotEmpty()) Note(error, bad = true)
+            PrimaryButton(app.text(CopyKey.save), loading = busy) {
+                when {
+                    code.length != 6 -> error = w.enterFullCode
+                    password.length < PASSWORD_MIN -> error = app.text(CopyKey.shortPassword)
+                    password != repeat -> error = w.passwordsDiffer
+                    else -> run {
+                        val json = ApiClient.send("password", "POST", mapOf("temp_code" to tempCode, "code" to code, "password" to password))
+                        app.passwordSet(json)
+                        nav.pop()
+                    }
+                }
+            }
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { LinkButton(w.resend, enabled = !busy) { send() } }
+        }
+    }
+}
+
+const val PASSWORD_MIN = 8
+
+fun passwordTitle(hasPassword: Boolean, w: ge.autopass.app.i18n.Words): String =
+    if (hasPassword) w.changePassword else w.pick("პაროლის დაყენება", "Set a password", "Задать пароль")
 
 /** Questions and contacts the admin edits under Site → App content. */
 @Composable

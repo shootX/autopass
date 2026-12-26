@@ -70,6 +70,8 @@ struct Account: Equatable {
     var pushBooking: Bool
     var pushRenewal: Bool
     var pushPromo: Bool
+    /// The account has a password of its own (2026-12-26); drivers who only used the SMS code have none yet.
+    var hasPassword: Bool
 
     var isManager: Bool { role == 1 }
     var spendable: Int { hasTestPoints ? max(0, points - testPoints) : points }
@@ -95,6 +97,7 @@ struct Account: Equatable {
         pushBooking = Self.flag(json["enable_push_wash_appointment"])
         pushRenewal = Self.flag(json["enable_push_renewal_subscription"])
         pushPromo = Self.flag(json["enable_push_special_promotions"])
+        hasPassword = json.bool("has_password") ?? false
     }
 
     /// The server sends these as booleans or as 0/1.
