@@ -11,13 +11,16 @@ struct AuthView: View {
     @State private var notice: String
     @State private var error: String
     @State private var busy = false
+    @State private var password = ""
+    @State private var showPassword = false
     @FocusState private var focused: Field?
     @State private var phoneFocused = false
     private static let sheetBottom = "auth-sheet-bottom"
 
-    /// No password since 2026-12-18: the phone number, then a one-time SMS code.
-    fileprivate enum Step { case phone, code }
-    private enum Field { case phone, code }
+    /// The phone number, then a one-time SMS code (2026-12-18). A password is optional (2026-12-26): drivers who
+    /// set one in their profile, or got one from an admin, may sign in with it instead.
+    fileprivate enum Step { case phone, code, password }
+    private enum Field { case phone, code, password }
 
     init() {
         _step = State(initialValue: .phone)
@@ -104,27 +107,27 @@ struct AuthView: View {
     }
 
     private var hero: some View {
-        VStack(alignment: .leading, spacing: step == .phone ? 28 : Theme.Space.s16) {
+        VStack(alignment: .leading, spacing: welcome ? 28 : Theme.Space.s16) {
             HStack(alignment: .top) {
                 AutopassLogo(onNavy: true)
                     .frame(height: 88, alignment: .leading)
                 Spacer(minLength: Theme.Space.s8)
                 languageMenu
             }
-            if step != .phone {
+            if !welcome {
                 Text(mintLabel)
                     .appFont(size: 13, weight: .semibold, relativeTo: .footnote)
                     .foregroundStyle(Theme.mint)
                     .padding(.top, Theme.Space.s8)
             }
-            Text(step == .phone ? w.pick("კეთილი იყოს\nთქვენი მობრძანება", "Welcome\nto Autopass", "Добро\nпожаловать") : title)
-                .appFont(size: step == .phone ? 32 : 34, weight: .semibold, relativeTo: .largeTitle)
+            Text(welcome ? w.pick("კეთილი იყოს\nთქვენი მობრძანება", "Welcome\nto Autopass", "Добро\nпожаловать") : title)
+                .appFont(size: welcome ? 32 : 34, weight: .semibold, relativeTo: .largeTitle)
                 .foregroundStyle(Theme.surface)
-                .lineSpacing(step == .phone ? 4 : 0)
+                .lineSpacing(welcome ? 4 : 0)
                 .multilineTextAlignment(.leading)
-                .lineLimit(step == .phone ? 2 : nil)
+                .lineLimit(welcome ? 2 : nil)
                 .fixedSize(horizontal: false, vertical: true)
-            if step == .phone {
+            if welcome {
                 Capsule()
                     .fill(Theme.mint)
                     .frame(width: 40, height: 3)
@@ -137,7 +140,7 @@ struct AuthView: View {
                 }
                 .padding(.top, 16)
             }
-            if step != .phone {
+            if !welcome {
                 Capsule()
                     .fill(Theme.mint)
                     .frame(width: 36, height: 3)
@@ -211,6 +214,7 @@ struct AuthView: View {
             }
             fields
             PrimaryButton(title: actionTitle, loading: busy, action: submit)
+            if step != .code { switchMethod }
             if step == .phone { hint }
             Color.clear.frame(height: 1).id(Self.sheetBottom)
         }
@@ -233,6 +237,10 @@ struct AuthView: View {
     private var fields: some View {
         if step == .phone {
             labeled(app.text(.phone)) { phoneField }
+            consent
+        } else if step == .password {
+            labeled(app.text(.phone)) { phoneField }
+            labeled(app.text(.password)) { passwordField }
             consent
         } else {
             labeled(app.text(.smsCode)) { codeField }
@@ -374,6 +382,57 @@ struct AuthView: View {
         step == .phone ? w.pick("კოდის მიღება", "Get a code", "Получить код") : app.text(.login)
     }
 
+    /// The hero with the welcome text: the phone and password steps, not the code step.
+    private var welcome: Bool { step != .code }
+
+    /// SMS code or password, whichever the driver prefers.
+    private var switchMethod: some View {
+        Button(step == .phone
+            ? w.pick("პაროლით შესვლა", "Sign in with a password", "Войти по паролю")
+            : w.pick("SMS კოდით შესვლა", "Sign in with an SMS code", "Войти по SMS-коду")
+        ) {
+            password = ""
+            go(step == .phone ? .password : .phone)
+        }
+        .buttonStyle(.plain)
+        .appFont(.subheadline, weight: .semibold)
+        .foregroundStyle(Theme.navy)
+        .frame(maxWidth: .infinity, minHeight: 44)
+    }
+
+    private var passwordField: some View {
+        HStack(spacing: Theme.Space.s8) {
+            LatinPasswordField(text: $password, placeholder: app.text(.password), visible: showPassword)
+                .focused($focused, equals: .password)
+                .frame(height: Theme.Space.button)
+            Button { showPassword.toggle() } label: {
+                Image(systemName: showPassword ? "eye.slash" : "eye")
+                    .foregroundStyle(Theme.ink2)
+                    .frame(width: 44, height: 44)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(showPassword
+                ? w.pick("პაროლის დამალვა", "Hide password", "Скрыть пароль")
+                : w.pick("პაროლის ჩვენება", "Show password", "Показать пароль"))
+        }
+        .padding(.leading, Theme.Space.s16)
+        .frame(minHeight: Theme.Space.button)
+        .background(Theme.fieldFill)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.field))
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.Radius.field)
+                .strokeBorder(passwordBad ? Theme.danger : (focused == .password ? Theme.navy : Theme.fieldStroke), lineWidth: passwordBad || focused == .password ? 2 : 1)
+        )
+    }
+
+    private var passwordBad: Bool {
+        step == .password && (error == app.text(.badLogin) || error == enterPassword)
+    }
+
+    private var enterPassword: String {
+        w.pick("შეიყვანეთ პაროლი", "Enter your password", "Введите пароль")
+    }
+
     private var phoneBad: Bool { error == app.text(.invalidPhone) }
     private var codeBad: Bool { error == w.enterFullCode }
     private var consentBad: Bool { error == w.consentNeeded }
@@ -402,7 +461,15 @@ struct AuthView: View {
             case .code:
                 guard code.count == 6, code.allSatisfy(\.isNumber) else { error = w.enterFullCode; return }
                 try await app.signIn(tempCode: tempCode, code: code)
+            case .password:
+                guard let formatted = PhoneInput.api(phone) else { error = app.text(.invalidPhone); return }
+                guard !password.isEmpty else { error = enterPassword; return }
+                guard agreed else { error = w.consentNeeded; return }
+                try await app.signIn(phone: formatted, password: password)
             }
+        } catch APIError.rejected where step == .password {
+            // 401: wrong number or password; the server's own text is Russian.
+            error = app.text(.badLogin)
         } catch {
             self.error = app.describe(error)
             if step == .code { code = "" }
@@ -487,4 +554,8 @@ private struct AuthBackdrop: View {
 
 #Preview("Code error") {
     AuthView(preview: .code, code: "12", error: Words(lang: "ka").enterFullCode).environment(AppModel()).environment(\.appLanguage, "ka")
+}
+
+#Preview("Password") {
+    AuthView(preview: .password).environment(AppModel()).environment(\.appLanguage, "ka")
 }

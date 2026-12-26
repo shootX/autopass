@@ -55,6 +55,7 @@ class ScreensTest {
     @Test fun loginKa() = shot { AuthScreen(it) }
     @Test fun loginEn() = shot("en") { AuthScreen(it) }
     @Test fun loginCode() = shot { AuthScreen(it, Step.Code) }
+    @Test fun loginPassword() = shot { AuthScreen(it, Step.Password) }
     @Test fun lockScreen() = shot { LockScreen(it) }
     @Test fun quickUnlockSetup() = shot { QuickUnlockSetup(it) {} }
     private fun sample(app: AppModel) {

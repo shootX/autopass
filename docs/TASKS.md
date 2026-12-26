@@ -617,3 +617,9 @@ voucher-checker: `temp_code` მხოლოდ სტრინგია, რი
 ## 2026-12-25 — Unused files removed (owner)
 - [x] 64 files nothing referenced: gewash/public panel leftovers, voucher-checker Vite template assets, giveaway ticket images, admin demo scripts, unused brand SVGs, old ACME token, stock Laravel README, `car_brands_models.xlsx`, laravel/ui register/verify/home screens (routes off), welcome view, iOS `CarTemplate` image.
 - [x] Old docs: root `fix.md` and `memory.md` (GeWash era), `docs/STAGE3_QA.md`, `docs/TEST_LAUNCH_READINESS.md`, `docs/gewash-frontend-*.md`, `deploy/nginx` example (the server runs Caddy), `ios/docs/design/screens` + `boards` mockups. Links in ARCHITECTURE, PRD, RULES and ios DESIGN updated; older entries above keep their names as history.
+
+## 2026-12-26 — Optional password sign-in next to the SMS code (owner)
+- [x] Server: `users.password_set_at` → `user.has_password`; signed-in `POST /api/password/code` + `POST /api/password` (SMS code to the own number, signs other devices out, returns a fresh session); new passwords ≥ 8 characters everywhere; `/login` accepts older short passwords; an SMS-code sign-in no longer clears `password_reset_required`; forgot-password sends nothing to numbers outside every fleet.
+- [x] iOS + Android: "Sign in with a password" on the sign-in screen (phone + password), Profile > "Set a password" / "Change password".
+- [ ] Owner: try both apps on a phone after the next builds.
+- Tests: `OptionalPasswordLoginTest` (SQLite + PostgreSQL), Android `loginPassword` screenshot.

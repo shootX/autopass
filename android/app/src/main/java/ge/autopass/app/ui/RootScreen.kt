@@ -184,6 +184,7 @@ private fun RouteScreen(app: AppModel, route: Route) {
         Route.Notifications -> NotificationSettingsScreen(app)
         Route.ChangePhone -> ChangePhoneScreen(app)
         Route.Email -> EmailScreen(app)
+        Route.Password -> PasswordScreen(app)
         Route.QuickUnlock -> QuickUnlockSettingsScreen(app)
         Route.Help -> HelpScreen(app)
         is Route.ShopDetail -> ShopDetailScreen(app, route.productID, route.ownedID)

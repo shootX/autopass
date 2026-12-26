@@ -121,6 +121,23 @@ final class AppModel {
         accountRestored = json.bool("restored") == true
     }
 
+    /// Optional password sign-in (2026-12-26), next to the SMS code.
+    func signIn(phone: String, password: String) async throws {
+        let json = try await APIClient.shared.send(
+            "login",
+            method: "POST",
+            body: ["phone": phone, "password": password],
+            authorized: false
+        )
+        try await adopt(json)
+        accountRestored = json.bool("restored") == true
+    }
+
+    /// The profile set a password: the server signed the other devices out and handed this one a fresh session.
+    func passwordSet(_ json: JSON) {
+        if let account = Account(json["user"]) { user = account }
+    }
+
     /// The one-time link from a company invite SMS (autopass.ge/i/<token>). A phone that is already signed in
     /// keeps its session and ignores the link.
     func openInviteLink(_ token: String) async {
