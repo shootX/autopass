@@ -627,3 +627,7 @@ voucher-checker: `temp_code` მხოლოდ სტრინგია, რი
 ## 2026-12-24 — All e-mails in the invite brand (owner)
 - [x] Every mail (e-mail code, API key code, temporary password, corporate invite, admin "forgot password") now extends `mail.layout`: invite's navy/mint frame, embedded `logo-email.png`, navy hero, deep-navy footer. The forgot-password link used Laravel's default look; it is now `PasswordResetMail` (sent from `User::sendPasswordResetNotification`).
 - Tests: `BrandedMailsTest`.
+
+## 2026-12-24 — Legal form from a list (owner)
+- [x] Company registration and the admin company form pick the legal form from a list (შპს, სს, სპს, კს, კოოპერატივი, ი/მ, ააიპ, სსიპ, ფილიალი). Old free-text values stay valid when the admin edits that company.
+- Tests: `CorporateEmailInviteTest`.

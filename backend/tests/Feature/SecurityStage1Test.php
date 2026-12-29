@@ -667,7 +667,7 @@ class SecurityStage1Test extends TestCase
     {
         return [
             'name' => 'Company '.$code,
-            'legal_form' => 'LLC',
+            'legal_form' => 'შპს',
             'identification_code' => $code,
             'legal_address' => 'Tbilisi',
             'actual_address' => 'Tbilisi',

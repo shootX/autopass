@@ -492,3 +492,5 @@ The SMS code stays the main way in; a password is optional (owner's decision). `
 
 ## 2026-12-24 — Shared mail frame
 All HTML mails extend `resources/views/mail/layout.blade.php` (sections: title, preheader, eyebrow, heading, subheading, content). A new mail must extend it too; never the old forest/lime `#14482F` / `#B5DD3A` (`BrandedMailsTest` fails on them). Admin password reset sends `App\Mail\PasswordResetMail` instead of Laravel's notification mail.
+
+Legal form 2026-12-24 (owner): picked from `CorporateClientRules::LEGAL_FORMS` (short form stored, shown on invoices); registration accepts only the list, the admin form also keeps an older free-text value.

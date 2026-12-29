@@ -25,7 +25,7 @@
             </div>
             <div class="row">
                 <div class="col-md-6"><x-form-input required type="text" title="{{ __('admin.company') }}" name="name" :value="$invite->company_name"/></div>
-                <div class="col-md-6"><x-form-input required type="text" title="{{ __('admin.legal_form') }}" name="legal_form" small="{{ __('admin.legal_form_hint') }}"/></div>
+                <div class="col-md-6"><x-legal-form-select/></div>
                 <div class="col-md-6"><x-form-input required type="text" title="{{ __('admin.identification_code') }}" name="identification_code" small="{{ __('admin.corporate_register_login_hint') }}"/></div>
                 <div class="col-md-6">
                     <div class="form-group mt-3">
