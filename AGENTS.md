@@ -16,9 +16,10 @@
 |---|---|
 | `backend/` | Laravel API და ადმინი (სერვერი) |
 | `gewash/`, `lending/` | ვები (სერვერი) |
-| `deploy/` | სერვერის კონფიგი |
 | `ios/` | iOS აპი (SwiftUI, `ios/Autopass.xcodeproj`); აპის დოკუმენტაცია `ios/docs/`-ში |
 | `android/` | Android აპი (Kotlin + Compose) |
+
+სერვერის deploy სკრიპტი (`/opt/projects/autopass/deploy/contabo-auto-deploy.sh`) მხოლოდ სერვერზეა, ამ რეპოში არ არის; `deploy-contabo.yml` მას SSH-ით უშვებს.
 
 GitHub checks: `ios.yml` მხოლოდ `ios/`-ის ცვლილებაზე ეშვება, `android.yml` მხოლოდ `android/`-ზე, `product-checks.yml` PR-ზე აპის ცვლილებას ტოვებს. `main`-ზე ყოველი push მოწმდება, მაგრამ Deploy Contabo სერვერს არ ეხება, თუ ბოლო deploy-ის შემდეგ მხოლოდ `ios/` ან `android/` შეიცვალა.
 

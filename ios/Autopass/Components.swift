@@ -1015,8 +1015,6 @@ final class CheckoutController: UIViewController, WKNavigationDelegate, WKUIDele
     /// page it redirects to (/payment-success, paid or not) ends the checkout.
     private func leavesApp(_ url: URL) -> Bool {
         if url == start { return false }
-        let host = url.host?.lowercased() ?? ""
-        if host == "geocar.ge" || host.hasSuffix(".geocar.ge") { return true }
         return url.path.hasSuffix("/payment-success")
     }
 

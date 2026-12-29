@@ -14,6 +14,7 @@ use App\Models\UserCar;
 use App\Models\UserPackage;
 use App\Services\AccountEraser;
 use App\Services\CarBodyStatus;
+use App\Services\FleetInvites;
 use App\Support\AdminAudit;
 use App\Support\Phone;
 use App\Support\SessionRevoker;
@@ -99,9 +100,10 @@ class ClientsController extends Controller
         abort_unless((int) $request->user()?->role === User::ROLE_ADMIN, 403);
         Phone::prepare($request);
         $validator = Validator::make($request->all(), [
-            'name' => 'required|string|max:255',
-            'surname' => 'required|string|max:255',
-            'email' => 'required|email|max:255|unique:users,email,'.$client->id,
+            // Drivers who signed in by SMS code have no name, e-mail, sex or birth date yet (2026-12-29): all optional.
+            'name' => 'nullable|string|max:255',
+            'surname' => 'nullable|string|max:255',
+            'email' => 'nullable|email|max:255|unique:users,email,'.$client->id,
             'phone' => [
                 'required',
                 function (string $attribute, mixed $value, \Closure $fail) use ($client) {
@@ -115,8 +117,8 @@ class ClientsController extends Controller
                 },
                 Rule::unique('users', 'phone')->ignore($client->id),
             ],
-            'sex' => 'required|in:male,female',
-            'date_of_birth' => 'date',
+            'sex' => 'nullable|in:male,female',
+            'date_of_birth' => 'nullable|date',
             'password' => 'nullable|string|min:8',
         ]);
 
@@ -131,15 +133,17 @@ class ClientsController extends Controller
 
         $client->name = $request->name;
         $client->surname = $request->surname;
-        $client->email = $request->email;
+        $client->email = $request->filled('email') ? $request->email : null;
         $client->phone = $request->phone;
-        $client->sex = $request->sex;
-        $client->date_of_birth = $request->date_of_birth;
+        $client->sex = $request->filled('sex') ? $request->sex : null;
+        $client->date_of_birth = $request->filled('date_of_birth') ? $request->date_of_birth : null;
 
         $msg = __('admin.client_updated');
 
         if ($request->filled('password')) {
             $client->password = Hash::make($request->password);
+            // A new password from the admin is the reset: /login takes it from now on.
+            $client->forceFill(['password_reset_required' => false]);
             $msg .= ' '.__('admin.password_also_updated');
         }
 
@@ -154,6 +158,11 @@ class ClientsController extends Controller
         }
         foreach ($changed as $field => [$old, $new]) {
             AdminAudit::record('user', (int) $client->id, 'update', $field, $old, $new);
+        }
+        if (isset($changed['phone'])) {
+            // The company's driver phone is this account's phone (owner's rule, 2026-11-04), as when the driver
+            // changes it in the app: otherwise the car kept the old number.
+            FleetInvites::phoneChanged($client, $oldPhone);
         }
         if ($changed !== [] || $request->filled('password')) {
             // Login identifiers changed: whoever holds the old sessions must sign in again.

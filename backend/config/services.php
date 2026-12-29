@@ -68,4 +68,10 @@ return [
         'android' => env('APP_STORE_URL_ANDROID'),
     ],
 
+    // Who gets an e-mail when a company leaves its phone on autopass.ge (comma-separated). Empty: the admins.
+    'leads' => [
+        'email' => env('LEADS_NOTIFY_EMAIL'),
+        'admin_url' => env('ADMIN_URL', 'https://admin.autopass.ge'),
+    ],
+
 ];

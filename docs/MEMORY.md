@@ -494,3 +494,10 @@ The SMS code stays the main way in; a password is optional (owner's decision). `
 All HTML mails extend `resources/views/mail/layout.blade.php` (sections: title, preheader, eyebrow, heading, subheading, content). A new mail must extend it too; never the old forest/lime `#14482F` / `#B5DD3A` (`BrandedMailsTest` fails on them). Admin password reset sends `App\Mail\PasswordResetMail` instead of Laravel's notification mail.
 
 Legal form 2026-12-24 (owner): picked from `CorporateClientRules::LEGAL_FORMS` (short form stored, shown on invoices); registration accepts only the list, the admin form also keeps an older free-text value.
+
+## 2026-12-29 — სრული აუდიტის გასწორებები
+- Client IP: `TrustConfiguredProxies` takes `CF-Connecting-IP` only when the peer is in Cloudflare's ranges (`CLOUDFLARE` const, from cloudflare.com/ips). Update the list if Cloudflare adds ranges.
+- `password_reset_required` only refuses `/login`; refresh ignores it (setting it bumps `token_version`, which ends older sessions).
+- `SecurityHeaders` (web group) sets XFO/nosniff/Referrer/HSTS/a framing-only CSP when the response has none. A full script CSP is still not set.
+- Site leads are mailed (`SiteController::notify`, queued); a mail failure never loses the lead.
+- Array input that hits `(string)` casts answers 422 `Invalid input` (bootstrap/app.php renderer).

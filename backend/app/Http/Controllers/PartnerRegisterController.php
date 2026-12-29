@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CorporateClient;
 use App\Models\CorporateInvite;
 use App\Services\CorporateInvites;
 use App\Support\CorporateClientRules;
@@ -36,6 +37,12 @@ class PartnerRegisterController extends Controller
         ]);
         $password = $data['password'];
         unset($data['password']);
+        // The identification code becomes the panel login: another company that already signs in with it as its
+        // login would make the save fail (2026-12-29).
+        if (CorporateClient::query()->where('username', $data['identification_code'])->exists()) {
+            return back()->withInput($request->except('password', 'password_confirmation'))
+                ->withErrors(['identification_code' => __('validation.unique', ['attribute' => __('admin.identification_code')])]);
+        }
 
         $client = CorporateInvites::register($invite, $data, $password);
         if (! $client) {

@@ -75,7 +75,9 @@ class RefreshTokens
             $user = User::query()->find($row->user_id);
             $started = Carbon::parse($row->session_started_at);
             $over = $started->copy()->addMinutes((int) config('security.session_max_minutes', 43200))->lte(now());
-            if (! $user || $user->ban || $user->password_reset_required
+            // password_reset_required is no reason here: it only refuses the old password at /login. Setting it
+            // bumps token_version, which ends the sessions from before; an SMS-code sign-in after it stays (2026-12-29).
+            if (! $user || $user->ban
                 || (int) $user->token_version !== (int) $row->token_version
                 || Carbon::parse($row->expires_at)->lte(now()) || $over) {
                 $this->revokeFamily($row->family);

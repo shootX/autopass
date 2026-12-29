@@ -54,6 +54,9 @@ return [
     // Comma-separated proxy IPs/CIDRs whose X-Forwarded-* headers are trusted ('*' = any).
     'trusted_proxies' => env('TRUSTED_PROXIES'),
 
+    // Behind Cloudflare: a request from a Cloudflare address is the visitor in CF-Connecting-IP (TrustConfiguredProxies).
+    'cloudflare_client_ip' => filter_var(env('SECURITY_CLOUDFLARE_CLIENT_IP', true), FILTER_VALIDATE_BOOLEAN),
+
     'test_payment_allow_production' => filter_var(env('TEST_PAYMENT_ALLOW_PRODUCTION', false), FILTER_VALIDATE_BOOLEAN),
 
     'test_payment_phones' => array_values(array_filter(array_map(
