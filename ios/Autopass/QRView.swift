@@ -333,6 +333,9 @@ private final class ShieldCanvas<Content: View>: UIView {
         host.view.backgroundColor = .clear
         field.isSecureTextEntry = true
         field.isUserInteractionEnabled = false
+        // The hidden text field is only a screenshot shield: VoiceOver should read the QR inside, not an
+        // unnamed password field (2026-12-29 test).
+        field.isAccessibilityElement = false
         field.backgroundColor = .clear
         field.translatesAutoresizingMaskIntoConstraints = false
         addSubview(field)
@@ -343,6 +346,7 @@ private final class ShieldCanvas<Content: View>: UIView {
             field.bottomAnchor.constraint(equalTo: bottomAnchor),
         ])
         backgroundColor = .clear
+        accessibilityElements = [host.view as Any]
     }
 
     required init?(coder: NSCoder) { nil }

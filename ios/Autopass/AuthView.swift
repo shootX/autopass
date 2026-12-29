@@ -53,19 +53,15 @@ struct AuthView: View {
                 }
                 .scrollBounceBehavior(.basedOnSize)
                 .scrollDismissesKeyboard(.interactively)
-                .onChange(of: phoneFocused) { _, on in
-                    if on { withAnimation { proxy.scrollTo(Self.sheetBottom, anchor: .bottom) } }
-                }
-                .onChange(of: passwordFocused) { _, on in
-                    // The keyboard is still rising when the field reports focus: scroll once it is up.
+                // The keyboard is still rising when a field reports focus: scroll now and once more when it is up,
+                // so the button below the field ends up above the keyboard (2026-12-29 test: on iPhone SE the
+                // phone keyboard covered "Get a code").
+                .onChange(of: keyboardUp) { _, on in
                     guard on else { return }
                     withAnimation { proxy.scrollTo(Self.sheetBottom, anchor: .bottom) }
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
                         withAnimation { proxy.scrollTo(Self.sheetBottom, anchor: .bottom) }
                     }
-                }
-                .onChange(of: focused) { _, field in
-                    if field != nil { withAnimation { proxy.scrollTo(Self.sheetBottom, anchor: .bottom) } }
                 }
             }
         }
@@ -102,15 +98,21 @@ struct AuthView: View {
         }
     }
 
+    /// A field is being typed in.
+    private var keyboardUp: Bool { phoneFocused || passwordFocused || focused != nil }
+
     private var layout: some View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 Spacer(minLength: 8)
                 hero
-                Spacer(minLength: 32)
+                Spacer(minLength: keyboardUp ? 16 : 32)
             }
             .padding(.horizontal, 24)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // A tap on the navy part closes the keyboard (the number pad has no key for it).
+            .contentShape(Rectangle())
+            .onTapGesture { closeKeyboard() }
             sheet
         }
     }
@@ -136,7 +138,10 @@ struct AuthView: View {
                 .multilineTextAlignment(.leading)
                 .lineLimit(welcome ? 2 : nil)
                 .fixedSize(horizontal: false, vertical: true)
-            if welcome {
+                // The line break is only for the eye: VoiceOver read "იყოსთქვენი" as one word.
+                .accessibilityLabel((welcome ? w.pick("კეთილი იყოს\nთქვენი მობრძანება", "Welcome\nto Autopass", "Добро\nпожаловать") : title).replacingOccurrences(of: "\n", with: " "))
+            // With the keyboard up the three tags make room for the form (on iPhone SE it did not fit).
+            if welcome, !keyboardUp {
                 Capsule()
                     .fill(Theme.mint)
                     .frame(width: 40, height: 3)
@@ -345,7 +350,8 @@ struct AuthView: View {
     }
 
     private var codeField: some View {
-        TextField("000000", text: $code)
+        // The placeholder in the muted grey: the system's default one was hardly visible on the field.
+        TextField("", text: $code, prompt: Text("000000").foregroundStyle(Theme.muted))
             .keyboardType(.numberPad)
             .textContentType(.oneTimeCode)
             .focused($focused, equals: .code)
@@ -456,6 +462,10 @@ struct AuthView: View {
         error = ""
         notice = ""
         code = ""
+    }
+
+    private func closeKeyboard() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 
     private func submit() {

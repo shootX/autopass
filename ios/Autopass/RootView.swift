@@ -21,6 +21,8 @@ struct RootView: View {
                     offline
                 }
             }
+            // Under the lock screen the app stays drawn: VoiceOver must not read the plate, tabs or QR there.
+            .accessibilityHidden(app.phase == .ready && app.lock.locked)
             if app.phase == .ready, app.lock.locked {
                 LockView()
                     .transition(.opacity)
@@ -42,8 +44,10 @@ struct RootView: View {
         // The splash and the sign-in screen sit on navy, so their status bar text is white.
         .preferredColorScheme(splashVisible || app.phase == .restoring || app.phase == .signedOut || (app.phase == .ready && app.lock.locked) ? .dark : .light)
         .task { await app.restore() }
-        .task(id: app.phase) {
-            if app.phase == .ready { await PushRegistration.start() }
+        // The system's push question waits until the PIN offer is answered (and the app is unlocked):
+        // asked at once, it covered the PIN setup screen.
+        .task(id: pushMayAsk) {
+            if pushMayAsk { await PushRegistration.start() }
         }
         // After the first sign-in: offer a PIN and Face ID / Touch ID, once.
         .task(id: app.phase) {
@@ -63,6 +67,10 @@ struct RootView: View {
             default: break
             }
         }
+    }
+
+    private var pushMayAsk: Bool {
+        app.phase == .ready && !app.lock.locked && !offerQuickUnlock && (app.lock.hasPin || app.lock.offered)
     }
 
     private var splashBackdrop: some View {

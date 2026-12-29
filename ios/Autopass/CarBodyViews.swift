@@ -18,7 +18,7 @@ struct CarBodyCard: View {
             Text(choosing ? w.bodyToChoose : w.bodyNotKnown)
                 .textBodyStrong()
                 .foregroundStyle(Theme.ink)
-            Text(w.bodyBlocks)
+            Text(w.bodyBlocks(otherCars: app.cars.count > 1))
                 .textSecondary()
                 .foregroundStyle(Theme.ink2)
             if choosing && car.bodyIncomplete {
@@ -71,10 +71,13 @@ struct CarBodyCard: View {
 extension Words {
     var bodyToChoose: String { pick("ძარის ტიპი დასაზუსტებელია", "Body type to be confirmed", "Тип кузова нужно уточнить") }
     var bodyNotKnown: String { pick("ძარის ტიპი ჯერ ვერ დადგინდა", "Body type not known yet", "Тип кузова пока не определён") }
-    var bodyBlocks: String {
-        pick("სანამ ძარის ტიპი არ დადასტურდება, ამ მანქანისთვის პაკეტი და QR კოდი მიუწვდომელია. სხვა მანქანები ჩვეულებრივ მუშაობს.",
-             "Until the body type is confirmed, packages and the QR code are not available for this car. Your other cars work as usual.",
-             "Пока тип кузова не подтверждён, пакет и QR-код для этой машины недоступны. Остальные машины работают как обычно.")
+    /// "Your other cars work as usual" only when there are other cars.
+    func bodyBlocks(otherCars: Bool) -> String {
+        let base = pick("სანამ ძარის ტიპი არ დადასტურდება, ამ მანქანისთვის პაკეტი და QR კოდი მიუწვდომელია.",
+                        "Until the body type is confirmed, packages and the QR code are not available for this car.",
+                        "Пока тип кузова не подтверждён, пакет и QR-код для этой машины недоступны.")
+        guard otherCars else { return base }
+        return base + " " + pick("სხვა მანქანები ჩვეულებრივ მუშაობს.", "Your other cars work as usual.", "Остальные машины работают как обычно.")
     }
     var bodyIncomplete: String {
         pick("კატალოგი ამ მოდელის ყველა ვარიანტს არ ასახელებს. თუ შენი ძარა სიაში არ არის, მიმართე მხარდაჭერას.",
