@@ -234,6 +234,10 @@ private struct BranchMap: View {
     var lang: String
     var onPick: (Int) -> Void
 
+    @State private var locationOff = false
+
+    private var w: Words { Words(lang: lang) }
+
     var body: some View {
         let _ = camera.moves
         MapLibreMap(camera: camera, lang: lang)
@@ -251,7 +255,34 @@ private struct BranchMap: View {
                     }
                 }
             }
+            // "Where am I": the first tap asks for location, then the blue dot shows and the map moves to it (2026-12-29).
+            .overlay(alignment: .bottomTrailing) {
+                Button { if !camera.locate() { locationOff = true } } label: {
+                    Image(systemName: "location.fill")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundStyle(Theme.navy)
+                        .frame(width: 48, height: 48)
+                        .background(Theme.surface, in: Circle())
+                        .shadow(color: Theme.ink.opacity(0.18), radius: 6, y: 2)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(w.pick("ჩემი მდებარეობა", "My location", "Моё местоположение"))
+                .padding(.trailing, Theme.Space.s12)
+                .padding(.bottom, 40)
+            }
             .clipped()
+            .alert(w.pick("ლოკაცია გამორთულია", "Location is off", "Геолокация выключена"), isPresented: $locationOff) {
+                Button(w.pick("პარამეტრები", "Settings", "Настройки")) {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                }
+                Button(w.pick("გაუქმება", "Cancel", "Отмена"), role: .cancel) {}
+            } message: {
+                Text(w.pick(
+                    "რუქაზე თქვენი ადგილის საჩვენებლად ჩართეთ ლოკაცია Autopass-ისთვის პარამეტრებში.",
+                    "To show where you are on the map, allow location for Autopass in Settings.",
+                    "Чтобы показать вас на карте, разрешите Autopass доступ к геолокации в Настройках."
+                ))
+            }
     }
 }
 
@@ -271,6 +302,26 @@ private final class MapCamera: NSObject, MLNMapViewDelegate {
     func center(on coordinate: CLLocationCoordinate2D, zoom: Double) {
         target = (coordinate, zoom)
         view?.setCenter(coordinate, zoomLevel: zoom, animated: false)
+    }
+
+    /// Shows the driver's blue dot and moves the map to it; asks for location the first time. False when the
+    /// driver turned location off for the app, so the screen can point to Settings.
+    func locate() -> Bool {
+        guard let map = view else { return true }
+        switch map.locationManager.authorizationStatus {
+        case .denied, .restricted:
+            return false
+        default:
+            break
+        }
+        map.showsUserLocation = true
+        if let here = map.userLocation?.location, CLLocationCoordinate2DIsValid(here.coordinate), here.horizontalAccuracy >= 0 {
+            map.setCenter(here.coordinate, zoomLevel: 14, animated: true)
+        } else {
+            // No fix yet (or the permission prompt is up): follow the first one; panning by hand stops following.
+            map.setUserTrackingMode(.follow, animated: true, completionHandler: nil)
+        }
+        return true
     }
 
     func mapViewRegionIsChanging(_ mapView: MLNMapView) { moves += 1 }
@@ -295,6 +346,9 @@ private struct MapLibreMap: UIViewRepresentable {
         map.attributionButtonPosition = .bottomRight
         map.attributionButtonMargins = CGPoint(x: 8, y: 8)
         map.setCenter(camera.target.center, zoomLevel: camera.target.zoom, animated: false)
+        // The blue dot from the start when the driver already allowed location; asking waits for the button.
+        let status = map.locationManager.authorizationStatus
+        map.showsUserLocation = status == .authorizedWhenInUse || status == .authorizedAlways
         camera.view = map
         camera.lang = lang
         return map

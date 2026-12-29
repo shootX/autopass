@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -91,11 +92,15 @@ import ge.autopass.app.ui.theme.Space
 import ge.autopass.app.ui.theme.TextRole
 import ge.autopass.app.ui.theme.appFont
 import kotlinx.coroutines.delay
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.launch
 
 enum class Step { Phone, Code, Password }
 
 /** Sign in without a password (2026-12-18): the phone number, then a one-time SMS code. Same as the iOS AuthView. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun AuthScreen(app: AppModel, start: Step = Step.Phone) {
     val w = app.words
@@ -194,6 +199,11 @@ fun AuthScreen(app: AppModel, start: Step = Step.Phone) {
     val passwordBad = step == Step.Password && (error == app.text(CopyKey.badLogin) || error == enterPassword)
     // The hero with the welcome text: the phone and password steps, not the code step.
     val welcome = step != Step.Code
+
+    // With the keyboard up the sign-in button stays in view under the fields, not behind the keyboard (2026-12-29).
+    val buttonInView = remember { BringIntoViewRequester() }
+    val imeHeight = WindowInsets.ime.getBottom(LocalDensity.current)
+    LaunchedEffect(imeHeight, step) { if (imeHeight > 0) buttonInView.bringIntoView() }
 
     // System back from the code goes back to the number instead of closing the app.
     androidx.activity.compose.BackHandler(enabled = step != Step.Phone) { go(Step.Phone) }
@@ -377,6 +387,7 @@ fun AuthScreen(app: AppModel, start: Step = Step.Phone) {
             PrimaryButton(
                 if (step == Step.Phone) w.pick("კოდის მიღება", "Get a code", "Получить код") else app.text(CopyKey.login),
                 loading = busy,
+                modifier = Modifier.bringIntoViewRequester(buttonInView),
             ) { submit() }
 
             if (step != Step.Code) {

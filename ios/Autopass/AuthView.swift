@@ -15,6 +15,7 @@ struct AuthView: View {
     @State private var showPassword = false
     @FocusState private var focused: Field?
     @State private var phoneFocused = false
+    @State private var passwordFocused = false
     private static let sheetBottom = "auth-sheet-bottom"
 
     /// The phone number, then a one-time SMS code (2026-12-18). A password is optional (2026-12-26): drivers who
@@ -54,6 +55,14 @@ struct AuthView: View {
                 .scrollDismissesKeyboard(.interactively)
                 .onChange(of: phoneFocused) { _, on in
                     if on { withAnimation { proxy.scrollTo(Self.sheetBottom, anchor: .bottom) } }
+                }
+                .onChange(of: passwordFocused) { _, on in
+                    // The keyboard is still rising when the field reports focus: scroll once it is up.
+                    guard on else { return }
+                    withAnimation { proxy.scrollTo(Self.sheetBottom, anchor: .bottom) }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                        withAnimation { proxy.scrollTo(Self.sheetBottom, anchor: .bottom) }
+                    }
                 }
                 .onChange(of: focused) { _, field in
                     if field != nil { withAnimation { proxy.scrollTo(Self.sheetBottom, anchor: .bottom) } }
@@ -402,8 +411,13 @@ struct AuthView: View {
 
     private var passwordField: some View {
         HStack(spacing: Theme.Space.s8) {
-            LatinPasswordField(text: $password, placeholder: app.text(.password), visible: showPassword)
-                .focused($focused, equals: .password)
+            LatinPasswordField(
+                text: $password,
+                placeholder: app.text(.password),
+                visible: showPassword,
+                onFocus: { passwordFocused = $0 },
+                onReturn: { if !busy { submit() } }
+            )
                 .frame(height: Theme.Space.button)
             Button { showPassword.toggle() } label: {
                 Image(systemName: showPassword ? "eye.slash" : "eye")
@@ -421,7 +435,7 @@ struct AuthView: View {
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.field))
         .overlay(
             RoundedRectangle(cornerRadius: Theme.Radius.field)
-                .strokeBorder(passwordBad ? Theme.danger : (focused == .password ? Theme.navy : Theme.fieldStroke), lineWidth: passwordBad || focused == .password ? 2 : 1)
+                .strokeBorder(passwordBad ? Theme.danger : (passwordFocused ? Theme.navy : Theme.fieldStroke), lineWidth: passwordBad || passwordFocused ? 2 : 1)
         )
     }
 
