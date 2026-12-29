@@ -623,3 +623,7 @@ voucher-checker: `temp_code` მხოლოდ სტრინგია, რი
 - [x] iOS + Android: "Sign in with a password" on the sign-in screen (phone + password), Profile > "Set a password" / "Change password".
 - [ ] Owner: try both apps on a phone after the next builds.
 - Tests: `OptionalPasswordLoginTest` (SQLite + PostgreSQL), Android `loginPassword` screenshot.
+
+## 2026-12-24 — All e-mails in the invite brand (owner)
+- [x] Every mail (e-mail code, API key code, temporary password, corporate invite, admin "forgot password") now extends `mail.layout`: invite's navy/mint frame, embedded `logo-email.png`, navy hero, deep-navy footer. The forgot-password link used Laravel's default look; it is now `PasswordResetMail` (sent from `User::sendPasswordResetNotification`).
+- Tests: `BrandedMailsTest`.

@@ -489,3 +489,6 @@ Panel files 2026-12-24: company panel pages (`/partner/*`, `layouts.app`) link t
 
 ## 2026-12-26 — Optional password sign-in
 The SMS code stays the main way in; a password is optional (owner's decision). `/api/login` stays on (the 2026-12-18 plan to turn it off is dropped). `users.password_set_at` only drives the app label ("Set" vs "Change"), never whether a password login is accepted. The `User` saving hook sets it whenever `password` changes, unless the same save sets `password_set_at` itself (the random password of an SMS-code sign-up passes `null`). Raw `DB::table` writes (RetireDefaultPasswords) skip the hook. The migration marks accounts created before 2026-12-18 19:00 UTC and all managers/admins as having a password, except those with `password_reset_required`. Contract: `docs/auth-contract.md`.
+
+## 2026-12-24 — Shared mail frame
+All HTML mails extend `resources/views/mail/layout.blade.php` (sections: title, preheader, eyebrow, heading, subheading, content). A new mail must extend it too; never the old forest/lime `#14482F` / `#B5DD3A` (`BrandedMailsTest` fails on them). Admin password reset sends `App\Mail\PasswordResetMail` instead of Laravel's notification mail.
