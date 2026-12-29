@@ -105,7 +105,9 @@ final class AppModel {
             phase = .offline
             return
         }
-        if user != nil, !force { lock.lockIfSet() }
+        // Also after "Try again" on the offline screen: that path is still a cold start, so the PIN is asked
+        // (2026-12-29 test: skipping it here opened the app without the PIN).
+        if user != nil { lock.lockIfSet() }
         phase = user == nil ? .signedOut : .ready
     }
 
@@ -164,6 +166,16 @@ final class AppModel {
         user = nil
         tab = 0
         phase = .signedOut
+    }
+
+    /// Five wrong PINs: sign out and say why on the sign-in screen (it showed nothing before, 2026-12-29 test).
+    func signOutAfterWrongPins() async {
+        await forceSignOut()
+        linkError = Words(lang: lang).pick(
+            "PIN 5-ჯერ არასწორად შეიყვანეთ, ამიტომ აპიდან გამოხვედით. შედით თავიდან.",
+            "The PIN was wrong 5 times, so you were signed out. Please sign in again.",
+            "PIN введён неверно 5 раз, поэтому вы вышли из приложения. Войдите снова."
+        )
     }
 
     func reloadMe() async {

@@ -23,7 +23,8 @@ struct HomeView: View {
                 plan: plan,
                 company: car.flatMap { app.companyCar(plate: $0.plate) },
                 companyOwned: car?.companyCar,
-                cars: app.cars.map { ($0.id, $0.model.isEmpty ? displayPlate($0.plate) : $0.model) },
+                // The plate, as on the QR tab: two cars of one model read the same by name ("Camry / Camry").
+                cars: app.cars.map { ($0.id, displayPlate($0.plate).isEmpty ? $0.model : displayPlate($0.plate)) },
                 selectedCarID: car?.id,
                 branchName: branch?.name,
                 branchAddress: branch?.address,

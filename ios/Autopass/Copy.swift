@@ -248,7 +248,21 @@ struct Words {
     func expiredOn(_ date: String, _ percent: Int) -> String {
         pick("ვადა გაუვიდა \(date) · −\(percent)% აღარ მოქმედებს", "Ended \(date) · −\(percent)% no longer applies", "Истёк \(date) · скидка −\(percent)% больше не действует")
     }
-    func validUntil(_ date: String) -> String { pick("მოქმედებს \(date)-მდე", "Valid until \(date)", "Действует до \(date)") }
+    func validUntil(_ date: String) -> String { pick("მოქმედებს \(Self.kaUntil(date))", "Valid until \(date)", "Действует до \(date)") }
+
+    /// "18 იანვარი" -> "18 იანვრამდე": the month takes -მდე in its own form, not after a hyphen.
+    static func kaUntil(_ date: String) -> String {
+        for (month, until) in kaMonthsUntil where date.hasSuffix(month) {
+            return String(date.dropLast(month.count)) + until
+        }
+        return date + "-მდე"
+    }
+
+    private static let kaMonthsUntil: [(String, String)] = [
+        ("იანვარი", "იანვრამდე"), ("თებერვალი", "თებერვლამდე"), ("მარტი", "მარტამდე"), ("აპრილი", "აპრილამდე"),
+        ("მაისი", "მაისამდე"), ("ივნისი", "ივნისამდე"), ("ივლისი", "ივლისამდე"), ("აგვისტო", "აგვისტომდე"),
+        ("სექტემბერი", "სექტემბრამდე"), ("ოქტომბერი", "ოქტომბრამდე"), ("ნოემბერი", "ნოემბრამდე"), ("დეკემბერი", "დეკემბრამდე"),
+    ]
     func pointsSpoken(_ n: Int) -> String { pick("ქულები \(n)", "\(n) points", "Баллы: \(n)") }
 
     func carCount(_ n: Int) -> String {
@@ -301,7 +315,8 @@ struct Words {
     var fuel: String { pick("საწვავის ტიპი", "Fuel type", "Тип топлива") }
     var bodyType: String { pick("ძარის ტიპი", "Body type", "Тип кузова") }
     var petrol: String { pick("ბენზინი", "Petrol", "Бензин") }
-    var plateHint: String { pick("ნომერი: XX-777-XX, X ლათინური ასოა, 7 ციფრი", "Plate: XX-777-XX, X is a Latin letter, 7 a digit", "Номер: XX-777-XX, X — латинская буква, 7 — цифра") }
+    // An example plate: "XX-777-XX ... 7 ციფრი" read as "7 digits".
+    var plateHint: String { pick("ნომრის ფორმატი: AB-123-CD (ლათინური ასოები)", "Plate format: AB-123-CD (Latin letters)", "Формат номера: AB-123-CD (латинские буквы)") }
     var myPackages: String { pick("ჩემი პაკეტები", "My packages", "Мои пакеты") }
     var countAndPeriod: String { pick("რეცხვების რაოდენობა და ვადა", "Number of washes and period", "Количество моек и срок") }
     var period: String { pick("ვადა", "Period", "Срок") }

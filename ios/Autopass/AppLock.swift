@@ -65,8 +65,14 @@ final class AppLock {
 
     /// true when the PIN is right; a wrong one counts towards the five tries.
     func check(_ pin: String) -> Bool {
+        guard verify(pin) else { return false }
+        locked = false
+        return true
+    }
+
+    /// The current PIN, asked before it is changed or turned off; wrong ones count towards the same five tries.
+    func verify(_ pin: String) -> Bool {
         if PinStore.matches(pin) {
-            locked = false
             failures = 0
             return true
         }
@@ -82,6 +88,13 @@ final class AppLock {
         let context = LAContext()
         _ = context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
         return context.biometryType == .touchID ? "touchid" : "faceid"
+    }
+
+    /// Face ID (not Touch ID): the copy says "face", not "face or finger".
+    static var usesFace: Bool {
+        let context = LAContext()
+        _ = context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
+        return context.biometryType != .touchID
     }
 
     static var biometryName: String {
@@ -333,7 +346,7 @@ struct LockView: View {
     private func biometrics() async {
         // The app was closed right after the fifth wrong PIN: sign out now.
         if app.lock.exhausted {
-            await app.forceSignOut()
+            await app.signOutAfterWrongPins()
             return
         }
         await app.lock.unlockWithBiometrics(reason: w.pick("Autopass-ის გახსნა", "Open Autopass", "Открыть Autopass"))
@@ -346,7 +359,7 @@ struct LockView: View {
             return
         }
         if app.lock.exhausted {
-            Task { await app.forceSignOut() }
+            Task { await app.signOutAfterWrongPins() }
             return
         }
         let left = AppLock.maxTries - app.lock.failures
@@ -354,17 +367,30 @@ struct LockView: View {
     }
 }
 
+/// What the PIN screen is for. Changing or turning off asks the current PIN first (2026-12-29 test: anyone
+/// holding the unlocked phone could replace or remove it).
+enum QuickUnlockPurpose: String, Identifiable {
+    case set, change, turnOff
+    var id: String { rawValue }
+}
+
 /// Setting (or changing) the PIN, then the offer to turn on Face ID / Touch ID.
 struct QuickUnlockSetupView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
-    @State private var stage: Stage = .first
+    let purpose: QuickUnlockPurpose
+    @State private var stage: Stage
     @State private var first = ""
     @State private var pin = ""
     @State private var error = ""
     @State private var busy = false
 
-    private enum Stage { case first, again, biometrics }
+    private enum Stage { case current, first, again, biometrics }
+
+    init(purpose: QuickUnlockPurpose = .set) {
+        self.purpose = purpose
+        _stage = State(initialValue: purpose == .set ? .first : .current)
+    }
 
     private var w: Words { Words(lang: app.lang) }
 
@@ -375,8 +401,8 @@ struct QuickUnlockSetupView: View {
             VStack(spacing: 22) {
                 HStack {
                     Spacer()
-                    Button(w.pick("ახლა არა", "Not now", "Не сейчас")) {
-                        app.lock.markOffered()
+                    Button(purpose == .set ? w.pick("ახლა არა", "Not now", "Не сейчас") : w.pick("გაუქმება", "Cancel", "Отмена")) {
+                        if purpose == .set { app.lock.markOffered() }
                         dismiss()
                     }
                     .buttonStyle(.plain)
@@ -388,9 +414,7 @@ struct QuickUnlockSetupView: View {
                 if stage == .biometrics {
                     biometricsOffer
                 } else {
-                    Text(stage == .first
-                        ? w.pick("სწრაფი შესვლა: დააყენეთ 4-ნიშნა PIN", "Quick unlock: choose a 4-digit PIN", "Быстрый вход: задайте PIN из 4 цифр")
-                        : w.pick("გაიმეორეთ PIN", "Enter the PIN again", "Повторите PIN"))
+                    Text(prompt)
                         .appFont(size: 22, weight: .semibold, relativeTo: .title2)
                         .foregroundStyle(Theme.surface)
                         .multilineTextAlignment(.center)
@@ -408,6 +432,18 @@ struct QuickUnlockSetupView: View {
         .preferredColorScheme(.dark)
     }
 
+    private var prompt: String {
+        switch stage {
+        case .current:
+            return w.pick("შეიყვანეთ ახლანდელი PIN", "Enter your current PIN", "Введите текущий PIN")
+        case .first:
+            // No "4-ნიშნა": the line broke at its hyphen.
+            return w.pick("სწრაფი შესვლა: დააყენეთ ოთხციფრიანი PIN", "Quick unlock: choose a 4-digit PIN", "Быстрый вход: задайте PIN из 4 цифр")
+        case .again, .biometrics:
+            return w.pick("გაიმეორეთ PIN", "Enter the PIN again", "Повторите PIN")
+        }
+    }
+
     private var biometricsOffer: some View {
         VStack(spacing: 20) {
             Image(systemName: AppLock.biometryIcon)
@@ -417,7 +453,9 @@ struct QuickUnlockSetupView: View {
             Text(w.pick("ჩავრთოთ \(AppLock.biometryName)?", "Turn on \(AppLock.biometryName)?", "Включить \(AppLock.biometryName)?"))
                 .appFont(size: 22, weight: .semibold, relativeTo: .title2)
                 .foregroundStyle(Theme.surface)
-            Text(w.pick("აპი PIN-ის ნაცვლად სახით ან თითით გაიხსნება.", "The app will open with your face or finger instead of the PIN.", "Приложение будет открываться лицом или пальцем вместо PIN."))
+            Text(AppLock.usesFace
+                ? w.pick("აპი PIN-ის ნაცვლად სახით გაიხსნება.", "The app will open with your face instead of the PIN.", "Приложение будет открываться по лицу вместо PIN.")
+                : w.pick("აპი PIN-ის ნაცვლად თითის ანაბეჭდით გაიხსნება.", "The app will open with your fingerprint instead of the PIN.", "Приложение будет открываться по отпечатку пальца вместо PIN."))
                 .appFont(.subheadline)
                 .foregroundStyle(Theme.onNavyMuted)
                 .multilineTextAlignment(.center)
@@ -435,6 +473,24 @@ struct QuickUnlockSetupView: View {
     private func filled(_ value: String) {
         pin = ""
         switch stage {
+        case .current:
+            guard app.lock.verify(value) else {
+                if app.lock.exhausted {
+                    dismiss()
+                    Task { await app.signOutAfterWrongPins() }
+                    return
+                }
+                let left = AppLock.maxTries - app.lock.failures
+                error = w.pick("PIN არასწორია. დარჩა \(left) ცდა.", "Wrong PIN. \(left) tries left.", "Неверный PIN. Осталось попыток: \(left).")
+                return
+            }
+            error = ""
+            if purpose == .turnOff {
+                app.lock.turnOff()
+                dismiss()
+            } else {
+                stage = .first
+            }
         case .first:
             first = value
             error = ""
@@ -461,7 +517,7 @@ struct QuickUnlockSetupView: View {
 /// Profile > Quick unlock.
 struct QuickUnlockSettingsView: View {
     @Environment(AppModel.self) private var app
-    @State private var settingUp = false
+    @State private var pinScreen: QuickUnlockPurpose?
     @State private var busy = false
 
     private var w: Words { Words(lang: app.lang) }
@@ -482,7 +538,7 @@ struct QuickUnlockSettingsView: View {
                     title: app.lock.hasPin ? w.pick("PIN-ის შეცვლა", "Change PIN", "Сменить PIN") : w.pick("PIN-ის დაყენება", "Set a PIN", "Задать PIN"),
                     showsDivider: app.lock.hasPin && AppLock.biometricsAvailable
                 ) {
-                    settingUp = true
+                    pinScreen = app.lock.hasPin ? .change : .set
                 }
                 if app.lock.hasPin, AppLock.biometricsAvailable {
                     Toggle(isOn: Binding(
@@ -512,7 +568,7 @@ struct QuickUnlockSettingsView: View {
             if app.lock.hasPin {
                 ListGroup {
                     ListRow(icon: "lock.open", title: w.pick("სწრაფი შესვლის გამორთვა", "Turn off quick unlock", "Выключить быстрый вход"), showsChevron: false, destructive: true) {
-                        app.lock.turnOff()
+                        pinScreen = .turnOff
                     }
                 }
             }
@@ -520,8 +576,8 @@ struct QuickUnlockSettingsView: View {
         .navigationTitle(w.pick("სწრაფი შესვლა", "Quick unlock", "Быстрый вход"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
-        .fullScreenCover(isPresented: $settingUp) {
-            QuickUnlockSetupView()
+        .fullScreenCover(item: $pinScreen) { purpose in
+            QuickUnlockSetupView(purpose: purpose)
                 .environment(app)
         }
     }
