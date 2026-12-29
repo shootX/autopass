@@ -78,6 +78,18 @@ import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.location.LocationComponentActivationOptions
+import org.maplibre.android.location.modes.CameraMode
+import org.maplibre.android.location.modes.RenderMode
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.pm.PackageManager
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.outlined.MyLocation
+import androidx.core.content.ContextCompat
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression.coalesce
@@ -361,6 +373,7 @@ val LocalNoMap = androidx.compose.runtime.staticCompositionLocalOf { false }
 @Composable
 private fun BranchMap(branches: List<Branch>, selectedID: Int?, modifier: Modifier, onPick: (Int) -> Unit) {
     val first = branches.firstOrNull { it.hasPoint }
+    val w = words()
     Box(modifier.clipToBounds()) {
         // Screenshot tests have no GL surface: a plain tile stands in for the map.
         if (LocalInspectionMode.current || LocalNoMap.current) {
@@ -388,7 +401,10 @@ private fun BranchMap(branches: List<Branch>, selectedID: Int?, modifier: Modifi
                 m.cameraPosition = CameraPosition.Builder().target(LatLng(41.7151, 44.8271)).zoom(10.0).build()
                 m.addOnCameraMoveListener { moves++ }
                 m.addOnCameraIdleListener { moves++ }
-                m.setStyle(MAP_STYLE)
+                // The pins are placed from the map's projection: place them again once the map has its size.
+                view.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> moves++ }
+                // The blue dot from the start when the driver already allowed location.
+                m.setStyle(MAP_STYLE) { style -> if (hasLocation(context)) showUser(context, m, style, follow = false) }
                 map = m
             }
             onDispose { view.onDestroy() }
@@ -398,9 +414,16 @@ private fun BranchMap(branches: List<Branch>, selectedID: Int?, modifier: Modifi
         LaunchedEffect(map, lang) { map?.getStyle { it.restyle(lang) } }
         LaunchedEffect(map, first?.id) {
             first?.let { map?.cameraPosition = CameraPosition.Builder().target(LatLng(it.latitude, it.longitude)).zoom(11.0).build() }
+            moves++
         }
         AndroidView({ view }, Modifier.fillMaxSize())
         val m = map ?: return@Box
+        // "Where am I": asks for location the first time, then shows the blue dot and moves the map to it (2026-12-29).
+        val noLocation = w.pick("მდებარეობა ვერ დადგინდა. ჩართეთ ლოკაცია ტელეფონში.", "Couldn't find your location. Turn on location on the phone.", "Не удалось определить местоположение. Включите геолокацию.")
+        val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
+            if (granted.values.any { it }) m.style?.let { if (!showUser(context, m, it, follow = true)) Toast.makeText(context, noLocation, Toast.LENGTH_LONG).show() }
+            else Toast.makeText(context, w.pick("ლოკაციის ნებართვა გამორთულია. ჩართეთ ის აპის პარამეტრებში.", "Location is not allowed. Turn it on in the app's settings.", "Доступ к геолокации запрещён. Включите его в настройках приложения."), Toast.LENGTH_LONG).show()
+        }
         branches.filter { it.hasPoint }.forEach { branch ->
             key(branch.id) {
                 Box(
@@ -416,7 +439,56 @@ private fun BranchMap(branches: List<Branch>, selectedID: Int?, modifier: Modifi
                 ) { BranchPin(selected = branch.id == selectedID, closed = branch.isOpen() == false, label = branch.name) }
             }
         }
+        val me = w.pick("ჩემი მდებარეობა", "My location", "Моё местоположение")
+        Box(
+            Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = Space.s12, bottom = 40.dp)
+                .size(48.dp)
+                .shadow(6.dp, CircleShape)
+                .background(AppColors.Surface, CircleShape)
+                .clip(CircleShape)
+                .clickable(role = Role.Button) {
+                    val style = m.style ?: return@clickable
+                    if (hasLocation(context)) {
+                        if (!showUser(context, m, style, follow = true)) Toast.makeText(context, noLocation, Toast.LENGTH_LONG).show()
+                    } else {
+                        ask.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+                    }
+                }
+                .semantics { contentDescription = me },
+            contentAlignment = Alignment.Center,
+        ) { Icon(Icons.Outlined.MyLocation, contentDescription = null, tint = AppColors.Navy, modifier = Modifier.size(24.dp)) }
     }
+}
+
+private fun hasLocation(context: Context): Boolean =
+    listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+        .any { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
+
+/**
+ * The driver's blue dot on the map; with [follow] the map also moves to it. False when the phone has no fix yet
+ * and location is off (the dot then appears by itself once a fix comes).
+ */
+@SuppressLint("MissingPermission")
+private fun showUser(context: Context, map: MapLibreMap, style: Style, follow: Boolean): Boolean {
+    if (!hasLocation(context)) return false
+    val component = map.locationComponent
+    if (!component.isLocationComponentActivated) {
+        component.activateLocationComponent(LocationComponentActivationOptions.builder(context, style).useDefaultLocationEngine(true).build())
+    }
+    component.isLocationComponentEnabled = true
+    component.renderMode = RenderMode.NORMAL
+    if (!follow) return true
+    val last = component.lastKnownLocation
+    if (last != null) {
+        map.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(last.latitude, last.longitude), 14.0))
+        return true
+    }
+    // No fix yet: follow the first one that comes; moving the map by hand stops following.
+    component.cameraMode = CameraMode.TRACKING
+    val manager = context.getSystemService(Context.LOCATION_SERVICE) as? android.location.LocationManager
+    return manager?.let { androidx.core.location.LocationManagerCompat.isLocationEnabled(it) } ?: true
 }
 
 /** OpenStreetMap data in OpenFreeMap's style: free, no key or account. */

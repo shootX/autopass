@@ -631,12 +631,18 @@ struct LatinPasswordField: UIViewRepresentable {
     @Binding var text: String
     var placeholder: String
     var visible: Bool
+    /// SwiftUI's .focused does not see a UIKit field: the field reports focus itself, so the form can scroll it
+    /// above the keyboard (2026-12-29).
+    var onFocus: (Bool) -> Void = { _ in }
+    /// The keyboard's Go key; nil leaves the default Return.
+    var onReturn: (() -> Void)?
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     func makeUIView(context: Context) -> LatinTextField {
         let field = LatinTextField()
         field.delegate = context.coordinator
+        field.returnKeyType = onReturn == nil ? .default : .go
         field.keyboardType = .asciiCapable
         field.autocorrectionType = .no
         field.spellCheckingType = .no
@@ -687,6 +693,16 @@ struct LatinPasswordField: UIViewRepresentable {
 
         @objc func changed(_ field: UITextField) {
             parent.text = field.text ?? ""
+        }
+
+        func textFieldDidBeginEditing(_ field: UITextField) { parent.onFocus(true) }
+
+        func textFieldDidEndEditing(_ field: UITextField) { parent.onFocus(false) }
+
+        func textFieldShouldReturn(_ field: UITextField) -> Bool {
+            guard let onReturn = parent.onReturn else { return true }
+            onReturn()
+            return false
         }
     }
 }
