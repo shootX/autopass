@@ -80,7 +80,7 @@ it('lets an admin-set password sign in and moves the company car to a phone the 
     // No name, e-mail, sex or birth date: a driver who came in by SMS has none.
     $this->actingAs($admin)->post("/dashboard/clients/{$driver->id}/edit_save", [
         'phone' => '555 29 01 03', 'password' => 'newPass1234',
-    ])->assertRedirect(route('admin.clients'));
+    ])->assertRedirect(route('admin.clients.edit', $driver));
 
     $driver->refresh();
     expect($driver->phone)->toBe('555 29 01 03')
@@ -151,4 +151,19 @@ it('sends browser protection headers on the server pages', function () {
         ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
         ->assertHeader('X-Content-Type-Options', 'nosniff')
         ->assertHeader('Content-Security-Policy', "frame-ancestors 'self'; object-src 'none'; base-uri 'self'");
+});
+
+it('keeps the admin on a manager\'s form after saving and names the manager, not a client', function () {
+    $admin = makeUser('555290200', User::ROLE_ADMIN);
+    $manager = User::forceCreate(['phone' => '555 29 02 01', 'password' => 'oldPass99', 'role' => User::ROLE_MANAGER,
+        'phone_verified_at' => now(), 'ref_code' => 'A2903']);
+
+    $this->actingAs($admin)->post("/dashboard/clients/{$manager->id}/edit_save", [
+        'name' => 'Nika', 'phone' => '555 29 02 01',
+    ])->assertRedirect(route('admin.clients.edit', $manager))
+        ->assertSessionHas('message', __('admin.manager_updated'));
+
+    $this->actingAs($admin)->get(route('admin.clients.edit', $manager))
+        ->assertSee(__('admin.edit_manager'))
+        ->assertDontSee(__('admin.edit_client'));
 });

@@ -138,7 +138,8 @@ class ClientsController extends Controller
         $client->sex = $request->filled('sex') ? $request->sex : null;
         $client->date_of_birth = $request->filled('date_of_birth') ? $request->date_of_birth : null;
 
-        $msg = __('admin.client_updated');
+        $isManager = (int) $client->role === User::ROLE_MANAGER;
+        $msg = __($isManager ? 'admin.manager_updated' : 'admin.client_updated');
 
         if ($request->filled('password')) {
             $client->password = Hash::make($request->password);
@@ -169,7 +170,8 @@ class ClientsController extends Controller
             SessionRevoker::user($client);
         }
 
-        return redirect()->route('admin.clients')->with('message', $msg);
+        // The admin stays on the form they saved (manager or client), not thrown to the clients list.
+        return redirect()->route('admin.clients.edit', $client)->with('message', $msg);
     }
 
     public function delete(Request $request, User $client)
@@ -179,9 +181,10 @@ class ClientsController extends Controller
         }
         // Erased like an account the user deletes: a hard delete would take their packages, bookings and,
         // for a manager, the washes they approved along with them.
+        $wasManager = (int) $client->role === User::ROLE_MANAGER;
         AccountEraser::erase($client);
 
-        return redirect()->route('admin.clients')->with('message', __('admin.client_erased'));
+        return redirect()->route($wasManager ? 'admin.managers' : 'admin.clients')->with('message', __('admin.client_erased'));
     }
 
     public function packages(Request $request, User $client)

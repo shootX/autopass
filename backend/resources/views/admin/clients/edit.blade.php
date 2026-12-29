@@ -13,8 +13,11 @@
 @section('content')
     <div class="container-fluid px-4">
         <div class="card mt-4 mb-4">
-            <div class="card-header">{{ __('admin.edit_client') }}</div>
+            <div class="card-header">{{ (int) $client->role === \App\Models\User::ROLE_MANAGER ? __('admin.edit_manager') : __('admin.edit_client') }}</div>
             <div class="card-body table-responsive">
+                @if(session()->has('message'))
+                    <div class="alert alert-success">{{ session()->get('message') }}</div>
+                @endif
 
                 <form action="{{route('admin.clients.edit_save', $client->id)}}" method="post">
                     @csrf
