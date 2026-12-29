@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetApiLocale;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\TrustConfiguredProxies;
@@ -30,6 +31,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->api(append: [SetApiLocale::class]);
         $middleware->web(append: [
             SetLocale::class,
+            SecurityHeaders::class,
         ]);
 
         $middleware->validateCsrfTokens(except: [
@@ -55,6 +57,12 @@ return Application::configure(basePath: dirname(__DIR__))
                 }
 
                 return null;
+            }
+
+            // A field sent as a list or object where text is expected ({"phone": ["x"]}) is the caller's mistake: 422,
+            // not a 500 that looks like a server fault (2026-12-29).
+            if ($e instanceof ErrorException && str_contains($e->getMessage(), 'Array to string conversion')) {
+                return response()->json(['success' => false, 'error' => 'Invalid input'], 422);
             }
 
             Log::warning('request_failed', [

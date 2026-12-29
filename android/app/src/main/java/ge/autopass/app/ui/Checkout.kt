@@ -40,7 +40,7 @@ import ge.autopass.app.ui.theme.AppColors
 /**
  * The Flitt hosted checkout in a full-screen WebView, like the iOS InAppCheckout. The server's /payment/return page
  * must load (it asks the bank and grants what was paid); only the result page it sends on to (/payment-success,
- * paid or not) or a geocar.ge page ends the checkout. `onFinish(true|false)` from the result's `status`, null when
+ * paid or not) ends the checkout. `onFinish(true|false)` from the result's `status`, null when
  * closed by hand.
  */
 @SuppressLint("SetJavaScriptEnabled")
@@ -56,8 +56,6 @@ fun CheckoutDialog(url: String, onFinish: (Boolean?) -> Unit) {
     val start = remember(url) { Uri.parse(url) }
     fun leavesApp(uri: Uri): Boolean {
         if (uri == start) return false
-        val host = uri.host?.lowercase() ?: ""
-        if (host == "geocar.ge" || host.endsWith(".geocar.ge")) return true
         return (uri.path ?: "").endsWith("/payment-success")
     }
     Dialog(

@@ -1,5 +1,27 @@
 # დიზაინი — autopass
 
+## ცოცხალი ბრენდი (2026-12-29)
+
+**ახალი სამუშაოსთვის გამოიყენე მხოლოდ ეს.** autopass.ge (`lending/styles.css`), ადმინი და კომპანიის პანელი (`backend/public/css/umami-admin.css`), მეილები (`backend/resources/views/mail/layout.blade.php`), iOS (`Theme.navy`) და Android ერთ პალიტრაზეა:
+
+| Token | HEX | გამოყენება |
+|---|---|---|
+| navy | `#133A6B` | ძირითადი ფერი, ღილაკი, ლოგო, სათაური |
+| navy-deep | `#0B2545` | მუქი ფონი, მეილის ქვედა ნაწილი |
+| navy-2 | `#1C4A82` | navy-ის hover |
+| mint | `#9CCBB8` | აქცენტი, ზოლი navy-ზე |
+| sage | `#DCEBE4` | ჩიპი, კოდის ყუთი |
+| ink | `#0B1626` | ტექსტი |
+| muted | `#45505F` | მეორე ტექსტი |
+| step | `#F1F4F7` | სექციის ფონი |
+| ok | `#2F7A66` | დადასტურება |
+
+ფონტი: **FiraGO** (400/500/700, `lending/fonts`). ლოგო: `lending/img/logo.svg` (= `backend/public/brand/logo.svg`).
+
+ქვემოთ დარჩენილი forest/lime აღწერა ძველია (2026 შემოდგომის gewash-ის ვებ-აპი, რომელიც 2026-11-01-დან აღარ არის) და მხოლოდ ისტორიისთვის რჩება. `public/brand/logo-horizontal.svg` და `mark.svg` ცოცხალი ბრენდი არ არის.
+
+## ძველი: forest / lime (აღარ გამოიყენება)
+
 წყარო: `gewash/src/assets/brand/palette.json`, `tokens.css`, `gewash/src/index.css`, `gewash/tailwind.config.js`, `gewash/src/styles/_variables.scss`, `autopass.scss`, `v4.scss`, `lending/styles.css`, `backend/public/css/umami-admin.css`. ნიშანი აღწერილია `gewash/src/assets/brand/README.md`-ში (brand kit v1.0, concept #8).
 
 პალიტრა არის forest / lime. ძველი Geocar-ის navy/gold და PR #1-ის `#12284b` / `#e4b23c` `main`-ზე აღარ არის. SCSS-ის ძველი სახელები (`$color-blue-*`, `$color-yellow-*`, `$font-roboto`) შენარჩუნებულია, მნიშვნელობები ახალი ბრენდისაა (`_variables.scss`).

@@ -623,3 +623,26 @@ voucher-checker: `temp_code` მხოლოდ სტრინგია, რი
 - [x] iOS + Android: "Sign in with a password" on the sign-in screen (phone + password), Profile > "Set a password" / "Change password".
 - [ ] Owner: try both apps on a phone after the next builds.
 - Tests: `OptionalPasswordLoginTest` (SQLite + PostgreSQL), Android `loginPassword` screenshot.
+
+## 2026-12-24 — All e-mails in the invite brand (owner)
+- [x] Every mail (e-mail code, API key code, temporary password, corporate invite, admin "forgot password") now extends `mail.layout`: invite's navy/mint frame, embedded `logo-email.png`, navy hero, deep-navy footer. The forgot-password link used Laravel's default look; it is now `PasswordResetMail` (sent from `User::sendPasswordResetNotification`).
+- Tests: `BrandedMailsTest`.
+
+## 2026-12-24 — Legal form from a list (owner)
+- [x] Company registration and the admin company form pick the legal form from a list (შპს, სს, სპს, კს, კოოპერატივი, ი/მ, ააიპ, სსიპ, ფილიალი). Old free-text values stay valid when the admin edits that company.
+- Tests: `CorporateEmailInviteTest`.
+
+## 2026-12-29 — სრული აუდიტის გასწორებები
+
+- [x] Cloudflare-ის მიღმა სერვერი ნამდვილ IP-ს ხედავს (`CF-Connecting-IP`, მხოლოდ Cloudflare-ის მისამართებიდან; `SECURITY_CLOUDFLARE_CLIENT_IP=false` თიშავს).
+- [x] SMS-ით შესვლა `password_reset_required`-ით აღარ გამოდის ყოველ 24 საათში (refresh ამ ნიშანს აღარ ამოწმებს).
+- [x] ადმინის მიერ დაყენებული პაროლი ხსნის `password_reset_required`-ს; ადმინის ნომრის ცვლილება კომპანიის მანქანასაც გადაჰყვება; სახელი, გვარი, ელფოსტა, სქესი და დაბადების თარიღი არასავალდებულოა, ცარიელი თარიღი აღარ ხდება „დღეს“.
+- [x] საიტის მოთხოვნა მეილით მიდის (`LEADS_NOTIFY_EMAIL`, ცარიელზე ადმინებს; ბმული `ADMIN_URL`).
+- [x] სიად გამოგზავნილი ველი 422-ს აბრუნებს, არა 500-ს. ფლოტის და SMS-ის ქართული პასუხები en/ru-ზეც ითარგმნება.
+- [x] Postgres: `users_phone_digits_index` (migrate).
+- [x] მოწვევით რეგისტრაცია: დაკავებული login 500-ის ნაცვლად ველის შეცდომაა.
+- [x] სერვერის გვერდებზე X-Frame-Options, nosniff, Referrer-Policy, HSTS და CSP (`frame-ancestors`, `object-src`, `base-uri`).
+- [x] iOS privacy manifest-ში ელფოსტა; `geocar.ge` ჰოსტი ამოღებულია (`geocar://` სქემა რჩება ძველი რეფერალური ბმულებისთვის).
+- [x] PR #84 და #85 ამ PR-შია.
+- [ ] სერვერი (მფლობელი): ახალი APK `/autopass.apk`-ზე (`/mnt/project-files/android/autopass-release-2026-12-29.apk`, release გასაღები; ძველი debug ვერსია ერთხელ უნდა წაიშალოს), `LEADS_NOTIFY_EMAIL` სურვილისამებრ, Cloudflare Access admin-ზე, Autolime ბანერის წაშლა, AASA-ს Content-Type, GeocarAPP-ის დაარქივება.
+- [ ] არ შეიცვალა: API PATCH ახალ მძღოლს სახელს არ ითხოვს (პანელიც ასეა; სავალდებულო გახდომა ძველ ინტეგრაციებს დაარღვევდა).

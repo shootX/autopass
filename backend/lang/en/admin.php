@@ -395,6 +395,7 @@ return [
     'corporate_token_confirm' => 'The current API key will stop working. Reset it?',
     'corporate_token_reset' => 'API key reset.',
     'legal_form' => 'Legal form',
+    'legal_form_pick' => 'Choose the legal form',
     'legal_form_hint' => 'LLC, JSC and others',
     'identification_code' => 'Identification code',
     'identification_taken' => 'This identification code is already used.',

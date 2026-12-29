@@ -395,6 +395,7 @@ return [
     'corporate_token_confirm' => 'ძველი API გასაღები გაუქმდება. განვაახლოთ?',
     'corporate_token_reset' => 'API გასაღები განახლდა.',
     'legal_form' => 'სამართლებრივი ფორმა',
+    'legal_form_pick' => 'აირჩიეთ სამართლებრივი ფორმა',
     'legal_form_hint' => 'შპს, სს, სსკ და სხვა',
     'identification_code' => 'საიდენტიფიკაციო კოდი',
     'identification_taken' => 'ეს საიდენტიფიკაციო კოდი უკვე გამოყენებულია.',

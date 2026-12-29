@@ -21,15 +21,15 @@
 
                     <div class="form-group">
                         <label for="name" class="form-label">{{ __('admin.first_name') }}</label>
-                        <input type="text" class="form-control" id="name" name="name" value="{{old('name', $client->name)}}" required>
+                        <input type="text" class="form-control" id="name" name="name" value="{{old('name', $client->name)}}">
                     </div>
                     <div class="form-group mt-3">
                         <label for="surname" class="form-label">{{ __('admin.last_name') }}</label>
-                        <input type="text" class="form-control" id="surname" name="surname" value="{{old('surname', $client->surname)}}" required>
+                        <input type="text" class="form-control" id="surname" name="surname" value="{{old('surname', $client->surname)}}">
                     </div>
                     <div class="form-group mt-3">
                         <label for="email" class="form-label">Email</label>
-                        <input type="email" class="form-control" id="email" name="email" value="{{old('email', $client->email)}}" required>
+                        <input type="email" class="form-control" id="email" name="email" value="{{old('email', $client->email)}}">
                     </div>
                     <div class="form-group mt-3">
                         <label for="phone" class="form-label">{{ __('admin.phone') }}</label>
@@ -38,13 +38,15 @@
                     <div class="form-group mt-3">
                         <label for="sex" class="form-label">{{ __('admin.sex') }}</label>
                         <select id="sex" class="form-select" name="sex">
+                            {{-- Drivers who came in by SMS have none: the admin need not invent one. --}}
+                            <option value="" @if(! in_array($client->sex, ['male', 'female'], true)) selected @endif>—</option>
                             <option @if($client->sex == "male") selected @endif value="male">{{ __('admin.male') }}</option>
                             <option @if($client->sex == "female") selected @endif value="female">{{ __('admin.female') }}</option>
                         </select>
                     </div>
                     <div class="form-group mt-3">
                         <label for="date_of_birth" class="form-label">{{ __('admin.birth_date') }}</label>
-                        <input type="date" class="form-control" id="date_of_birth" name="date_of_birth" value="{{old('date_of_birth', \Carbon\Carbon::parse($client->date_of_birth)->format('Y-m-d'))}}" required>
+                        <input type="date" class="form-control" id="date_of_birth" name="date_of_birth" value="{{ old('date_of_birth', $client->date_of_birth?->format('Y-m-d')) }}">
                     </div>
 
                     <div class="form-group mt-5">

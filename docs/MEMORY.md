@@ -489,3 +489,15 @@ Panel files 2026-12-24: company panel pages (`/partner/*`, `layouts.app`) link t
 
 ## 2026-12-26 — Optional password sign-in
 The SMS code stays the main way in; a password is optional (owner's decision). `/api/login` stays on (the 2026-12-18 plan to turn it off is dropped). `users.password_set_at` only drives the app label ("Set" vs "Change"), never whether a password login is accepted. The `User` saving hook sets it whenever `password` changes, unless the same save sets `password_set_at` itself (the random password of an SMS-code sign-up passes `null`). Raw `DB::table` writes (RetireDefaultPasswords) skip the hook. The migration marks accounts created before 2026-12-18 19:00 UTC and all managers/admins as having a password, except those with `password_reset_required`. Contract: `docs/auth-contract.md`.
+
+## 2026-12-24 — Shared mail frame
+All HTML mails extend `resources/views/mail/layout.blade.php` (sections: title, preheader, eyebrow, heading, subheading, content). A new mail must extend it too; never the old forest/lime `#14482F` / `#B5DD3A` (`BrandedMailsTest` fails on them). Admin password reset sends `App\Mail\PasswordResetMail` instead of Laravel's notification mail.
+
+Legal form 2026-12-24 (owner): picked from `CorporateClientRules::LEGAL_FORMS` (short form stored, shown on invoices); registration accepts only the list, the admin form also keeps an older free-text value.
+
+## 2026-12-29 — სრული აუდიტის გასწორებები
+- Client IP: `TrustConfiguredProxies` takes `CF-Connecting-IP` only when the peer is in Cloudflare's ranges (`CLOUDFLARE` const, from cloudflare.com/ips). Update the list if Cloudflare adds ranges.
+- `password_reset_required` only refuses `/login`; refresh ignores it (setting it bumps `token_version`, which ends older sessions).
+- `SecurityHeaders` (web group) sets XFO/nosniff/Referrer/HSTS/a framing-only CSP when the response has none. A full script CSP is still not set.
+- Site leads are mailed (`SiteController::notify`, queued); a mail failure never loses the lead.
+- Array input that hits `(string)` casts answers 422 `Invalid input` (bootstrap/app.php renderer).

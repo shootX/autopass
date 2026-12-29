@@ -24,6 +24,7 @@
             <file>tests/Feature/FullAudit20261222Test.php</file>
             <file>tests/Feature/CorporateApiKeysTest.php</file>
             <file>tests/Feature/CorporateMcpTest.php</file>
+            <file>tests/Feature/Audit20261229FixesTest.php</file>
             <directory>tests/Integration</directory>
         </testsuite>
     </testsuites>

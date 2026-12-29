@@ -271,6 +271,6 @@ class CorporateController extends Controller
 
     private function validateClient(Request $request, ?CorporateClient $current = null): array
     {
-        return CorporateClientRules::validate($request, $current?->id);
+        return CorporateClientRules::validate($request, $current?->id, true, [], $current?->legal_form);
     }
 }

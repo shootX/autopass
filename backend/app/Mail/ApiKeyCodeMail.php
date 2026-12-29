@@ -30,6 +30,8 @@ class ApiKeyCodeMail extends Mailable
     {
         return new Content(view: 'mail.verification', with: [
             'title' => 'Autopass · API გასაღების კოდი',
+            'eyebrow' => 'Autopass Business',
+            'heading' => 'API გასაღების კოდი',
             'intro' => 'კომპანიის API გასაღების სანახავად',
             'ignore' => 'თუ კოდი თქვენ არ მოგითხოვიათ, არავის გაუზიაროთ და შეცვალეთ პანელის პაროლი.',
         ]);
