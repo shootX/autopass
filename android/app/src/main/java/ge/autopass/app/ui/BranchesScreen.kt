@@ -401,6 +401,8 @@ private fun BranchMap(branches: List<Branch>, selectedID: Int?, modifier: Modifi
                 m.cameraPosition = CameraPosition.Builder().target(LatLng(41.7151, 44.8271)).zoom(10.0).build()
                 m.addOnCameraMoveListener { moves++ }
                 m.addOnCameraIdleListener { moves++ }
+                // The pins are placed from the map's projection: place them again once the map has its size.
+                view.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> moves++ }
                 // The blue dot from the start when the driver already allowed location.
                 m.setStyle(MAP_STYLE) { style -> if (hasLocation(context)) showUser(context, m, style, follow = false) }
                 map = m
@@ -412,6 +414,7 @@ private fun BranchMap(branches: List<Branch>, selectedID: Int?, modifier: Modifi
         LaunchedEffect(map, lang) { map?.getStyle { it.restyle(lang) } }
         LaunchedEffect(map, first?.id) {
             first?.let { map?.cameraPosition = CameraPosition.Builder().target(LatLng(it.latitude, it.longitude)).zoom(11.0).build() }
+            moves++
         }
         AndroidView({ view }, Modifier.fillMaxSize())
         val m = map ?: return@Box

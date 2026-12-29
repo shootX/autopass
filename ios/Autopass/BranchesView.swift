@@ -226,7 +226,9 @@ struct BranchesView: View {
     }
 }
 
-/// The map with the branch pins over it; the pins follow the camera.
+/// The map with a pin per branch. The pins are the map's own annotations, so MapLibre keeps each one on its
+/// branch while the map moves. (Until 2026-12-29 they were SwiftUI views placed over the map from the camera;
+/// those were placed before the map had its size and stayed bunched in the corner or off their spot.)
 private struct BranchMap: View {
     let camera: MapCamera
     var branches: [Branch]
@@ -239,22 +241,7 @@ private struct BranchMap: View {
     private var w: Words { Words(lang: lang) }
 
     var body: some View {
-        let _ = camera.moves
-        MapLibreMap(camera: camera, lang: lang)
-            .overlay(alignment: .topLeading) {
-                ForEach(branches) { branch in
-                    if let point = camera.point(of: branch.coordinate) {
-                        Button { onPick(branch.id) } label: {
-                            BranchPin(selected: branch.id == selected, closed: branch.isOpen() == false, label: branch.name)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(branch.name)
-                        // The pin's bottom sits on the branch.
-                        .frame(width: 160, height: 120, alignment: .bottom)
-                        .position(x: point.x, y: point.y - 60)
-                    }
-                }
-            }
+        MapLibreMap(camera: camera, lang: lang, branches: branches, selected: selected, onPick: onPick)
             // "Where am I": the first tap asks for location, then the blue dot shows and the map moves to it (2026-12-29).
             .overlay(alignment: .bottomTrailing) {
                 Button { if !camera.locate() { locationOff = true } } label: {
@@ -289,15 +276,13 @@ private struct BranchMap: View {
 /// The live map behind the pins: where a branch sits on screen, and a tick on every camera move.
 @Observable
 private final class MapCamera: NSObject, MLNMapViewDelegate {
-    var moves = 0
     @ObservationIgnored weak var view: MLNMapView?
+    @ObservationIgnored var onPick: (Int) -> Void = { _ in }
+    @ObservationIgnored private var pins: [Int: BranchAnnotation] = [:]
+    @ObservationIgnored private var shown: [Int: (selected: Bool, closed: Bool, label: String)] = [:]
     // Tbilisi until the branches load, as on Android.
     @ObservationIgnored var target = (center: CLLocationCoordinate2D(latitude: 41.7151, longitude: 44.8271), zoom: 10.0)
     @ObservationIgnored var lang = ""
-
-    func point(of coordinate: CLLocationCoordinate2D) -> CGPoint? {
-        view.map { $0.convert(coordinate, toPointTo: $0) }
-    }
 
     func center(on coordinate: CLLocationCoordinate2D, zoom: Double) {
         target = (coordinate, zoom)
@@ -324,8 +309,58 @@ private final class MapCamera: NSObject, MLNMapViewDelegate {
         return true
     }
 
-    func mapViewRegionIsChanging(_ mapView: MLNMapView) { moves += 1 }
-    func mapView(_ mapView: MLNMapView, regionDidChangeAnimated animated: Bool) { moves += 1 }
+    /// Adds, removes and redraws the pins so they match the branches shown and the picked one.
+    func sync(_ branches: [Branch], selected: Int?) {
+        guard let map = view else { return }
+        let wanted = Dictionary(branches.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let gone = pins.filter { wanted[$0.key] == nil }
+        if !gone.isEmpty {
+            map.removeAnnotations(Array(gone.values))
+            gone.keys.forEach { pins[$0] = nil; shown[$0] = nil }
+        }
+        var added: [BranchAnnotation] = []
+        for branch in branches {
+            let state = (selected: branch.id == selected, closed: branch.isOpen() == false, label: branch.name)
+            if let pin = pins[branch.id] {
+                pin.coordinate = branch.coordinate
+                pin.state = state
+                if let old = shown[branch.id], old == state { continue }
+                shown[branch.id] = state
+                (map.view(for: pin) as? BranchPinView)?.show(pin, lang: lang)
+            } else {
+                let pin = BranchAnnotation(id: branch.id, state: state)
+                pin.coordinate = branch.coordinate
+                pin.title = branch.name
+                pins[branch.id] = pin
+                shown[branch.id] = state
+                added.append(pin)
+            }
+        }
+        if !added.isEmpty { map.addAnnotations(added) }
+    }
+
+    /// Redraws every pin in the new language.
+    func redrawPins() {
+        guard let map = view else { return }
+        for pin in pins.values { (map.view(for: pin) as? BranchPinView)?.show(pin, lang: lang) }
+    }
+
+    func mapView(_ mapView: MLNMapView, viewFor annotation: MLNAnnotation) -> MLNAnnotationView? {
+        guard let pin = annotation as? BranchAnnotation else { return nil }
+        let view = mapView.dequeueReusableAnnotationView(withIdentifier: BranchPinView.reuse) as? BranchPinView
+            ?? BranchPinView(reuseIdentifier: BranchPinView.reuse)
+        view.show(pin, lang: lang)
+        return view
+    }
+
+    func mapView(_ mapView: MLNMapView, annotationCanShowCallout annotation: MLNAnnotation) -> Bool { false }
+
+    func mapView(_ mapView: MLNMapView, didSelect annotation: MLNAnnotation) {
+        guard let pin = annotation as? BranchAnnotation else { return }
+        // Deselect at once, so a second tap on the same pin picks it again.
+        mapView.deselectAnnotation(annotation, animated: false)
+        onPick(pin.id)
+    }
     func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) { style.restyle(lang) }
 }
 
@@ -335,6 +370,9 @@ private struct MapLibreMap: UIViewRepresentable {
 
     let camera: MapCamera
     var lang: String
+    var branches: [Branch]
+    var selected: Int?
+    var onPick: (Int) -> Void
 
     func makeUIView(context: Context) -> MLNMapView {
         let map = MLNMapView(frame: .zero, styleURL: Self.style)
@@ -351,13 +389,65 @@ private struct MapLibreMap: UIViewRepresentable {
         map.showsUserLocation = status == .authorizedWhenInUse || status == .authorizedAlways
         camera.view = map
         camera.lang = lang
+        camera.onPick = onPick
+        camera.sync(branches, selected: selected)
         return map
     }
 
     func updateUIView(_ map: MLNMapView, context: Context) {
-        guard camera.lang != lang else { return }
-        camera.lang = lang
-        map.style?.restyle(lang)
+        camera.onPick = onPick
+        if camera.lang != lang {
+            camera.lang = lang
+            map.style?.restyle(lang)
+            camera.redrawPins()
+        }
+        camera.sync(branches, selected: selected)
+    }
+}
+
+/// A branch on the map, with what its pin shows.
+private final class BranchAnnotation: MLNPointAnnotation {
+    let id: Int
+    var state: (selected: Bool, closed: Bool, label: String)
+
+    init(id: Int, state: (selected: Bool, closed: Bool, label: String)) {
+        self.id = id
+        self.state = state
+        super.init()
+    }
+
+    required init?(coder: NSCoder) { nil }
+}
+
+/// The SwiftUI BranchPin inside a map annotation view; its bottom edge sits on the branch.
+private final class BranchPinView: MLNAnnotationView {
+    static let reuse = "branch"
+    private let host = UIHostingController(rootView: AnyView(EmptyView()))
+
+    override init(reuseIdentifier: String?) {
+        super.init(reuseIdentifier: reuseIdentifier)
+        host.view.backgroundColor = .clear
+        host.view.isUserInteractionEnabled = false
+        addSubview(host.view)
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    func show(_ pin: BranchAnnotation, lang: String) {
+        let state = pin.state
+        host.rootView = AnyView(
+            BranchPin(selected: state.selected, closed: state.closed, label: state.label)
+                .environment(\.appLanguage, lang)
+                .fixedSize()
+        )
+        let size = host.sizeThatFits(in: CGSize(width: 200, height: 200))
+        bounds = CGRect(origin: .zero, size: size)
+        host.view.frame = bounds
+        centerOffset = CGVector(dx: 0, dy: -size.height / 2)
+        layer.zPosition = state.selected ? 1 : 0
+        accessibilityLabel = state.label
+        isAccessibilityElement = true
+        accessibilityTraits = .button
     }
 }
 
